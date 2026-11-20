@@ -1,7 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter&display=swap");
-
 :root {
-  --font-sans: "Inter", "Noto Sans JP", sans-serif;
+  --font-sans: system-ui, sans-serif;
   --font-mono: Iosevka Web, "Courier New", monospace;
   --color-black: #000;
   --color-white: #fff;

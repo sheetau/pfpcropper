@@ -413,50 +413,48 @@
         transform: translate(-50%, -50%);
       }
 
-      #media-strip {
+      #preview-viewport {
         position: absolute;
-        top: 0;
-        left: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      #media-strip {
         display: none;
-        transform-origin: 0 0;
         outline: none;
       }
 
       #media-strip.is-visible {
-        display: flex;
-      }
-
-      #media-strip[data-orientation="vertical"] {
-        flex-direction: column;
-      }
-
-      #media-strip img {
         display: block;
-        flex: none;
-        max-width: none;
+      }
+
+      #media-strip .preview-image {
         user-select: none;
         pointer-events: auto;
         cursor: pointer;
         transition: var(--transition-opacity);
       }
 
-      #media-strip img.is-placeholder {
+      #media-strip .preview-image.is-placeholder {
         opacity: 0;
       }
 
-      #media-strip img.no-page-transition {
+      #media-strip .preview-image.no-page-transition {
         transition: none;
       }
 
-      #media-strip[data-reorderable="true"] img {
+      #media-strip[data-reorderable="true"] .preview-image {
         touch-action: none;
       }
 
-      #media-strip.is-reordering img {
+      #media-strip.is-reordering .preview-image {
         cursor: grabbing;
       }
 
-      #media-strip.is-reordering img.is-drag-source {
+      #media-strip.is-reordering .preview-image.is-drag-source {
         opacity: var(--drag-opacity, 0.55);
       }
 
@@ -517,15 +515,15 @@
         opacity: 1;
       }
 
-      body:is(.is-fullscreen, .is-reading) #media-strip img {
+      body:is(.is-fullscreen, .is-reading) #media-strip .preview-image {
         cursor: grab;
       }
 
-      body:is(.is-fullscreen, .is-reading) #workspace.is-panning #media-strip img {
+      #workspace.is-panning #media-strip .preview-image {
         cursor: grabbing;
       }
 
-      body:is(.is-fullscreen, .is-reading).is-cursor-hidden #media-strip img {
+      body:is(.is-fullscreen, .is-reading).is-cursor-hidden #media-strip .preview-image {
         cursor: none;
       }
 
@@ -896,7 +894,7 @@
           display: none;
         }
 
-        #media-strip img {
+        #media-strip .preview-image {
           -webkit-touch-callout: none;
         }
 
@@ -1301,7 +1299,9 @@
       <button type="button" id="initial-drop">
         <span>Drop or click to upload image</span>
       </button>
-      <div id="media-strip" role="group" aria-label="Merged image preview"></div>
+      <svg id="preview-viewport">
+        <g id="media-strip" role="group" aria-label="Merged image preview"></g>
+      </svg>
       <div id="reorder-indicator" hidden></div>
       <div id="delete-indicator" class="cross-lines" hidden></div>
       <div id="image-tooltip" role="tooltip" aria-hidden="true"></div>
@@ -1518,16 +1518,16 @@
 
       function loadDisplayImage(element) {
         const image = imageElements.get(element);
-        if (!image || element.getAttribute("src") === image.url) return;
+        if (!image || element.getAttribute("href") === image.url) return;
         element.classList.add("is-placeholder");
         element.addEventListener("load", () => element.classList.remove("is-placeholder"), { once: true });
-        element.src = image.url;
+        element.setAttribute("href", image.url);
       }
 
       function unloadDisplayImage(element) {
-        if (!element.hasAttribute("src")) return;
+        if (!element.hasAttribute("href")) return;
         element.classList.add("is-placeholder");
-        element.removeAttribute("src");
+        element.removeAttribute("href");
       }
 
       const imageObserver =
@@ -1894,7 +1894,7 @@
           resetReadingView();
           return;
         }
-        setScrollProgress(progress);
+        setScrollProgress(progress, { centerCrossAxis: false });
         applyTransform();
       }
 
@@ -1943,9 +1943,24 @@
 
       function applyTransform() {
         if (!state.layout) return;
-        mediaStrip.style.width = `${state.layout.width}px`;
-        mediaStrip.style.height = `${state.layout.height}px`;
-        mediaStrip.style.transform = `translate3d(${state.translateX}px, ${state.translateY}px, 0) scale(${state.zoom})`;
+        const pixelRatio = window.devicePixelRatio || 1;
+        const scale = state.zoom * pixelRatio;
+        if (state.layout.previewScale !== scale) {
+          // Round shared edges in device pixels before deriving each image's size.
+          state.layout.items.forEach((item, index) => {
+            const image = mediaStrip.children[index];
+            const left = Math.round(item.x * scale);
+            const top = Math.round(item.y * scale);
+            image.setAttribute("x", left);
+            image.setAttribute("y", top);
+            image.setAttribute("width", Math.round((item.x + item.width) * scale) - left);
+            image.setAttribute("height", Math.round((item.y + item.height) * scale) - top);
+          });
+          state.layout.previewScale = scale;
+        }
+        const x = Math.round(state.translateX * pixelRatio);
+        const y = Math.round(state.translateY * pixelRatio);
+        mediaStrip.setAttribute("transform", `scale(${1 / pixelRatio}) translate(${x} ${y})`);
         workspace.dataset.orientation = getLayoutOrientation();
         workspace.dataset.zoom = state.zoom.toFixed(4);
         workspace.dataset.translateX = state.translateX.toFixed(2);
@@ -2061,7 +2076,6 @@
         initialDrop.hidden = hasImages;
         workspace.classList.toggle("has-images", state.readingMode ? hasImages : state.images.length > 1);
         mediaStrip.classList.toggle("is-visible", hasImages);
-        mediaStrip.dataset.orientation = getLayoutOrientation();
         const zoomPercentage = getZoomPercentage();
         zoomBtn.textContent = state.fitted ? "Fit" : String(zoomPercentage);
         zoomBtn.setAttribute("aria-label", state.fitted ? "Zoom fit to screen" : `Zoom ${zoomPercentage}%`);
@@ -2089,7 +2103,6 @@
         const reorderable = state.images.length > 0 && !fullscreen && !state.readingMode;
         mediaStrip.dataset.reorderable = String(reorderable);
         for (const image of mediaStrip.children) {
-          image.draggable = false;
           image.tabIndex = -1;
           image.toggleAttribute("aria-disabled", fullscreen && !state.readingMode);
         }
@@ -2120,7 +2133,7 @@
       }
 
       function updateImageTooltip(event) {
-        const image = event.target instanceof Element ? event.target.closest("#media-strip img") : null;
+        const image = event.target instanceof Element ? event.target.closest("#media-strip .preview-image") : null;
         hideImageTooltip();
         if (!image || document.body.classList.contains("is-cursor-hidden") || state.reorder?.active || state.pan) {
           return;
@@ -2167,24 +2180,19 @@
         const fragment = document.createDocumentFragment();
         const renderedImages = [];
         for (const item of state.layout.items) {
-          const image = document.createElement("img");
-          image.alt = `Image ${item.sourceIndex + 1}: ${item.image.name}`;
+          const image = document.createElementNS(mediaStrip.namespaceURI, "image");
+          image.setAttribute("preserveAspectRatio", "none");
+          image.classList.add("preview-image", "is-placeholder");
           image.dataset.index = String(item.sourceIndex);
-          image.decoding = "async";
-          image.loading = "lazy";
-          image.classList.add("is-placeholder");
           if (!animateImages) image.classList.add("no-page-transition");
           imageElements.set(image, item.image);
           if (state.readingMode) {
             image.setAttribute("role", "img");
+            image.setAttribute("aria-label", `Image ${item.sourceIndex + 1}: ${item.image.name}`);
           } else {
             image.setAttribute("role", "button");
             image.setAttribute("aria-label", `Replace image ${item.sourceIndex + 1}: ${item.image.name}`);
           }
-          image.width = Math.max(1, Math.round(item.width));
-          image.height = Math.max(1, Math.round(item.height));
-          image.style.width = `${item.width}px`;
-          image.style.height = `${item.height}px`;
           fragment.append(image);
           renderedImages.push(image);
         }
@@ -2214,7 +2222,7 @@
       function setReadingMode(enabled, direction = "left") {
         if (enabled === state.readingMode || !state.images.length) return;
         stopAutoScroll();
-        state.pan = null;
+        cancelPan();
         state.reorder = null;
         clearReorderVisuals();
         hideInsertButton();
@@ -2296,6 +2304,7 @@
       }
 
       function clearImages() {
+        cancelPan();
         imageObserver?.disconnect();
         hideImageTooltip();
         for (const image of state.images) {
@@ -2336,7 +2345,7 @@
         state.suppressImageClick = false;
         mediaStrip.classList.remove("is-reordering");
         mediaStrip.replaceChildren();
-        mediaStrip.removeAttribute("style");
+        mediaStrip.removeAttribute("transform");
         document.body.classList.remove(
           "is-reading",
           "is-ui-auto-hidden",
@@ -3627,10 +3636,14 @@
       downloadBtn.addEventListener("click", downloadMergedImage);
       mobileDownloadBtn.addEventListener("click", downloadMergedImage);
 
-      workspace.addEventListener(
+      window.addEventListener(
         "wheel",
         (event) => {
-          if (!state.layout) return;
+          if (state.pan?.middleButton) {
+            event.preventDefault();
+            return;
+          }
+          if (!state.layout || !event.composedPath().includes(workspace)) return;
           if (event.ctrlKey) {
             event.preventDefault();
             const factor = Math.exp(-event.deltaY * 0.0015);
@@ -3653,7 +3666,7 @@
           } else {
             state.translateY -= event.deltaY;
           }
-          clampTranslation();
+          clampTranslation({ centerCrossAxis: false });
           applyTransform();
         },
         { passive: false },
@@ -3772,13 +3785,22 @@
       window.addEventListener("pointercancel", endTouchPointer, true);
 
       workspace.addEventListener("pointerdown", (event) => {
-        if (state.pinch) return;
-        if ((!state.readingMode && state.images.length < 2) || !state.layout || event.button !== 0) return;
+        if (!state.layout || state.pinch || state.pan) return;
         if (event.target.closest(".add-btn, #insert-btn, .touch-insert-btn")) return;
-        if (event.target.closest("#media-strip") && !document.fullscreenElement && !state.readingMode) return;
+        const middleButton = event.pointerType === "mouse" && event.button === 1;
+        if (middleButton) {
+          event.preventDefault();
+          stopPanMomentum();
+          clearTimeout(state.fullscreenCursorTimer);
+          setCursorHidden(false);
+        } else {
+          if (event.button !== 0 || (!state.readingMode && state.images.length < 2)) return;
+          if (event.target.closest("#media-strip") && !document.fullscreenElement && !state.readingMode) return;
+        }
         const readingMinimum = state.readingMode ? getReadingFitZoom() : 0;
         state.pan = {
           pointerId: event.pointerId,
+          middleButton,
           x: event.clientX,
           y: event.clientY,
           translateX: state.translateX,
@@ -3794,11 +3816,22 @@
           velocityY: 0,
         };
         workspace.setPointerCapture(event.pointerId);
-        if (!state.readingMode) workspace.classList.add("is-panning");
+        if (middleButton || !state.readingMode) workspace.classList.add("is-panning");
       });
 
       workspace.addEventListener("pointermove", (event) => {
         if (!state.pan || state.pan.pointerId !== event.pointerId) return;
+        if (state.pan.middleButton) {
+          if (!(event.buttons & 4)) {
+            cancelPan();
+            return;
+          }
+          state.translateX = state.pan.translateX + event.clientX - state.pan.x;
+          state.translateY = state.pan.translateY + event.clientY - state.pan.y;
+          if (state.readingMode) clampTranslation();
+          applyTransform();
+          return;
+        }
         const distance = Math.hypot(event.clientX - state.pan.x, event.clientY - state.pan.y);
         if (distance >= 6) state.pan.moved = true;
         const elapsed = Math.max(1, event.timeStamp - state.pan.lastTime);
@@ -3820,17 +3853,15 @@
         } else {
           state.translateY = state.pan.translateY + event.clientY - state.pan.y;
         }
-        clampTranslation();
+        clampTranslation({ centerCrossAxis: false });
         applyTransform();
       });
 
       function endPan(event) {
         if (!state.pan || state.pan.pointerId !== event.pointerId) return;
         const pan = state.pan;
-        state.pan = null;
-        workspace.classList.remove("is-panning");
-        if (workspace.hasPointerCapture(event.pointerId)) workspace.releasePointerCapture(event.pointerId);
-        if (event.type === "pointercancel") return;
+        cancelPan();
+        if (event.type !== "pointerup" || pan.middleButton) return;
 
         const releaseIsFresh = event.timeStamp - pan.lastTime < 80;
         const velocityX = releaseIsFresh ? pan.velocityX : 0;
@@ -3880,6 +3911,13 @@
 
       workspace.addEventListener("pointerup", endPan);
       workspace.addEventListener("pointercancel", endPan);
+      workspace.addEventListener("lostpointercapture", (event) => {
+        if (event.target === workspace) endPan(event);
+      });
+      window.addEventListener("blur", cancelPan);
+      workspace.addEventListener("auxclick", (event) => {
+        if (state.layout && event.button === 1) event.preventDefault();
+      });
 
       function clearReorderVisuals() {
         mediaStrip.classList.remove("is-reordering");
@@ -3980,13 +4018,13 @@
       }
 
       mediaStrip.addEventListener("click", (event) => {
-        const image = event.target.closest("img[data-index]");
+        const image = event.target.closest(".preview-image[data-index]");
         if (!image || state.suppressImageClick || document.fullscreenElement || state.readingMode) return;
         openFilePicker("replace", Number(image.dataset.index));
       });
 
       mediaStrip.addEventListener("pointerdown", (event) => {
-        const image = event.target.closest("img[data-index]");
+        const image = event.target.closest(".preview-image[data-index]");
         if (
           state.pinch ||
           !image ||
@@ -4228,7 +4266,7 @@
           state.translateY += delta;
         }
         event.preventDefault();
-        clampTranslation();
+        clampTranslation({ centerCrossAxis: false });
         applyTransform();
       });
 
@@ -4242,7 +4280,7 @@
           setCursorHidden(false);
         }
         updateImageTooltip(event);
-        if (!immersive || !event.target.closest("#media-strip img")) return;
+        if (!immersive || !event.target.closest("#media-strip .preview-image")) return;
         state.fullscreenCursorTimer = setTimeout(() => {
           if (document.fullscreenElement || state.readingMode) setCursorHidden(true);
         }, 2500);
