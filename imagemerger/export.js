@@ -1,0 +1,44 @@
+import { canvasToImageBlob } from "../shared/image-export.js";
+import { loadImageElement } from "./image-files.js";
+import { buildLayout } from "./layout.js";
+
+const MAX_CANVAS_DIMENSION = 16384;
+const MAX_CANVAS_AREA = 67_108_864;
+
+function getOutputScale(width, height) {
+  return Math.min(
+    1,
+    MAX_CANVAS_DIMENSION / width,
+    MAX_CANVAS_DIMENSION / height,
+    Math.sqrt(MAX_CANVAS_AREA / (width * height)),
+  );
+}
+
+export async function createMergedExport(state) {
+  const outputLayout = buildLayout(state, { allImages: true });
+  const outputScale = getOutputScale(outputLayout.width, outputLayout.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(outputLayout.width * outputScale));
+  canvas.height = Math.max(1, Math.round(outputLayout.height * outputScale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is unavailable");
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+
+  for (const item of outputLayout.items) {
+    const source = await loadImageElement(item.image);
+    try {
+      context.drawImage(
+        source,
+        item.x * outputScale,
+        item.y * outputScale,
+        item.width * outputScale,
+        item.height * outputScale,
+      );
+    } finally {
+      source.removeAttribute("src");
+    }
+  }
+  const blob = await canvasToImageBlob(canvas);
+  return { blob, canvas, outputScale };
+}
