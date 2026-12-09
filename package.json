@@ -1,0 +1,17 @@
+{
+  "name": "pfpcropper",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build:header": "node scripts/build-header.mjs",
+    "build:avatar": "npm run build:header",
+    "build:badge": "npm run build:header"
+  },
+  "devDependencies": {
+    "bot-avatars": "0.2.2",
+    "esbuild": "0.28.2",
+    "metal-fx": "2.0.11",
+    "preact": "11.3.0",
+    "vite": "^8.4.1"
+  }
+}

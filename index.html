@@ -3,754 +3,164 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="google-site-verification" content="CbYcYiYRBtqbBzRcFrgow4wD0aZR5AceysXb3puyV5M" />
+    <meta
+      name="google-site-verification"
+      content="CbYcYiYRBtqbBzRcFrgow4wD0aZR5AceysXb3puyV5M"
+    />
     <meta
       name="description"
       content="The website lets you crop images into a square while previewing how your icon will look as a social media profile picture."
     />
-    <meta property="og:title" content="Free Square Image Cropper for Profile Pictures & Icons" />
+    <meta
+      property="og:title"
+      content="Free Square Image Cropper for Profile Pictures & Icons"
+    />
     <meta
       property="og:description"
       content="The website lets you crop images into a square while previewing how your icon will look as a social media profile picture."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sheetau.github.io/pfpcropper/" />
-    <meta property="og:image" content="https://sheetau.github.io/pfpcropper/preview.png?v=2" />
-    <meta property="og:image:secure_url" content="https://sheetau.github.io/pfpcropper/preview.png?v=2" />
+    <meta
+      property="og:image"
+      content="https://sheetau.github.io/pfpcropper/preview.png?v=2"
+    />
+    <meta
+      property="og:image:secure_url"
+      content="https://sheetau.github.io/pfpcropper/preview.png?v=2"
+    />
     <meta property="og:image:type" content="image/png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://sheetau.github.io/pfpcropper/preview.png?v=2" />
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-      gtag("config", "G-T2XVRM7D37");
-    </script>
+    <meta
+      name="twitter:image"
+      content="https://sheetau.github.io/pfpcropper/preview.png?v=2"
+    />
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
+    ></script>
+    <script defer src="./shared/analytics.js"></script>
 
     <title>Free Square Image Cropper for Profile Pictures &amp; Icons</title>
+    <link rel="icon" type="image/svg+xml" href="./shared/icons/cropper.svg" />
     <link
-      rel="icon"
-      type="image/svg+xml"
-      href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27.68 27.68"%3E%3Cpath d="M1,16.68v6c0,2.21,1.79,4,4,4h6M11,1h-6c-2.21,0-4,1.79-4,4v6M26.68,11v-6c0-2.21-1.79-4-4-4h-6M16.68,26.68h6c2.21,0,4-1.79,4-4v-6" fill="none" stroke="%23fff" stroke-miterlimit="10" stroke-width="2"/%3E%3Cpath d="M21.52,11.85v4.91M13.63,11.85v4.91" fill="none" stroke="%23fff" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2"/%3E%3C/svg%3E'
+      rel="preload"
+      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
+      as="style"
     />
-    <link rel="preload" href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css" as="style" />
-    <link rel="stylesheet" href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css" />
-    <link rel="stylesheet" href="./shared.css" />
-    <style>
-      /* Reset */
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      /* Utilities */
-      .u-flex {
-        display: flex;
-      }
-      .u-inline-center {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .u-center {
-        align-items: center;
-        justify-content: center;
-      }
-      .u-between {
-        justify-content: space-between;
-      }
-      .u-column {
-        flex-direction: column;
-      }
-      .u-wrap {
-        flex-wrap: wrap;
-      }
-      .u-full {
-        width: var(--size-full);
-      }
-      .u-fill {
-        width: var(--size-full);
-        height: var(--size-full);
-      }
-      .u-relative {
-        position: relative;
-      }
-      .u-absolute {
-        position: absolute;
-      }
-      .u-overflow-hidden {
-        overflow: hidden;
-      }
-      .u-radius-sm {
-        border-radius: var(--radius-sm);
-      }
-      .u-radius-xs {
-        border-radius: var(--radius-xs);
-      }
-      .u-round {
-        border-radius: var(--radius-full);
-      }
-      .u-clickable {
-        cursor: pointer;
-      }
-      .u-no-border {
-        border: none;
-      }
-      .u-control-bg {
-        background: var(--color-white-10);
-      }
-      .u-text-muted {
-        color: var(--color-text-muted);
-      }
-      .u-transition-bg {
-        transition: var(--transition-background);
-      }
-      .u-transition-opacity {
-        transition: var(--transition-opacity);
-      }
-      .u-icon-sm {
-        width: var(--size-icon-sm);
-        height: var(--size-icon-sm);
-      }
-      .u-plain-link {
-        color: inherit;
-        text-decoration: none;
-      }
-      .u-panel-section {
-        width: var(--size-full);
-      }
-      .u-preview-avatar {
-        position: relative;
-        width: var(--size-social-avatar);
-        height: var(--size-social-avatar);
-        border-radius: var(--radius-full);
-        cursor: pointer;
-        transition: var(--transition-opacity);
-      }
-      .u-preview-avatar:hover {
-        opacity: 0.75;
-      }
-      .u-icon-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: var(--size-full);
-        width: var(--size-control-height);
-        background: transparent;
-        border: none;
-        cursor: pointer;
-      }
-
-      /* Page shell */
-      body {
-        min-height: 100vh;
-        padding: var(--space-5xl);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--color-black);
-        color: var(--color-white);
-        font-family: var(--font-mono);
-      }
-      main {
-        width: var(--size-main);
-      }
-      .header-row {
-        gap: var(--space-xl);
-        margin-bottom: var(--space-6xl);
-      }
-      .container {
-        position: relative;
-        flex-wrap: wrap;
-      }
-
-      /* Header */
-      #links {
-        gap: var(--space-md);
-        color: var(--color-text-dim);
-        font-size: var(--text-base);
-      }
-      #links a {
-        position: relative;
-        overflow: hidden;
-        padding: 0 var(--space-md);
-        border: var(--border-transparent);
-        background: var(--color-white-10);
-        line-height: var(--line-link);
-        text-align: center;
-        transition: var(--transition-color), var(--transition-border);
-      }
-      #links a:hover,
-      #links a:first-child:hover,
-      #links a:nth-child(2):hover {
-        border: var(--border-muted);
-        color: var(--color-text-soft);
-      }
-      #links a:first-child,
-      #links a:nth-child(2) {
-        border: var(--border-soft);
-        background: transparent;
-        gap: var(--space-xs);
-      }
-      #links a:first-child {
-        box-shadow: 0 0 1rem color-mix(in srgb, #edecec, transparent 90%);
-      }
-      #links svg {
-        height: var(--size-icon-xs);
-        color: var(--color-white-50);
-      }
-      .mobile-break {
-        display: none;
-      }
-
-      /* Cropper */
-      .cropper-area {
-        width: var(--size-cropper);
-        height: var(--size-cropper);
-      }
-      .cropper-area.has-image {
-        cursor: move;
-      }
-      #placeholder,
-      #cropper-border {
-        top: 0;
-        left: 0;
-        width: var(--size-cropper);
-        height: var(--size-cropper);
-        pointer-events: none;
-      }
-      #cropper-border {
-        border: var(--border-crop);
-        border-radius: var(--radius-none);
-        transition: var(--transition-border);
-        z-index: 3;
-      }
-      .cropper-area:not(.has-image):hover + #cropper-border {
-        border: var(--border-crop-hover);
-      }
-      #upload-prompt {
-        text-align: center;
-      }
-      #preview-image {
-        display: none;
-        user-select: none;
-        -webkit-user-drag: none;
-        transition: opacity var(--duration-medium);
-      }
-      #crop-edge-hint {
-        inset: 0;
-        border: var(--border-hint);
-        mix-blend-mode: difference;
-        opacity: 0;
-        pointer-events: none;
-        z-index: 2;
-      }
-      #crop-edge-hint.is-visible {
-        animation: crop-edge-hint-fade var(--duration-medium) var(--ease-out) forwards;
-      }
-
-      /* Sidebar */
-      .side {
-        flex: 1;
-        width: auto;
-        min-width: 0;
-        margin-left: var(--space-3xl);
-        padding-left: var(--space-3xl);
-        border-left: var(--border-muted);
-        opacity: 0.1;
-        pointer-events: none;
-      }
-      #file-name {
-        display: -webkit-box;
-        margin-bottom: var(--space-xl);
-        overflow: hidden;
-        font-size: var(--text-base);
-        text-overflow: ellipsis;
-        white-space: normal;
-        word-break: break-all;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-      }
-      #description {
-        color: var(--color-text-muted);
-        font-size: var(--text-xs);
-        line-height: var(--line-tight);
-      }
-      #description p {
-        border-bottom: var(--border-soft);
-      }
-
-      /* Social previews */
-      .social-icons {
-        margin-bottom: var(--space-md);
-      }
-      .discord2 {
-        width: var(--size-message-avatar);
-        height: var(--size-message-avatar);
-      }
-      .discord-server {
-        border-radius: var(--radius-none);
-        mask: url(#blobMask);
-        mask-size: var(--size-full) var(--size-full);
-        mask-repeat: no-repeat;
-        -webkit-mask: url(#blobMask);
-        -webkit-mask-size: var(--size-full) var(--size-full);
-        -webkit-mask-repeat: no-repeat;
-      }
-      .insta-ring {
-        width: var(--size-insta-ring);
-        height: var(--size-insta-ring);
-        margin-top: var(--offset-insta-ring);
-        padding: var(--space-3xs);
-        background: conic-gradient(var(--color-insta-start), var(--color-insta-end), var(--color-insta-start));
-        transform: rotate(45deg);
-      }
-      .insta-ring > .inner {
-        background: var(--color-black);
-      }
-      .insta {
-        transform: rotate(-45deg);
-      }
-      .preview-surface {
-        position: absolute;
-        inset: 0;
-        width: var(--size-full);
-        height: var(--size-full);
-        display: block;
-        border-radius: inherit;
-        pointer-events: none;
-        z-index: 0;
-      }
-      .online {
-        right: 0;
-        bottom: 0;
-        width: calc(var(--size-social-avatar) / (10 / 3));
-        height: calc(var(--size-social-avatar) / (10 / 3));
-        background: var(--color-online);
-        box-shadow: var(--shadow-online);
-      }
-      .frame {
-        top: var(--offset-frame);
-        left: var(--offset-frame);
-        width: var(--size-frame);
-        height: var(--size-frame);
-        background: none;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: contain;
-      }
-      .online,
-      .frame {
-        z-index: 1;
-      }
-      .discord-message {
-        font-family: var(--font-sans);
-        font-size: var(--text-sm);
-      }
-      .message {
-        padding-left: var(--space-2xl);
-        line-height: var(--line-message);
-      }
-      .discord-name {
-        font-weight: bold;
-      }
-      .discord-time {
-        margin-left: var(--space-md);
-        font-size: var(--text-xs);
-        opacity: 0.5;
-      }
-
-      /* Controls */
-      .controls,
-      .control {
-        gap: var(--space-md);
-      }
-      .input,
-      .range-control,
-      .frame-url-option {
-        height: var(--size-control-height);
-      }
-      .input,
-      .control,
-      .buttons button {
-        font-size: var(--text-sm);
-      }
-      .input {
-        gap: var(--space-md);
-      }
-      .url-input {
-        flex: 1;
-        min-width: 0;
-        padding: var(--space-xs) var(--space-sm);
-        color: var(--color-text-muted);
-        font-family: var(--font-mono);
-      }
-      .url-input:focus,
-      .url-input:hover {
-        background: var(--color-white-25);
-      }
-      .url-input::placeholder {
-        color: var(--color-white-10);
-      }
-      .frame-url-select {
-        flex: 1;
-        min-width: 0;
-      }
-      .frame-url-label {
-        top: var(--position-center);
-        padding: 0 var(--space-md);
-        transform: translateY(-50%);
-        pointer-events: none;
-        z-index: 1;
-      }
-      .frame-url-select .url-input {
-        padding-left: var(--space-frame-label-left);
-        padding-right: var(--space-link-brand-left);
-      }
-      .frame-url-toggle {
-        top: 0;
-        right: 0;
-        color: var(--color-text-muted);
-        border-radius: var(--radius-none) var(--radius-sm) var(--radius-sm) var(--radius-none);
-        transition: var(--transition-color), var(--transition-transform), var(--transition-background);
-      }
-      .frame-url-toggle:hover,
-      .icon-btn:hover {
-        background: var(--color-white-10);
-      }
-      .frame-url-toggle svg {
-        transition: var(--transition-transform);
-      }
-      .frame-url-select.is-open .frame-url-toggle svg {
-        transform: rotate(180deg);
-      }
-      .frame-url-select.is-open .frame-url-menu {
-        display: block;
-      }
-      .flip-buttons {
-        height: var(--size-full);
-      }
-      .icon-btn {
-        color: var(--color-white);
-        outline: none;
-      }
-      .icon-btn.is-active {
-        background: var(--color-white-25);
-      }
-      .control {
-        -webkit-user-select: none;
-        -ms-user-select: none;
-        user-select: none;
-      }
-      .range-control {
-        --range-progress: 0%;
-      }
-      .range-control:has(input:disabled) {
-        opacity: 0.55;
-      }
-      .range-fill {
-        inset: 0 auto 0 0;
-        width: var(--range-progress);
-        min-width: var(--size-range-fill-min);
-        background: var(--color-white-15);
-      }
-      .range-fill::after {
-        content: "";
-        position: absolute;
-        top: var(--position-quarter);
-        right: var(--space-sm);
-        width: var(--size-range-marker-width);
-        height: var(--size-half);
-        border-radius: var(--radius-pill);
-        background: var(--color-white-10);
-        transition: var(--transition-background);
-      }
-      .range-control:hover .range-fill {
-        background: var(--color-white-25);
-      }
-      .range-control:hover .range-fill::after {
-        background: var(--color-white-50);
-      }
-      .range-text {
-        inset: 0;
-        gap: var(--space-md);
-        padding: 0 var(--space-md);
-        pointer-events: none;
-      }
-      .range-value {
-        opacity: 0.5;
-      }
-      input[type="range"] {
-        -webkit-appearance: none;
-        appearance: none;
-        inset: 0;
-        background: transparent;
-        outline: none;
-        opacity: 0;
-      }
-      input[type="range"]::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        width: var(--size-thumb-width);
-        height: var(--size-thumb-height);
-      }
-      input[type="range"]::-moz-range-thumb {
-        width: var(--size-thumb-width);
-        height: var(--size-thumb-height);
-        border: none;
-        background: transparent;
-      }
-
-      /* Actions */
-      .buttons {
-        gap: var(--space-md);
-        height: var(--size-button-height);
-      }
-      .buttons button {
-        position: relative;
-        height: var(--size-full);
-        padding: 0 var(--space-lg);
-        overflow: hidden;
-        justify-content: flex-start;
-        color: inherit;
-        font-family: var(--font-mono);
-        text-align: left;
-      }
-      #download-btn {
-        flex: 1;
-        background: var(--color-white);
-        color: var(--color-black);
-        transition: var(--transition-background), var(--transition-box-shadow);
-      }
-      #download-btn:hover {
-        background: var(--color-download-hover);
-        box-shadow: 0 0 var(--space-5xl) var(--color-download-glow);
-      }
-      #download-btn::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: var(--offset-shine-start);
-        z-index: 1;
-        display: none;
-        width: var(--size-shine-width);
-        height: var(--size-full);
-        background: var(--color-white-50);
-        animation: auto ease 0s 1 normal none running none;
-        pointer-events: none;
-        transform: skewX(-30deg);
-      }
-      #download-btn:hover::before {
-        display: block;
-        animation: var(--duration-shine) var(--ease-shine) 0s infinite normal none running shine;
-      }
-      #new-file-btn {
-        border: var(--border-muted);
-        background: var(--color-black);
-        color: var(--color-white);
-        transition: var(--transition-border);
-      }
-      #new-file-btn:hover {
-        border: var(--border-strong);
-      }
-      #file-input {
-        display: none;
-      }
-
-      /* Animations */
-      @keyframes crop-edge-hint-fade {
-        from {
-          opacity: 1;
-        }
-        to {
-          opacity: 0;
-        }
-      }
-      /* Browser fixes */
-      @supports (-moz-appearance: none) {
-        .range-control {
-          margin-bottom: var(--space-xl);
-        }
-        #download-btn {
-          width: var(--size-download-firefox) !important;
-        }
-        #new-file-btn {
-          width: var(--size-new-file-firefox) !important;
-        }
-      }
-
-      /* Mobile */
-      @media (max-width: 900px) {
-        .header-row {
-          margin-bottom: var(--space-5xl);
-        }
-        #page-title {
-          align-items: center;
-          flex-direction: row;
-        }
-        .mobile-break {
-          display: inline;
-        }
-        main {
-          width: var(--size-full);
-          max-width: var(--size-cropper-mobile);
-          margin-bottom: var(--space-7xl);
-        }
-        .container {
-          align-items: center;
-          flex-direction: column;
-        }
-        .side {
-          max-width: var(--size-full) !important;
-          height: var(--size-cropper);
-          margin-left: 0;
-          padding-left: 0;
-          border-left: none;
-        }
-        .cropper-area,
-        #placeholder,
-        #cropper-border {
-          width: var(--size-full);
-          max-width: var(--size-cropper-mobile);
-          height: auto;
-          aspect-ratio: 1 / 1;
-          margin-bottom: var(--space-2xl);
-        }
-        .icon-preview {
-          margin: var(--space-5xl) 0;
-        }
-        .discord2 {
-          aspect-ratio: 1 / 1;
-        }
-      }
-    </style>
+    <link
+      rel="stylesheet"
+      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
+    />
+    <link rel="stylesheet" href="./shared/style.css" />
+    <link rel="stylesheet" href="./cropper/style.css" />
   </head>
   <body>
     <main>
       <div class="header-row u-flex u-between u-center u-wrap u-full">
         <div class="page-title-group">
-          <a id="page-title" class="page-title-link" href="./" aria-label="Reset PFP Cropper">
-            <svg xmlns="http://www.w3.org/2000/svg" id="crop-icon" data-name="Layer 1" viewBox="0 0 27.68 27.68">
-              <path
-                d="M1,16.68v6c0,2.21,1.79,4,4,4h6M11,1h-6c-2.21,0-4,1.79-4,4v6M26.68,11v-6c0-2.21-1.79-4-4-4h-6M16.68,26.68h6c2.21,0,4-1.79,4-4v-6"
-                class="cls-2"
-                style="fill: none; stroke: currentColor; stroke-miterlimit: 10; stroke-width: 2px"
-              />
-              <path
-                d="M21.52,11.85v4.91M13.63,11.85v4.91"
-                class="cls-1"
-                style="
-                  stroke-linecap: round;
-                  fill: none;
-                  stroke: currentColor;
-                  stroke-miterlimit: 10;
-                  stroke-width: 2px;
-                "
-              />
-            </svg>
+          <a
+            id="page-title"
+            class="page-title-link"
+            href="./"
+            aria-current="page"
+            aria-label="Reset PFP Cropper"
+          >
+            <span class="cropper-avatar" aria-hidden="true">
+              <img src="./shared/icons/cropper.svg" alt="" />
+            </span>
             PFP Cropper
           </a>
           <a
             id="image-merger-link"
             class="page-switcher"
             href="./imagemerger/"
-            aria-label="Open Image Merger"
             title="Image Merger"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27.68 27.68" aria-hidden="true">
-              <path
-                d="M26.68,13.84h-6.84c-3.31,0-6-2.69-6-6V1s-8.84,0-8.84,0c-2.21,0-4,1.79-4,4v17.68c0,2.21,1.79,4,4,4h8.84v-6.84c0-3.31,2.69-6,6-6h6.84"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="square"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M26.68,8.16v-3.16c0-2.21-1.79-4-4-4h-3.16M19.51,26.68h3.16c2.21,0,4-1.79,4-4v-3.16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-miterlimit="10"
-              />
+            <svg viewBox="0 0 33 33" aria-hidden="true">
+              <use href="./shared/icons/merger.svg#mark" />
             </svg>
+            Merger
           </a>
         </div>
-        <p id="links" class="u-flex">
+        <nav id="links" class="u-flex" aria-label="Related links">
           <a
-            class="u-inline-center u-radius-sm u-plain-link u-text-muted"
+            class="brand-link towavue"
             href="https://sheetau.github.io/towavue/"
             target="_blank"
             rel="noopener noreferrer"
             title="The fastest modern media viewer built in Rust for images, video, and audio."
           >
-            <svg
-              class=""
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 27.68 27.68"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-miterlimit="10"
-              aria-hidden="true"
-            >
-              <line x1="2.17" y1="2.17" x2="9.82" y2="9.82"></line>
-              <line x1="2.17" y1="25.5" x2="10.21" y2="17.47"></line>
-              <line x1="17.47" y1="10.21" x2="25.5" y2="2.17"></line>
-              <path d="M9.82,1h-4.82c-2.21,0-4,1.79-4,4v4.82"></path>
-              <path d="M26.68,10.21v-5.21c0-2.21-1.79-4-4-4h-5.21"></path>
-              <path d="M17.47,26.68h5.21c2.21,0,4-1.79,4-4v-5.21"></path>
-              <path d="M1,17.86v4.82c0,2.21,1.79,4,4,4h4.82"></path>
-            </svg>
-            towavue</a
-          ><a
-            class="u-inline-center u-radius-sm u-plain-link u-text-muted u-relative"
+            <span class="metal-badge" aria-hidden="true"></span>
+            <img src="./shared/icons/towavue.ico" alt="" /><span>towavue</span>
+          </a>
+          <a
+            class="brand-link monapad"
             href="https://sheetau.github.io/monapad/"
             target="_blank"
             rel="noopener noreferrer"
             title="The text editor that thinks like a code editor"
           >
-            <svg viewBox="0 0 22.91 22.91" fill="none" aria-hidden="true">
-              <path
-                d="M7.37 15.54 21.41 1.5v19.91l-9.96-9.96M7.37 7.37 1.5 1.5v19.91"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              ></path>
-            </svg>
-            Monapad</a
-          ><a
-            class="u-inline-center u-radius-sm u-plain-link u-text-muted"
+            <svg aria-hidden="true">
+              <use href="./shared/icons/controls.svg#monapad" /></svg
+            ><span>Monapad</span>
+          </a>
+          <a
+            class="brand-link github"
             href="https://github.com/sheetau/pfpcropper"
             target="_blank"
             rel="noopener noreferrer"
-            >GitHub</a
-          >
-        </p>
+            aria-label="GitHub"
+            title="GitHub"
+            ><svg aria-hidden="true">
+              <use href="./shared/icons/controls.svg#github" /></svg
+          ></a>
+        </nav>
       </div>
 
       <div class="container u-flex">
         <div id="placeholder" class="cross-lines u-absolute"></div>
-        <div id="cropper" class="cropper-area u-relative u-flex u-center u-overflow-hidden u-clickable">
+        <div
+          id="cropper"
+          class="cropper-area u-relative u-flex u-center u-overflow-hidden u-clickable"
+        >
           <p id="upload-prompt">Drop or click to upload image</p>
           <img id="preview-image" class="u-absolute" alt="Preview" />
-          <div id="crop-edge-hint" class="u-absolute u-round" aria-hidden="true"></div>
+          <canvas
+            id="color-preview"
+            class="u-absolute u-fill"
+            hidden
+            aria-label="Color-adjusted preview"
+          ></canvas>
+          <div
+            id="crop-edge-hint"
+            class="u-absolute u-round"
+            aria-hidden="true"
+          ></div>
         </div>
         <div id="cropper-border" class="u-absolute" aria-hidden="true"></div>
 
         <div class="side u-flex u-column u-between">
           <div class="info u-panel-section">
-            <p id="file-name" class="u-full">...</p>
+            <p id="file-name" class="u-flex u-full">
+              <span id="file-stem">...</span><span id="file-extension"></span>
+            </p>
             <div id="description">
-              <p class="u-flex u-between"><span>Dimensions</span><span id="dimensions"></span></p>
-              <p class="u-flex u-between"><span>Size</span><span id="size"></span></p>
-              <p class="u-flex u-between"><span>Crop dimensions</span><span id="c-dimensions"></span></p>
-              <p class="u-flex u-between"><span>Crop position</span><span id="c-position"></span></p>
-              <p class="u-flex u-between"><span>Crop size</span><span id="c-size"></span></p>
+              <p class="u-flex u-between">
+                <span>Dimensions</span><span id="dimensions"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Size</span><span id="size"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Crop dimensions</span><span id="c-dimensions"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Crop position</span><span id="c-position"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Crop size</span><span id="c-size"></span>
+              </p>
             </div>
           </div>
 
@@ -760,7 +170,9 @@
                 <div class="frame u-absolute"></div>
                 <div class="online u-absolute u-round"></div>
               </div>
-              <div class="discord-server u-preview-avatar u-overflow-hidden"></div>
+              <div
+                class="discord-server u-preview-avatar u-overflow-hidden"
+              ></div>
               <div class="insta-ring u-flex u-center u-round">
                 <div class="inner u-fill u-flex u-center u-round">
                   <div class="insta u-preview-avatar u-overflow-hidden"></div>
@@ -768,9 +180,12 @@
               </div>
             </div>
             <div class="discord-message u-flex">
-              <div class="discord2 u-preview-avatar"><div class="frame u-absolute"></div></div>
+              <div class="discord2 u-preview-avatar">
+                <div class="frame u-absolute"></div>
+              </div>
               <div class="message">
-                <span class="discord-name">Phibi</span><span class="discord-time">Today at 05:15 PM</span>
+                <span class="discord-name">Phibi</span
+                ><span class="discord-time">Today at 05:15 PM</span>
                 <p>Waiting for the day when</p>
                 <p>Compact mode would be turned on</p>
               </div>
@@ -778,160 +193,331 @@
           </div>
 
           <div class="controls u-panel-section u-flex u-column">
-            <div class="input u-flex u-center u-full">
-              <div class="frame-url-select u-relative u-fill" id="frame-url-select">
-                <span class="frame-url-label u-absolute">Frame</span>
-                <input
-                  type="url"
-                  class="url-input u-fill u-control-bg u-no-border u-radius-sm u-transition-bg"
-                  id="frameUrl"
-                  placeholder="cdn.discordapp.com/avatar-decoration-presets/....png"
-                  title="Enter the URL of a Discord frame preset (e.g. cdn.discordapp.com/avatar-decoration-presets/....png)"
-                />
-                <button
-                  type="button"
-                  class="frame-url-toggle u-icon-button u-absolute"
-                  id="frame-url-toggle"
-                  aria-label="Frame presets"
-                  aria-expanded="false"
+            <div
+              id="crop-panel"
+              class="control u-flex u-column"
+              role="tabpanel"
+              aria-labelledby="crop-tab"
+            >
+              <div class="input u-flex u-center u-full">
+                <div
+                  class="frame-url-select u-relative u-fill"
+                  id="frame-url-select"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-down u-icon-sm"
+                  <input
+                    type="url"
+                    class="url-input u-fill u-control-bg u-no-border u-radius-sm u-transition-bg"
+                    id="frameUrl"
+                    placeholder="cdn.discordapp.com/avatar-decoration-presets/....png"
+                    title="Enter the URL of a Discord frame preset (e.g. cdn.discordapp.com/avatar-decoration-presets/....png)"
+                  />
+                  <label for="frameUrl" class="frame-url-label u-absolute">Frame</label>
+                  <span class="frame-url-name u-absolute" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class="frame-url-toggle u-icon-button u-absolute"
+                    id="frame-url-toggle"
+                    aria-label="Frame presets"
+                    aria-expanded="false"
                   >
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                    <path d="M6 9l6 6l6 -6" />
-                  </svg>
-                </button>
-                <div class="frame-url-menu popup-menu" id="frame-url-menu"></div>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="u-icon-sm"
+                    >
+                      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                      <path d="M6 9l6 6l6 -6" />
+                    </svg>
+                  </button>
+                  <div
+                    class="frame-url-menu popup-menu"
+                    id="frame-url-menu"
+                  ></div>
+                </div>
+                <div
+                  class="crop-action-pair u-flex u-control-bg u-radius-sm u-overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    id="flip-h-btn"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    title="Flip Horizontal"
+                    aria-label="Flip Horizontal"
+                  >
+                    <svg class="u-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <use href="./shared/icons/controls.svg#triangles-centerline-dashed-vertical" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    id="flip-v-btn"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    title="Flip Vertical"
+                    aria-label="Flip Vertical"
+                  >
+                    <svg class="u-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <use href="./shared/icons/controls.svg#triangles-centerline-dashed-horizontal" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="crop-action-pair u-flex u-control-bg u-radius-sm u-overflow-hidden">
+                  <button type="button" id="center-btn" class="icon-btn u-icon-button u-transition-bg"
+                    title="Center image" aria-label="Center image" disabled>
+                    <svg class="u-icon-sm" viewBox="0 0 14.33 14.33" aria-hidden="true">
+                      <use href="./shared/icons/controls.svg#center-image" />
+                    </svg>
+                  </button>
+                  <button type="button" id="reset-btn" class="icon-btn u-icon-button u-transition-bg"
+                    title="Reset edits" aria-label="Reset edits" disabled>
+                    <svg class="u-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <use href="./shared/icons/controls.svg#refresh-ccw" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-              <div class="flip-buttons u-flex u-control-bg u-radius-sm u-overflow-hidden">
-                <button
-                  type="button"
-                  id="flip-h-btn"
-                  class="icon-btn u-icon-button u-transition-bg"
-                  title="Flip Horizontal"
-                  aria-label="Flip Horizontal"
+              <div class="control u-flex u-column u-full">
+                <div
+                  class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="icon-tabler-flip-vertical u-icon-sm"
-                  >
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                    <path d="M12 3l0 18" />
-                    <path d="M16 7l0 10l5 0l-5 -10" />
-                    <path d="M8 7l0 10l-5 0l5 -10" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  id="flip-v-btn"
-                  class="icon-btn u-icon-button u-transition-bg"
-                  title="Flip Vertical"
-                  aria-label="Flip Vertical"
+                  <input
+                    class="u-absolute u-fill u-clickable"
+                    type="range"
+                    id="zoom-range"
+                    aria-label="Zoom"
+                    min="100"
+                    max="1000"
+                    value="100"
+                    disabled
+                  />
+                </div>
+                <div
+                  class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="icon-tabler-flip-horizontal u-icon-sm"
-                  >
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                    <path d="M3 12l18 0" />
-                    <path d="M7 16l10 0l-10 5l0 -5" />
-                    <path d="M7 8l10 0l-10 -5l0 5" />
-                  </svg>
-                </button>
+                  <input
+                    class="u-absolute u-fill u-clickable"
+                    type="range"
+                    id="rotation-range"
+                    aria-label="Rotation"
+                    min="-180"
+                    max="180"
+                    value="0"
+                    disabled
+                  />
+                </div>
+                <div
+                  class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+                >
+                  <input
+                    class="u-absolute u-fill u-clickable"
+                    type="range"
+                    id="prev-radius"
+                    aria-label="Preview radius"
+                    min="0"
+                    max="50"
+                    value="50"
+                    disabled
+                  />
+                </div>
               </div>
             </div>
-            <div class="control u-flex u-column u-full">
-              <div class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden">
-                <div class="range-fill u-absolute u-radius-sm u-transition-bg"></div>
-                <div class="range-text u-absolute u-flex u-between u-center">
-                  <span>Zoom</span><span class="range-value zoom-percent"></span>
-                </div>
+            <div
+              id="color-panel"
+              class="control u-flex u-column"
+              role="tabpanel"
+              aria-labelledby="color-tab"
+              hidden
+            >
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
                 <input
-                  class="u-absolute u-fill u-clickable"
                   type="range"
-                  id="zoom-range"
-                  aria-label="Zoom"
-                  min="100"
-                  max="1000"
-                  value="100"
-                  disabled
-                />
-              </div>
-              <div class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden">
-                <div class="range-fill u-absolute u-radius-sm u-transition-bg"></div>
-                <div class="range-text u-absolute u-flex u-between u-center">
-                  <span>Rotation</span><span class="range-value rotate-degree"></span>
-                </div>
-                <input
+                  id="brightness-range"
+                  name="brightness"
+                  aria-label="Brightness"
                   class="u-absolute u-fill u-clickable"
-                  type="range"
-                  id="rotation-range"
-                  aria-label="Rotation"
-                  min="-180"
-                  max="180"
+                  min="-100"
+                  max="100"
                   value="0"
                   disabled
                 />
               </div>
-              <div class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden">
-                <div class="range-fill u-absolute u-radius-sm u-transition-bg"></div>
-                <div class="range-text u-absolute u-flex u-between u-center">
-                  <span>Preview radius</span><span class="range-value prev-percent"></span>
-                </div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
                 <input
-                  class="u-absolute u-fill u-clickable"
                   type="range"
-                  id="prev-radius"
-                  aria-label="Preview radius"
-                  min="0"
-                  max="50"
-                  value="50"
+                  id="contrast-range"
+                  name="contrast"
+                  aria-label="Contrast"
+                  class="u-absolute u-fill u-clickable"
+                  min="-100"
+                  max="100"
+                  value="0"
+                  disabled
+                />
+              </div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <input
+                  type="range"
+                  id="saturation-range"
+                  name="saturation"
+                  aria-label="Saturation"
+                  class="u-absolute u-fill u-clickable"
+                  min="-100"
+                  max="100"
+                  value="0"
+                  disabled
+                />
+              </div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <input
+                  type="range"
+                  id="warmth-range"
+                  name="warmth"
+                  aria-label="Warmth"
+                  class="u-absolute u-fill u-clickable"
+                  min="-100"
+                  max="100"
+                  value="0"
                   disabled
                 />
               </div>
             </div>
 
-            <div class="buttons u-flex u-between u-full">
-              <button
-                type="button"
-                id="download-btn"
-                class="u-flex u-center u-radius-sm u-clickable u-no-border"
-                disabled
+            <div id="filter-panel" role="tabpanel" aria-labelledby="filter-tab" hidden>
+              <div class="filter-gallery" aria-label="Filter presets"></div>
+              <button id="filter-retry" type="button" hidden>Couldn’t load filters. Retry</button>
+            </div>
+
+            <div class="editor-toolbar u-flex u-between">
+              <div
+                class="edit-tabs u-flex"
+                role="tablist"
+                aria-label="Image adjustments"
               >
-                Download
-              </button>
-              <button type="button" id="new-file-btn" class="u-flex u-center u-radius-sm u-clickable">New file</button>
+                <button
+                  type="button"
+                  id="crop-tab"
+                  role="tab"
+                  aria-label="Crop"
+                  title="Crop"
+                  aria-selected="true"
+                  aria-controls="crop-panel"
+                >
+                  <svg aria-hidden="true">
+                    <use href="./shared/icons/controls.svg#crop" />
+                  </svg>
+                </button>
+                <button type="button" id="filter-tab" role="tab" aria-label="Filters" title="Filters"
+                  aria-selected="false" aria-controls="filter-panel" tabindex="-1">
+                  <span class="filter-tab-icon" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  id="color-tab"
+                  role="tab"
+                  aria-label="Color"
+                  title="Color"
+                  aria-selected="false"
+                  aria-controls="color-panel"
+                  tabindex="-1"
+                >
+                  <svg aria-hidden="true">
+                    <use href="./shared/icons/controls.svg#color" />
+                  </svg>
+                </button>
+              </div>
+              <div class="buttons u-flex">
+                <div class="export-actions">
+                  <button
+                    type="button"
+                    id="download-btn"
+                    disabled
+                    aria-label="Download"
+                  >
+                    Download
+                  </button>
+                  <button
+                    type="button"
+                    id="copy-btn"
+                    disabled
+                    aria-label="Copy image"
+                    title="Copy image"
+                  >
+                    <svg
+                      class="copy-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="./shared/icons/controls.svg#copy" />
+                    </svg>
+                    <svg
+                      class="check-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="./shared/icons/controls.svg#check" />
+                    </svg>
+                    <svg
+                      class="error-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="./shared/icons/controls.svg#copy-error" />
+                    </svg>
+                  </button>
+                </div>
+                <span
+                  id="image-copy-status"
+                  class="image-copy-status"
+                  role="status"
+                  aria-live="polite"
+                ></span>
+                <button
+                  type="button"
+                  id="new-file-btn"
+                  class="new-file-button"
+                  aria-label="New file"
+                  title="New file"
+                >
+                  <svg aria-hidden="true">
+                    <use href="./shared/icons/controls.svg#new-file" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </main>
+
+    <template id="range-visuals">
+      <div
+        class="range-fill u-absolute u-radius-sm u-transition-bg"
+        aria-hidden="true"
+      >
+        <span class="range-marker"></span>
+      </div>
+      <div
+        class="range-text u-absolute u-flex u-between u-center"
+        aria-hidden="true"
+      >
+        <span class="range-label"><span></span></span>
+        <span class="range-label range-value"><span></span></span>
+      </div>
+    </template>
 
     <input type="file" id="file-input" accept="image/*" />
 
@@ -946,949 +532,7 @@
       </defs>
     </svg>
 
-    <script src="./image-copy.js"></script>
-    <script>
-      const cropperArea = document.getElementById("cropper");
-      const cropperBorder = document.getElementById("cropper-border");
-      const previewImage = document.getElementById("preview-image");
-      const cropEdgeHint = document.getElementById("crop-edge-hint");
-      const uploadPrompt = document.getElementById("upload-prompt");
-      const fileInput = document.getElementById("file-input");
-      const fileName = document.getElementById("file-name");
-      const zoomRange = document.getElementById("zoom-range");
-      const rotationRange = document.getElementById("rotation-range");
-      const prevRange = document.getElementById("prev-radius");
-      const flipHBtn = document.getElementById("flip-h-btn");
-      const flipVBtn = document.getElementById("flip-v-btn");
-      const downloadBtn = document.getElementById("download-btn");
-      const newFileBtn = document.getElementById("new-file-btn");
-      const sideEl = document.querySelector(".side");
-      const zoomPer = document.querySelector(".zoom-percent");
-      const rotateDeg = document.querySelector(".rotate-degree");
-      const prevPer = document.querySelector(".prev-percent");
-      const dimentsions = document.getElementById("dimensions");
-      const size = document.getElementById("size");
-      const cDimentsions = document.getElementById("c-dimensions");
-      const cPosition = document.getElementById("c-position");
-      const cSize = document.getElementById("c-size");
-
-      const discord = document.querySelector(".discord");
-      const discord2 = document.querySelector(".discord2");
-      const discordServer = document.querySelector(".discord-server");
-      const insta = document.querySelector(".insta");
-      const previewTargets = [discord, discord2, discordServer, insta];
-      const previewSurfaceState = new Map();
-      const PREVIEW_RENDER_SCALE = 2;
-      const EVEN_ROTATION_STEP = 2;
-      const ROTATION_SNAP_INTERVAL = 45;
-      const ROTATION_SNAP_THRESHOLD = 5;
-      const CROP_SIZE_DEBOUNCE_MS = 120;
-      const EDGE_EPSILON = 0.01;
-      const PREVIEW_CORNER_SMOOTHING = 0.6;
-
-      let savedRadius = localStorage.getItem("cropperRadius") || "50";
-      prevRange.value = savedRadius;
-      prevPer.textContent = `${savedRadius}%`;
-      zoomPer.textContent = `${zoomRange.value}%`;
-      rotateDeg.textContent = `${rotationRange.value}°`;
-
-      let imageName = "";
-      let isDragging = false;
-      let startX = 0;
-      let startY = 0;
-      let startLocalOffsetX = 0;
-      let startLocalOffsetY = 0;
-      let currentImage = null;
-      let lastTouchDistance = null;
-      let cropSizeUpdateTimeout = null;
-      let lastEdgeHintSignature = "";
-      let imageState = {
-        zoom: 1,
-        rotation: 0,
-        width: 0,
-        height: 0,
-        localOffsetX: 0,
-        localOffsetY: 0,
-        flipX: 1,
-        flipY: 1,
-      };
-
-      const input = document.getElementById("frameUrl");
-      const frameUrlSelect = document.getElementById("frame-url-select");
-      const frameUrlToggle = document.getElementById("frame-url-toggle");
-      const frameUrlMenu = document.getElementById("frame-url-menu");
-      const frames = document.querySelectorAll(".frame");
-      const frameUrlPresets = [
-        {
-          name: "Angel",
-          url: "https://cdn.discordapp.com/avatar-decoration-presets/a_c86b11a49bb8057ce9c974a6f7ad658a.png",
-        },
-        {
-          name: "Dark Roses",
-          url: "https://cdn.discordapp.com/media/v1/collectibles-shop/1462116613653401775/animated",
-        },
-        {
-          name: "Spray Doodles",
-          url: "https://cdn.discordapp.com/media/v1/collectibles-shop/1506049399703474186/animated",
-        },
-        {
-          name: "Git Gud",
-          url: "https://cdn.discordapp.com/media/v1/collectibles-shop/1357589632581374042/animated",
-        },
-        {
-          name: "LittleTwinStars",
-          url: "https://cdn.discordapp.com/media/v1/collectibles-shop/1488244261362340101/animated",
-        },
-      ];
-      const savedUrl = localStorage.getItem("frameUrl") || "";
-      input.value = savedUrl;
-
-      function applyFrameUrl() {
-        const url = input.value.trim().split("?")[0];
-        localStorage.setItem("frameUrl", url);
-        frames.forEach((frame) => {
-          frame.style.backgroundImage = url ? `url("${url}")` : "none";
-        });
-      }
-
-      function closeFrameUrlMenu() {
-        frameUrlSelect.classList.remove("is-open");
-        frameUrlToggle.setAttribute("aria-expanded", "false");
-      }
-
-      function toggleFrameUrlMenu() {
-        const isOpen = frameUrlSelect.classList.toggle("is-open");
-        frameUrlToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-      }
-
-      function renderFrameUrlPresets() {
-        frameUrlPresets.forEach((preset) => {
-          const option = document.createElement("button");
-          option.type = "button";
-          option.className = "frame-url-option popup-menu-option";
-          option.textContent = preset.name;
-          option.addEventListener("click", () => {
-            input.value = preset.url;
-            applyFrameUrl();
-            closeFrameUrlMenu();
-          });
-          frameUrlMenu.appendChild(option);
-        });
-      }
-
-      renderFrameUrlPresets();
-
-      if (savedUrl) {
-        applyFrameUrl();
-      }
-
-      input.addEventListener("input", () => {
-        applyFrameUrl();
-      });
-
-      frameUrlToggle.addEventListener("click", () => {
-        toggleFrameUrlMenu();
-      });
-
-      document.addEventListener("click", (e) => {
-        if (!frameUrlSelect.contains(e.target)) {
-          closeFrameUrlMenu();
-        }
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          closeFrameUrlMenu();
-        }
-      });
-
-      function updateRangeBackground(range) {
-        const value = ((range.value - range.min) / (range.max - range.min)) * 100;
-        range.parentElement.style.setProperty("--range-progress", `${value}%`);
-      }
-
-      function getCropperMetrics() {
-        return {
-          width: cropperArea.offsetWidth,
-          height: cropperArea.offsetHeight,
-          centerX: cropperArea.offsetWidth / 2,
-          centerY: cropperArea.offsetHeight / 2,
-          previewRadius: Math.min(cropperArea.offsetWidth, cropperArea.offsetHeight) / 2,
-        };
-      }
-
-      function getBaseImageSize(img) {
-        const containerRatio = cropperArea.offsetWidth / cropperArea.offsetHeight;
-        const imageRatio = img.width / img.height;
-
-        if (imageRatio > containerRatio) {
-          const height = cropperArea.offsetHeight;
-          return { width: height * imageRatio, height };
-        }
-
-        const width = cropperArea.offsetWidth;
-        return { width, height: width / imageRatio };
-      }
-
-      function getRotationRadians() {
-        return (getVisualRotation() * Math.PI) / 180;
-      }
-
-      function getVisualRotation() {
-        return imageState.rotation * imageState.flipX * imageState.flipY;
-      }
-
-      function rotateVector(x, y, radians) {
-        const cos = Math.cos(radians);
-        const sin = Math.sin(radians);
-        return {
-          x: x * cos - y * sin,
-          y: x * sin + y * cos,
-        };
-      }
-
-      function screenVectorToLocal(dx, dy) {
-        const rotated = rotateVector(dx, dy, -getRotationRadians());
-        return {
-          x: rotated.x * imageState.flipX,
-          y: rotated.y * imageState.flipY,
-        };
-      }
-
-      function refreshImageSize() {
-        if (!currentImage) return;
-        const base = getBaseImageSize(currentImage);
-        imageState.width = base.width * imageState.zoom;
-        imageState.height = base.height * imageState.zoom;
-      }
-
-      function setZoomValue(value) {
-        zoomRange.value = value;
-        imageState.zoom = value / 100;
-        zoomPer.textContent = `${value}%`;
-        updateRangeBackground(zoomRange);
-      }
-
-      function setRotationValue(value) {
-        rotationRange.value = value;
-        imageState.rotation = value;
-        rotateDeg.textContent = `${value}°`;
-        updateRangeBackground(rotationRange);
-      }
-
-      function normalizeRotation(value) {
-        return Math.max(-180, Math.min(180, value));
-      }
-
-      function snapRotationForSlider(value) {
-        const snappedValue = Math.round(value / ROTATION_SNAP_INTERVAL) * ROTATION_SNAP_INTERVAL;
-        return Math.abs(snappedValue - value) <= ROTATION_SNAP_THRESHOLD ? snappedValue : value;
-      }
-
-      function getNextWheelRotation(currentValue, direction) {
-        const normalized = normalizeRotation(currentValue);
-        if (normalized % EVEN_ROTATION_STEP !== 0) {
-          return normalizeRotation(normalized + direction);
-        }
-        return normalizeRotation(normalized + direction * EVEN_ROTATION_STEP);
-      }
-
-      function getImagePixelScale() {
-        if (!currentImage || !imageState.width) return 1;
-        return currentImage.width / imageState.width;
-      }
-
-      function getOutputResolution() {
-        return Math.max(1, Math.round(cropperArea.offsetWidth * getImagePixelScale()));
-      }
-
-      function toRadians(degrees) {
-        return (degrees * Math.PI) / 180;
-      }
-
-      function formatPathNumber(value) {
-        return Number(value.toFixed(4));
-      }
-
-      function getSquircleCornerParams(cornerRadius, cornerSmoothing, roundingAndSmoothingBudget) {
-        if (!cornerRadius) {
-          return { a: 0, b: 0, c: 0, d: 0, p: 0, arcSectionLength: 0, cornerRadius: 0 };
-        }
-
-        const maxCornerSmoothing = roundingAndSmoothingBudget / cornerRadius - 1;
-        const smoothing = Math.max(0, Math.min(cornerSmoothing, maxCornerSmoothing));
-        const p = Math.min((1 + smoothing) * cornerRadius, roundingAndSmoothingBudget);
-        const arcMeasure = 90 * (1 - smoothing);
-        const arcSectionLength = Math.sin(toRadians(arcMeasure / 2)) * cornerRadius * Math.sqrt(2);
-        const angleAlpha = (90 - arcMeasure) / 2;
-        const p3ToP4Distance = cornerRadius * Math.tan(toRadians(angleAlpha / 2));
-        const angleBeta = 45 * smoothing;
-        const c = p3ToP4Distance * Math.cos(toRadians(angleBeta));
-        const d = c * Math.tan(toRadians(angleBeta));
-        const b = (p - arcSectionLength - c - d) / 3;
-
-        return {
-          a: 2 * b,
-          b,
-          c,
-          d,
-          p,
-          arcSectionLength,
-          cornerRadius,
-        };
-      }
-
-      function getSquirclePath(width, height, radiusPercent) {
-        const roundingBudget = Math.min(width, height) / 2;
-        const cornerRadius = Math.min(roundingBudget, (Math.min(width, height) * radiusPercent) / 100);
-        const { a, b, c, d, p, arcSectionLength } = getSquircleCornerParams(
-          cornerRadius,
-          PREVIEW_CORNER_SMOOTHING,
-          roundingBudget,
-        );
-        const r = formatPathNumber(cornerRadius);
-        const values = {
-          w: formatPathNumber(width),
-          h: formatPathNumber(height),
-          a: formatPathNumber(a),
-          ab: formatPathNumber(a + b),
-          abc: formatPathNumber(a + b + c),
-          c: formatPathNumber(c),
-          d: formatPathNumber(d),
-          p: formatPathNumber(p),
-          arc: formatPathNumber(arcSectionLength),
-          r,
-        };
-
-        if (!cornerRadius) {
-          return `M 0 0 H ${values.w} V ${values.h} H 0 Z`;
-        }
-
-        return [
-          `M ${formatPathNumber(width - p)} 0`,
-          `c ${values.a} 0 ${values.ab} 0 ${values.abc} ${values.d}`,
-          `a ${values.r} ${values.r} 0 0 1 ${values.arc} ${values.arc}`,
-          `c ${values.d} ${values.c} ${values.d} ${formatPathNumber(b + c)} ${values.d} ${values.abc}`,
-          `L ${values.w} ${formatPathNumber(height - p)}`,
-          `c 0 ${values.a} 0 ${values.ab} ${formatPathNumber(-d)} ${values.abc}`,
-          `a ${values.r} ${values.r} 0 0 1 ${formatPathNumber(-arcSectionLength)} ${values.arc}`,
-          `c ${formatPathNumber(-c)} ${values.d} ${formatPathNumber(-(b + c))} ${values.d} ${formatPathNumber(-(a + b + c))} ${values.d}`,
-          `L ${values.p} ${values.h}`,
-          `c ${formatPathNumber(-a)} 0 ${formatPathNumber(-(a + b))} 0 ${formatPathNumber(-(a + b + c))} ${formatPathNumber(-d)}`,
-          `a ${values.r} ${values.r} 0 0 1 ${formatPathNumber(-arcSectionLength)} ${formatPathNumber(-arcSectionLength)}`,
-          `c ${formatPathNumber(-d)} ${formatPathNumber(-c)} ${formatPathNumber(-d)} ${formatPathNumber(-(b + c))} ${formatPathNumber(-d)} ${formatPathNumber(-(a + b + c))}`,
-          `L 0 ${values.p}`,
-          `c 0 ${formatPathNumber(-a)} 0 ${formatPathNumber(-(a + b))} ${values.d} ${formatPathNumber(-(a + b + c))}`,
-          `a ${values.r} ${values.r} 0 0 1 ${values.arc} ${formatPathNumber(-arcSectionLength)}`,
-          `c ${values.c} ${formatPathNumber(-d)} ${formatPathNumber(b + c)} ${formatPathNumber(-d)} ${values.abc} ${formatPathNumber(-d)}`,
-          "Z",
-        ].join(" ");
-      }
-
-      function applyPreviewRadius(radius) {
-        const numericRadius = Number(radius);
-        cropperBorder.style.borderRadius = `${numericRadius}%`;
-
-        const width = cropperArea.offsetWidth;
-        const height = cropperArea.offsetHeight;
-        if (!width || !height) return;
-
-        const path = getSquirclePath(width, height, numericRadius);
-        const clipPath = `path("${path}")`;
-        cropperArea.style.clipPath = clipPath;
-        cropperArea.style.webkitClipPath = clipPath;
-      }
-
-      function isDiagonalRotation() {
-        const rotation = Math.abs(getVisualRotation()) % 90;
-        return rotation > EDGE_EPSILON && 90 - rotation > EDGE_EPSILON;
-      }
-
-      function canShowEdgeHint() {
-        return prevRange.value !== prevRange.max;
-      }
-
-      function getEdgeHintSignature() {
-        return [
-          imageState.width,
-          imageState.height,
-          imageState.localOffsetX,
-          imageState.localOffsetY,
-          imageState.rotation,
-          imageState.flipX,
-          imageState.flipY,
-        ]
-          .map((value) => Math.round(value * 100) / 100)
-          .join(",");
-      }
-
-      function showEdgeHint(signature) {
-        if (signature === lastEdgeHintSignature) return;
-        lastEdgeHintSignature = signature;
-
-        cropEdgeHint.classList.remove("is-visible");
-        cropEdgeHint.offsetWidth;
-        cropEdgeHint.classList.add("is-visible");
-      }
-
-      function hideEdgeHint() {
-        lastEdgeHintSignature = "";
-        cropEdgeHint.classList.remove("is-visible");
-      }
-
-      function clampImageState() {
-        const { previewRadius } = getCropperMetrics();
-        const maxOffsetX = Math.max(0, imageState.width / 2 - previewRadius);
-        const maxOffsetY = Math.max(0, imageState.height / 2 - previewRadius);
-        const nextOffsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, imageState.localOffsetX));
-        const nextOffsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, imageState.localOffsetY));
-
-        imageState.localOffsetX = nextOffsetX;
-        imageState.localOffsetY = nextOffsetY;
-
-        return (
-          Math.abs(Math.abs(nextOffsetX) - maxOffsetX) <= EDGE_EPSILON ||
-          Math.abs(Math.abs(nextOffsetY) - maxOffsetY) <= EDGE_EPSILON
-        );
-      }
-
-      function renderPreviewImage() {
-        const { centerX, centerY } = getCropperMetrics();
-        const flippedOffset = {
-          x: imageState.localOffsetX * imageState.flipX,
-          y: imageState.localOffsetY * imageState.flipY,
-        };
-        const rotatedOffset = rotateVector(flippedOffset.x, flippedOffset.y, getRotationRadians());
-        const imageCenterX = centerX - rotatedOffset.x;
-        const imageCenterY = centerY - rotatedOffset.y;
-
-        previewImage.style.width = `${imageState.width}px`;
-        previewImage.style.height = `${imageState.height}px`;
-        previewImage.style.left = `${imageCenterX}px`;
-        previewImage.style.top = `${imageCenterY}px`;
-        previewImage.style.transform = `translate(-50%, -50%) rotate(${getVisualRotation()}deg) scale(${imageState.flipX}, ${imageState.flipY})`;
-        previewImage.style.transformOrigin = "center center";
-      }
-
-      function renderCurrentViewToCanvas(ctx, width, height) {
-        if (!currentImage) return;
-
-        const scale = width / cropperArea.offsetWidth;
-        ctx.clearRect(0, 0, width, height);
-        ctx.save();
-        ctx.translate(width / 2, height / 2);
-        ctx.scale(scale, scale);
-        ctx.rotate(getRotationRadians());
-        ctx.scale(imageState.flipX, imageState.flipY);
-        ctx.drawImage(
-          currentImage,
-          -imageState.localOffsetX - imageState.width / 2,
-          -imageState.localOffsetY - imageState.height / 2,
-          imageState.width,
-          imageState.height,
-        );
-        ctx.restore();
-      }
-
-      function getCropPositionInSource() {
-        if (!currentImage) return null;
-
-        const scale = getImagePixelScale();
-        return {
-          x: Math.max(0, Math.min(currentImage.width, currentImage.width / 2 + imageState.localOffsetX * scale)),
-          y: Math.max(0, Math.min(currentImage.height, currentImage.height / 2 + imageState.localOffsetY * scale)),
-        };
-      }
-
-      function updateCropInfo() {
-        if (!currentImage) return;
-
-        const outputResolution = getOutputResolution();
-        cDimentsions.textContent = `${outputResolution} x ${outputResolution}`;
-
-        const position = getCropPositionInSource();
-        if (position) {
-          cPosition.textContent = `${Math.round(position.x)}, ${Math.round(position.y)}`;
-        }
-
-        scheduleCropSizeUpdate(outputResolution);
-      }
-
-      function scheduleCropSizeUpdate(outputResolution) {
-        if (cropSizeUpdateTimeout !== null) {
-          clearTimeout(cropSizeUpdateTimeout);
-        }
-
-        cropSizeUpdateTimeout = setTimeout(() => {
-          cropSizeUpdateTimeout = null;
-
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          canvas.width = outputResolution;
-          canvas.height = outputResolution;
-          renderCurrentViewToCanvas(ctx, canvas.width, canvas.height);
-
-          canvas.toBlob(
-            (blob) => {
-              if (!blob) {
-                cSize.textContent = "N/A";
-                return;
-              }
-              requestAnimationFrame(() => {
-                cSize.textContent =
-                  blob.size >= 1024 * 1024
-                    ? `${(blob.size / (1024 * 1024)).toFixed(2)} MB`
-                    : `${(blob.size / 1024).toFixed(2)} KB`;
-              });
-            },
-            currentImage.src.startsWith("data:image/png") ? "image/png" : "image/jpeg",
-          );
-        }, CROP_SIZE_DEBOUNCE_MS);
-      }
-
-      function applyImageState() {
-        const isAtEdge = clampImageState();
-        if (canShowEdgeHint() && isDiagonalRotation() && isAtEdge) {
-          showEdgeHint(getEdgeHintSignature());
-        } else if (!canShowEdgeHint()) {
-          hideEdgeHint();
-        } else {
-          lastEdgeHintSignature = "";
-        }
-        renderPreviewImage();
-        updateCropInfo();
-      }
-
-      function updateZoom(anchorX, anchorY) {
-        if (!currentImage) return;
-
-        const metrics = getCropperMetrics();
-        const focusX = anchorX ?? metrics.centerX;
-        const focusY = anchorY ?? metrics.centerY;
-        const localPointer = screenVectorToLocal(focusX - metrics.centerX, focusY - metrics.centerY);
-
-        const prevWidth = imageState.width;
-        const prevHeight = imageState.height;
-        const normalizedX = prevWidth ? (imageState.localOffsetX + localPointer.x) / prevWidth : 0;
-        const normalizedY = prevHeight ? (imageState.localOffsetY + localPointer.y) / prevHeight : 0;
-
-        imageState.zoom = parseInt(zoomRange.value, 10) / 100;
-        refreshImageSize();
-
-        imageState.localOffsetX = normalizedX * imageState.width - localPointer.x;
-        imageState.localOffsetY = normalizedY * imageState.height - localPointer.y;
-
-        applyImageState();
-      }
-
-      function updateRotation(value, options = {}) {
-        if (!currentImage) return;
-        const nextValue = options.fromSlider ? snapRotationForSlider(value) : value;
-        setRotationValue(normalizeRotation(nextValue));
-        applyImageState();
-        syncPreviews();
-      }
-
-      function updateFlipButtonState(button, isActive) {
-        button.classList.toggle("is-active", isActive);
-        button.setAttribute("aria-pressed", isActive ? "true" : "false");
-      }
-
-      function syncFlipButtons() {
-        updateFlipButtonState(flipHBtn, imageState.flipX === -1);
-        updateFlipButtonState(flipVBtn, imageState.flipY === -1);
-      }
-
-      function toggleFlip(axis) {
-        if (axis === "x") {
-          imageState.flipX *= -1;
-        } else {
-          imageState.flipY *= -1;
-        }
-
-        syncFlipButtons();
-        if (!currentImage) return;
-        applyImageState();
-        syncPreviews();
-      }
-
-      function beginDrag(clientX, clientY) {
-        isDragging = true;
-        startX = clientX;
-        startY = clientY;
-        startLocalOffsetX = imageState.localOffsetX;
-        startLocalOffsetY = imageState.localOffsetY;
-      }
-
-      function continueDrag(clientX, clientY) {
-        if (!isDragging) return;
-        const deltaX = clientX - startX;
-        const deltaY = clientY - startY;
-        const localDelta = screenVectorToLocal(deltaX, deltaY);
-
-        imageState.localOffsetX = startLocalOffsetX - localDelta.x;
-        imageState.localOffsetY = startLocalOffsetY - localDelta.y;
-        applyImageState();
-        syncPreviews();
-      }
-
-      function getPreviewSurface(target) {
-        let surfaceState = previewSurfaceState.get(target);
-        if (surfaceState) {
-          return surfaceState;
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.className = "preview-surface";
-        target.prepend(canvas);
-        surfaceState = {
-          canvas,
-          ctx: canvas.getContext("2d"),
-          width: 0,
-          height: 0,
-        };
-        previewSurfaceState.set(target, surfaceState);
-        return surfaceState;
-      }
-
-      function resizePreviewSurface(surfaceState, target) {
-        const renderScale = window.devicePixelRatio * PREVIEW_RENDER_SCALE;
-        const targetWidth = Math.max(1, Math.round(target.clientWidth * renderScale));
-        const targetHeight = Math.max(1, Math.round(target.clientHeight * renderScale));
-
-        if (surfaceState.width === targetWidth && surfaceState.height === targetHeight) {
-          return;
-        }
-
-        surfaceState.width = targetWidth;
-        surfaceState.height = targetHeight;
-        surfaceState.canvas.width = targetWidth;
-        surfaceState.canvas.height = targetHeight;
-      }
-
-      updateRangeBackground(zoomRange);
-      updateRangeBackground(rotationRange);
-      updateRangeBackground(prevRange);
-      syncFlipButtons();
-
-      cropperArea.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        cropperBorder.style.border = "1px dashed rgba(255, 255, 255, 1)";
-        previewImage.style.opacity = "0.5";
-      });
-
-      cropperArea.addEventListener("dragleave", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        cropperBorder.style.border = cropperArea.classList.contains("has-image")
-          ? "1px dashed rgba(255, 255, 255, 0)"
-          : "";
-        previewImage.style.opacity = "";
-      });
-
-      cropperArea.addEventListener("drop", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        cropperBorder.style.border = cropperArea.classList.contains("has-image")
-          ? "1px dashed rgba(255, 255, 255, 0)"
-          : "";
-        previewImage.style.opacity = "";
-
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          handleFile(e.dataTransfer.files[0]);
-        }
-      });
-
-      cropperArea.addEventListener("click", () => {
-        if (!cropperArea.classList.contains("has-image")) {
-          fileInput.click();
-        }
-      });
-
-      fileInput.addEventListener("change", () => {
-        if (fileInput.files && fileInput.files[0]) {
-          handleFile(fileInput.files[0]);
-        }
-      });
-
-      window.addEventListener("paste", (event) => {
-        const file = Array.from(event.clipboardData?.items || [])
-          .find((item) => item.kind === "file" && item.type.startsWith("image/"))
-          ?.getAsFile();
-        if (!file) return;
-        event.preventDefault();
-        handleFile(file);
-      });
-
-      cropperArea.addEventListener("mousedown", (e) => {
-        if (!cropperArea.classList.contains("has-image")) return;
-        beginDrag(e.clientX, e.clientY);
-        e.preventDefault();
-      });
-
-      document.addEventListener("mousemove", (e) => {
-        continueDrag(e.clientX, e.clientY);
-      });
-
-      document.addEventListener("mouseup", () => {
-        isDragging = false;
-      });
-
-      cropperArea.addEventListener(
-        "touchstart",
-        (e) => {
-          if (!cropperArea.contains(e.target) || !cropperArea.classList.contains("has-image")) return;
-
-          if (e.touches.length === 1) {
-            beginDrag(e.touches[0].clientX, e.touches[0].clientY);
-          } else if (e.touches.length === 2) {
-            lastTouchDistance = Math.hypot(
-              e.touches[0].clientX - e.touches[1].clientX,
-              e.touches[0].clientY - e.touches[1].clientY,
-            );
-          }
-
-          e.preventDefault();
-        },
-        { passive: false },
-      );
-
-      document.addEventListener(
-        "touchmove",
-        (e) => {
-          if (!cropperArea.contains(e.target) || !cropperArea.classList.contains("has-image")) return;
-
-          if (e.touches.length === 1 && isDragging) {
-            continueDrag(e.touches[0].clientX, e.touches[0].clientY);
-          } else if (e.touches.length === 2) {
-            const currentDistance = Math.hypot(
-              e.touches[0].clientX - e.touches[1].clientX,
-              e.touches[0].clientY - e.touches[1].clientY,
-            );
-
-            if (lastTouchDistance !== null) {
-              const delta = currentDistance - lastTouchDistance;
-              if (Math.abs(delta) > 2) {
-                const rect = cropperArea.getBoundingClientRect();
-                const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
-                const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-                const newZoom = Math.max(100, Math.min(1000, parseInt(zoomRange.value, 10) + delta));
-                setZoomValue(newZoom);
-                updateZoom(centerX, centerY);
-                syncPreviews();
-              }
-            }
-
-            lastTouchDistance = currentDistance;
-          }
-
-          e.preventDefault();
-        },
-        { passive: false },
-      );
-
-      document.addEventListener("touchend", () => {
-        isDragging = false;
-        lastTouchDistance = null;
-      });
-
-      cropperArea.addEventListener("wheel", (e) => {
-        if (!cropperArea.classList.contains("has-image")) return;
-
-        e.preventDefault();
-        const rect = cropperArea.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-
-        if (e.shiftKey) {
-          const direction = e.deltaY > 0 ? -1 : 1;
-          const nextRotation = getNextWheelRotation(parseInt(rotationRange.value, 10), direction);
-          updateRotation(nextRotation);
-          return;
-        }
-
-        const delta = e.deltaY > 0 ? -20 : 20;
-        const newZoom = Math.max(100, Math.min(1000, parseInt(zoomRange.value, 10) + delta));
-        setZoomValue(newZoom);
-        updateZoom(mouseX, mouseY);
-        syncPreviews();
-      });
-
-      zoomRange.addEventListener("input", () => {
-        updateRangeBackground(zoomRange);
-        zoomPer.textContent = `${zoomRange.value}%`;
-        updateZoom(cropperArea.offsetWidth / 2, cropperArea.offsetHeight / 2);
-        syncPreviews();
-      });
-
-      rotationRange.addEventListener("input", () => {
-        updateRotation(parseInt(rotationRange.value, 10), { fromSlider: true });
-      });
-
-      flipHBtn.addEventListener("click", () => {
-        toggleFlip("x");
-      });
-
-      flipVBtn.addEventListener("click", () => {
-        toggleFlip("y");
-      });
-
-      window.addEventListener("resize", () => {
-        if (!cropperArea.classList.contains("has-image")) return;
-        applyPreviewRadius(savedRadius);
-      });
-
-      prevRange.addEventListener("input", () => {
-        applyPreviewRadius(prevRange.value);
-        prevPer.textContent = `${prevRange.value}%`;
-        savedRadius = prevRange.value;
-        localStorage.setItem("cropperRadius", prevRange.value);
-        updateRangeBackground(prevRange);
-        if (!canShowEdgeHint()) {
-          hideEdgeHint();
-        }
-      });
-
-      function setCropperRadius(element, radius) {
-        element.addEventListener("click", () => {
-          applyPreviewRadius(radius);
-          prevPer.textContent = `${radius}%`;
-          prevRange.value = radius;
-          savedRadius = prevRange.value;
-          localStorage.setItem("cropperRadius", radius);
-          updateRangeBackground(prevRange);
-          if (!canShowEdgeHint()) {
-            hideEdgeHint();
-          }
-        });
-      }
-
-      setCropperRadius(discordServer, 27);
-      setCropperRadius(discord, 50);
-      setCropperRadius(discord2, 50);
-      setCropperRadius(insta, 50);
-
-      newFileBtn.addEventListener("click", () => {
-        fileInput.click();
-      });
-
-      function getDownloadFileName(extension) {
-        const outputResolution = getOutputResolution();
-        const position = getCropPositionInSource();
-        const cropX = position ? Math.round(position.x) : 0;
-        const cropY = position ? Math.round(position.y) : 0;
-        const rotation = imageState.rotation ? `-r${imageState.rotation}` : "";
-        const flipX = imageState.flipX === -1 ? "-fh" : "";
-        const flipY = imageState.flipY === -1 ? "-fv" : "";
-        const baseName = imageName.replace(/\.[^/.]+$/, "");
-
-        return `${baseName}-x${cropX}-y${cropY}-s${outputResolution}${rotation}${flipX}${flipY}.${extension}`;
-      }
-
-      function createCropperExport() {
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-        const outputResolution = getOutputResolution();
-        canvas.width = outputResolution;
-        canvas.height = outputResolution;
-        renderCurrentViewToCanvas(ctx, canvas.width, canvas.height);
-
-        const isPNG = currentImage.src.startsWith("data:image/png");
-        const extension = isPNG ? "png" : "jpg";
-        const mimeType = isPNG ? "image/png" : "image/jpeg";
-
-        return { canvas, extension, mimeType };
-      }
-
-      setupImageCopy({
-        canCopy: () => Boolean(currentImage) && !downloadBtn.disabled,
-        createBlob: () => {
-          const { canvas, mimeType } = createCropperExport();
-          return canvasToImageBlob(canvas, mimeType);
-        },
-      });
-
-      downloadBtn.addEventListener("click", () => {
-        const { canvas, extension, mimeType } = createCropperExport();
-        const link = document.createElement("a");
-        link.download = getDownloadFileName(extension);
-        link.href = canvas.toDataURL(mimeType);
-        link.click();
-      });
-
-      function handleFile(file) {
-        if (!file.type.match("image.*")) {
-          alert("please select image file.");
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            currentImage = img;
-            displayImage(img);
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-
-        fileName.textContent = file.name;
-        imageName = file.name;
-        size.textContent =
-          file.size >= 1024 * 1024
-            ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
-            : `${(file.size / 1024).toFixed(2)} KB`;
-      }
-
-      function displayImage(img) {
-        uploadPrompt.style.display = "none";
-        cropperArea.classList.add("has-image");
-        cropperBorder.style.border = "1px dashed rgba(255, 255, 255, 0)";
-        applyPreviewRadius(savedRadius);
-        previewImage.style.display = "block";
-        previewImage.src = img.src;
-        sideEl.style.opacity = "1";
-        sideEl.style.pointerEvents = "auto";
-        dimentsions.textContent = `${img.width} x ${img.height}`;
-
-        downloadBtn.disabled = false;
-        zoomRange.disabled = false;
-        rotationRange.disabled = false;
-        prevRange.disabled = false;
-
-        setZoomValue(100);
-        setRotationValue(0);
-        imageState.flipX = 1;
-        imageState.flipY = 1;
-        syncFlipButtons();
-        prevRange.value = savedRadius;
-        prevPer.textContent = `${savedRadius}%`;
-        updateRangeBackground(prevRange);
-
-        imageState.localOffsetX = 0;
-        imageState.localOffsetY = 0;
-        refreshImageSize();
-        applyImageState();
-        syncPreviews();
-      }
-
-      let syncRequested = false;
-      function syncPreviews() {
-        if (syncRequested || !currentImage) return;
-        syncRequested = true;
-
-        requestAnimationFrame(() => {
-          syncRequested = false;
-
-          for (const target of previewTargets) {
-            const surfaceState = getPreviewSurface(target);
-            resizePreviewSurface(surfaceState, target);
-            renderCurrentViewToCanvas(surfaceState.ctx, surfaceState.canvas.width, surfaceState.canvas.height);
-          }
-        });
-      }
-    </script>
+    <script type="module" src="./cropper/main.js"></script>
+    <script type="module" src="./cropper/header.min.js"></script>
   </body>
 </html>
