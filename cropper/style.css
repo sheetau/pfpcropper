@@ -1138,14 +1138,24 @@ input[type="range"]::-moz-range-thumb {
     display: contents;
   }
   .container:has(.cropper-area:not(.has-image)) {
-    grid-template-areas: "preview" "guide";
-    gap: var(--space-2xl);
+    grid-template-areas: "info" "preview" "icons";
   }
-  .empty-guide {
-    grid-area: guide;
-    gap: var(--space-5xl);
+  .empty-guide,
+  .container:has(.cropper-area:not(.has-image)) .side {
+    display: contents;
   }
-  .empty-guide.is-leaving {
+  /* Reserve the file info row so the frame stays put when an image opens. */
+  .cropper-area:not(.has-image) ~ .side .info {
+    visibility: hidden;
+  }
+  .cropper-area:not(.has-image) ~ .side > :not(.info) {
+    display: none;
+  }
+  .crop-steps {
+    grid-area: info;
+    align-self: center;
+  }
+  .empty-guide > section {
     grid-area: icons;
   }
   .info {

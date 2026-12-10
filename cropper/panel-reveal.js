@@ -3,13 +3,9 @@ const svgNS = "http://www.w3.org/2000/svg";
 // signed radial displacement about (128, 128): outward at the crest, inward
 // immediately behind it. B is the reveal and the upper half of A is the blur.
 const fieldImage = new Image();
-fieldImage.src = new URL("../assets/effects/panel-wave.png", import.meta.url).href;
-// The default black wave only needs the displacement texture. Opt into the
-// light and chromatic layers with ?wave=original.
-const original = new URLSearchParams(location.search).get("wave") === "original"
-  ? await import("./panel-wave-original.js")
-  : null;
-const travelDuration = 620;
+const mobileLayout = matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse)");
+const useOriginal = new URLSearchParams(location.search).get("wave") === "original";
+let original;
 const waveDuration = 960;
 const tailDuration = 640;
 const fieldExtent = 1.5;
@@ -139,26 +135,45 @@ export function setupPanelReveal(cropper, reducedMotion) {
     cleanup = undefined;
   }
 
+  function prepareWave() {
+    if (mobileLayout.matches || reducedMotion.matches || fieldImage.src) return;
+    fieldImage.src = new URL("../assets/effects/panel-wave.png", import.meta.url).href;
+    if (useOriginal) import("./panel-wave-original.js").then(module => { original = module; });
+  }
+  mobileLayout.addEventListener("change", prepareWave);
+  reducedMotion.addEventListener("change", prepareWave);
+  prepareWave();
+
   function show() {
     finish();
-    if (reducedMotion.matches || cropper.classList.contains("has-image")) {
+    if (mobileLayout.matches || reducedMotion.matches || cropper.classList.contains("has-image")) {
       cropper.classList.add("has-image");
       return;
     }
     const before = guide.getBoundingClientRect();
-    const previewTop = cropper.getBoundingClientRect().top;
     guide.style.width = `${before.width}px`;
     guide.style.height = `${before.height}px`;
     guide.classList.add("is-leaving");
     guide.inert = true;
     cropper.classList.add("has-image");
 
-    // On narrow screens the info row moves above the preview. Use the real
-    // grid slots so editing remains available as the preview settles into place.
-    const stacked = getComputedStyle(editor).display === "contents";
-    const incoming = stacked ? [...editor.children] : [editor];
-    const layers = [guide, ...incoming];
+    function restoreGuide() {
+      guide.classList.remove("is-leaving");
+      guide.style.removeProperty("width");
+      guide.style.removeProperty("height");
+      guide.inert = false;
+      window.removeEventListener("resize", finish);
+      reducedMotion.removeEventListener("change", finish);
+    }
+
+    window.addEventListener("resize", finish);
+    reducedMotion.addEventListener("change", finish);
+    const layers = [guide, editor];
     const rects = layers.map(layer => layer.getBoundingClientRect());
+    if (!rects.every(box => box.width && box.height)) {
+      restoreGuide();
+      return;
+    }
     const top = Math.min(...rects.map(rect => rect.top));
     const bottom = Math.max(...rects.map(rect => rect.bottom));
     const { left, width } = rects[0];
@@ -166,67 +181,42 @@ export function setupPanelReveal(cropper, reducedMotion) {
       x: left - width * .44, y: (top + bottom) / 2, width,
       aspect: .75 * (bottom - top) / width,
     };
-    const animations = [];
+    if (!fieldImage.naturalWidth || (useOriginal && !original?.spectrumImage.naturalWidth)) {
+      const animations = layers.map(layer => layer.animate(
+        { opacity: layer === guide ? [1, 0] : [0, 1] }, { duration: 620, fill: "both" },
+      ));
+      cleanup = () => {
+        animations[0].onfinish = null;
+        for (const animation of animations) animation.cancel();
+        restoreGuide();
+      };
+      animations[0].onfinish = finish;
+      return;
+    }
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("aria-hidden", "true");
     svg.classList.add("panel-wave-defs");
     let raf;
-    const follow = (node, distance) => {
-      if (Math.abs(distance) > .5) animations.push(node.animate(
-        [{ translate: `0 ${distance}px` }, { translate: "0 0" }],
-        { duration: travelDuration, easing: "ease-out" },
-      ));
-    };
-    const useLens = fieldImage.complete && fieldImage.naturalWidth
-      && (!original || (original.spectrumImage.complete && original.spectrumImage.naturalWidth))
-      && rects.every(box => box.width && box.height);
-    if (useLens) container.append(svg);
-    const lenses = useLens ? layers.map((layer, i) => makeLens(svg, layer, rects[i], wave, layer !== guide)) : [];
-    const lights = useLens && original
-      ? original.makeWaveLights(container, wave, rects, top, bottom, stacked)
-      : [];
-    if (!useLens) {
-      for (const layer of layers) animations.push(layer.animate(
-        { opacity: layer === guide ? [1, 0] : [0, 1] }, { duration: travelDuration, fill: "both" },
-      ));
-    }
-    if (stacked) {
-      const shift = previewTop - cropper.getBoundingClientRect().top;
-      for (const layer of container.querySelectorAll("#cropper, #cropper-border, #placeholder, #crop-guides, .crop-backdrop-origin")) {
-        follow(layer, shift);
-      }
-      follow(guide, before.top - rects[0].top);
-    }
+    container.append(svg);
+    const lenses = layers.map((layer, i) => makeLens(svg, layer, rects[i], wave, layer !== guide));
+    const light = original?.makeWaveLight(
+      container, container.getBoundingClientRect(), new DOMRect(left, top, width, bottom - top), wave,
+    );
     cleanup = () => {
       cancelAnimationFrame(raf);
-      for (const animation of animations) {
-        animation.onfinish = null;
-        animation.cancel();
-      }
-      for (const light of lights) light.remove();
+      light?.remove();
       for (const layer of layers) {
         layer.style.removeProperty("filter");
         layer.classList.remove("panel-wave-layer");
       }
-      guide.classList.remove("is-leaving");
-      guide.style.removeProperty("width");
-      guide.style.removeProperty("height");
-      guide.inert = false;
       svg.remove();
-      window.removeEventListener("resize", finish);
-      reducedMotion.removeEventListener("change", finish);
+      restoreGuide();
     };
-    window.addEventListener("resize", finish);
-    reducedMotion.addEventListener("change", finish);
-    if (!useLens) {
-      animations[0].onfinish = finish;
-      return;
-    }
     const moveWave = whenChanged(t => {
       const rx = width * (.19 + 1.94 * travel(.55 * t));
       const ry = rx * wave.aspect;
       for (const lens of lenses) lens.resize(rx, ry);
-      for (const light of lights) {
+      if (light) {
         light.style.setProperty("--wave-rx", `${rx}px`);
         light.style.setProperty("--wave-ry", `${ry}px`);
       }
@@ -257,17 +247,15 @@ export function setupPanelReveal(cropper, reducedMotion) {
         guide.classList.remove("is-leaving");
         lenses.shift(); // Only the incoming layers are visible during the tail.
       }
-      if (tail >= .85 && !lights.length) return finish();
+      if (tail >= .85 && !light) return finish();
       if (tail >= .85 && lenses.length) {
-        for (const layer of incoming) {
-          layer.style.removeProperty("filter");
-          layer.classList.remove("panel-wave-layer");
-        }
+        editor.style.removeProperty("filter");
+        editor.classList.remove("panel-wave-layer");
         lenses.length = 0;
       }
       moveWave(t);
       for (const lens of lenses) lens.paint(energy, lensEnergy, sinceRelease > 0);
-      for (const light of lights) {
+      if (light) {
         light.style.opacity = opticalEnergy * (1 - smoothStep((tail - .85) / .15));
       }
       raf = requestAnimationFrame(tick);
