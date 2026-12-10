@@ -1,15 +1,20 @@
+import { setupControlHints } from "../shared/control-hints.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
+import { createEditHistory } from "../shared/edit-history.js";
+import { setupCropShortcuts } from "./shortcuts.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { setupEditBackdrop } from "./edit-backdrop.js";
 import { createPreviewRenderer } from "./previews.js";
 import { setupImageInput } from "./image-input.js";
 import { setupRangeControl } from "./range-control.js";
+import { ZOOM_STEP } from "../shared/range-steps.js";
 import { setupImageCopy } from "../shared/image-copy.js";
 import { createColorTransform } from "./color-adjustments.js";
 import { setupFilterControls } from "./filter-controls.js";
 import { applyFilter, blendFilter } from "./filter-lut.js";
 import { setupEditTabs } from "./edit-tabs.js";
 import { setupColorControls } from "./color-controls.js";
+import { setupPanelReveal } from "./panel-reveal.js";
 import { encodeCrop } from "./image-export.js";
 import { setupFramePresets } from "./frame-presets.js";
 import { getSquirclePath } from "./preview-shape.js";
@@ -29,13 +34,16 @@ import {
   snapRotationForSlider,
 } from "./geometry.js";
 
+setupControlHints();
 const cropperArea = document.getElementById("cropper");
 const cropperBorder = document.getElementById("cropper-border");
 const setUploadContour = setupUploadPulse(cropperBorder, cropperArea);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const panelReveal = setupPanelReveal(cropperArea, reducedMotion);
 const cornerLines = document.querySelectorAll("#placeholder line");
 const previewImage = document.getElementById("preview-image");
 const colorPreview = document.getElementById("color-preview");
+const colorInputs = [...document.querySelectorAll("#color-panel input")];
 const backdropSurface = document.getElementById("crop-backdrop");
 const uploadPrompt = document.getElementById("upload-prompt");
 const fileName = document.getElementById("file-name");
@@ -74,6 +82,7 @@ prevRange.value = savedRadius;
 let imageName = "";
 let drag = null;
 let currentImage = null;
+let currentAsset = null;
 let lastTouchDistance = null;
 let cropSizeUpdateTimeout = null;
 let cachedExport = null;
@@ -101,7 +110,7 @@ const backdrop = setupEditBackdrop({
   hasImage: () => Boolean(currentImage),
 });
 
-const framePresets = setupFramePresets();
+const framePresets = setupFramePresets(() => history.record("frame", true));
 let initialFrameUrl;
 
 function getBaseSize() {
@@ -205,10 +214,10 @@ function renderPreviewImage() {
 }
 
 function renderCurrentViewToCanvas(ctx, width, height) {
+  ctx.clearRect(0, 0, width, height);
   if (!currentImage) return;
 
   const scale = width / cropperArea.offsetWidth;
-  ctx.clearRect(0, 0, width, height);
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
@@ -245,25 +254,9 @@ function updateCropInfo() {
 }
 
 function scheduleCropSizeUpdate() {
-  cachedExport = null;
-  if (cropSizeUpdateTimeout !== null) {
-    clearTimeout(cropSizeUpdateTimeout);
-  }
-
-  cropSizeUpdateTimeout = setTimeout(async () => {
-    cropSizeUpdateTimeout = null;
-    const job = getCropExport();
-    try {
-      const blob = await job.blob;
-      if (cachedExport !== job || !blob) return;
-      cropFileSize.textContent = formatFileSize(blob.size);
-    } catch {
-      if (cachedExport === job) {
-        cachedExport = null;
-        cropFileSize.textContent = "N/A";
-      }
-    }
-  }, CROP_SIZE_DEBOUNCE_MS);
+  if (!currentImage || currentCachedExport()) return;
+  clearTimeout(cropSizeUpdateTimeout);
+  cropSizeUpdateTimeout = setTimeout(getCropExport, CROP_SIZE_DEBOUNCE_MS);
 }
 
 function applyImageState() {
@@ -286,7 +279,7 @@ function updateZoom(percent, anchorX = cropperArea.offsetWidth / 2, anchorY = cr
   if (requested < minimum) manualZoom = Math.min(manualZoom, requested);
   else if (changed) manualZoom = requested;
   setEffectiveZoom(zoom, base);
-  if (!changed) return;
+  if (!changed) { history.record("zoom", true); return; }
 
   const pointer = screenVectorToLocal(imageState, anchorX - cropperArea.offsetWidth / 2, anchorY - cropperArea.offsetHeight / 2);
   imageState.localOffsetX = (imageState.localOffsetX + pointer.x) * ratio - pointer.x;
@@ -296,6 +289,7 @@ function updateZoom(percent, anchorX = cropperArea.offsetWidth / 2, anchorY = cr
   applyImageState();
   syncPreviews();
   backdrop.changed();
+  history.record("zoom", true);
 }
 
 function updateRotation(value, options = {}) {
@@ -311,6 +305,7 @@ function updateRotation(value, options = {}) {
   backdrop.changed();
   applyImageState();
   syncPreviews();
+  history.record("rotate", true);
 }
 
 function updateFlipButtonState(button, isActive) {
@@ -365,20 +360,24 @@ function continueDrag(clientX, clientY, shiftKey) {
   backdrop.changed(snaps);
   applyImageState();
   syncPreviews();
+  history.record("move", true);
 }
 
 const updateZoomSlider = setupRangeControl(zoomRange, "%");
 const updateRotationSlider = setupRangeControl(rotationRange, "°");
 const updateRadiusSlider = setupRangeControl(prevRange, "%");
-const filters = setupFilterControls(renderCurrentViewToCanvas, (lut, strength) => {
-  if (activeLut === lut && filterStrength === strength) return;
-  activeLut = lut;
-  filterStrength = strength;
-  syncPreviews();
-  scheduleCropSizeUpdate();
+const filters = setupFilterControls(renderCurrentViewToCanvas, (lut, strength, edit) => {
+  if (activeLut !== lut || filterStrength !== strength) {
+    activeLut = lut;
+    filterStrength = strength;
+    syncPreviews();
+    scheduleCropSizeUpdate();
+  }
+  if (edit) history.record(edit, edit !== "select");
 });
-const resetColors = setupColorControls(settings => {
+const setColors = setupColorControls((settings, edit) => {
   pendingColorSettings = settings;
+  if (edit) history.record(edit, true);
   syncPreviews();
   scheduleCropSizeUpdate();
 });
@@ -509,31 +508,38 @@ cropperArea.addEventListener("wheel", (e) => {
     return;
   }
 
-  const delta = e.deltaY > 0 ? -20 : 20;
+  const delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
   updateZoom(zoomRange.valueAsNumber + delta, mouseX, mouseY);
 }, { passive: false });
 
 zoomRange.addEventListener("input", () => updateZoom(zoomRange.valueAsNumber));
 
+let rotationFromKeyboard = false;
+rotationRange.addEventListener("keydown", () => { rotationFromKeyboard = true; });
+rotationRange.addEventListener("pointerdown", () => { rotationFromKeyboard = false; });
 rotationRange.addEventListener("input", event => {
-  updateRotation(rotationRange.valueAsNumber, { fromSlider: event.detail?.source !== "wheel" });
+  updateRotation(rotationRange.valueAsNumber, { fromSlider: !rotationFromKeyboard && event.detail?.source !== "wheel" });
 });
 
 flipHBtn.addEventListener("click", () => {
   toggleFlip("x");
+  history.record("flip");
 });
 
 flipVBtn.addEventListener("click", () => {
   toggleFlip("y");
+  history.record("flip");
 });
 
 centerBtn.addEventListener("click", () => {
   centerImage();
   backdrop.changed({ x: 0, y: 0 });
+  history.record("center");
 });
 resetBtn.addEventListener("click", () => {
   framePresets.setUrl(initialFrameUrl);
   resetImageEdits();
+  history.record("reset");
 });
 
 window.addEventListener("resize", () => {
@@ -557,9 +563,15 @@ function savePreviewRadius(radius) {
   updateRadiusSlider();
 }
 
-prevRange.addEventListener("input", () => savePreviewRadius(prevRange.value));
+prevRange.addEventListener("input", () => {
+  savePreviewRadius(prevRange.value);
+  history.record("radius", true);
+});
 for (const target of previewTargets) {
-  target.addEventListener("click", () => savePreviewRadius(target === discordServer ? 27 : 50));
+  target.addEventListener("click", () => {
+    savePreviewRadius(target === discordServer ? 27 : 50);
+    history.record("radius", true);
+  });
 }
 
 function getDownloadFileName(extension) {
@@ -592,20 +604,48 @@ function exportTransform() {
   };
 }
 
+// Only inputs that affect the encoded pixels belong here. Guides, preview
+// radius and Discord frames do not change the square export.
+function getExportInputs() {
+  const { width, height, localOffsetX, localOffsetY, rotation, flipX, flipY } = imageState;
+  const lut = filterStrength ? activeLut : null;
+  return [
+    currentImage, cropperArea.offsetWidth, width, height, localOffsetX, localOffsetY, rotation, flipX, flipY,
+    ...colorInputs.map(input => input.valueAsNumber), lut, lut ? filterStrength : 0,
+  ];
+}
+
+function currentCachedExport() {
+  if (cachedExport && !getExportInputs().every((value, index) => value === cachedExport.inputs[index])) {
+    cachedExport = null;
+  }
+  return cachedExport;
+}
+
 function getCropExport(requested = false) {
-  if (cachedExport) {
+  clearTimeout(cropSizeUpdateTimeout);
+  cropSizeUpdateTimeout = null;
+  if (currentCachedExport()) {
     if (requested) cachedExport.requested = true;
     return cachedExport;
   }
-  const job = { requested };
+  const job = { requested, inputs: getExportInputs() };
   cachedExport = job;
   job.blob = encodeCrop(
     renderCurrentViewToCanvas,
     getOutputResolution(currentImage, imageState, cropperArea.offsetWidth),
-    currentImage.src.startsWith("data:image/png") ? "image/png" : "image/jpeg",
+    currentAsset.file.type === "image/png" ? "image/png" : "image/jpeg",
     exportTransform(),
     () => cachedExport !== job && !job.requested,
   );
+  job.blob.then(blob => {
+    if (cachedExport === job && blob) cropFileSize.textContent = formatFileSize(blob.size);
+  }, () => {
+    if (cachedExport === job) {
+      cachedExport = null;
+      cropFileSize.textContent = "N/A";
+    }
+  });
   return job;
 }
 
@@ -617,7 +657,7 @@ setupImageCopy({
 });
 
 downloadBtn.addEventListener("click", async () => {
-  const name = getDownloadFileName(currentImage.src.startsWith("data:image/png") ? "png" : "jpg");
+  const name = getDownloadFileName(currentAsset.file.type === "image/png" ? "png" : "jpg");
   try {
     const blob = await getCropExport(true).blob;
     downloadBlob(blob, name);
@@ -627,7 +667,11 @@ downloadBtn.addEventListener("click", async () => {
   }
 });
 
-setupImageInput(cropperArea, displayImage);
+const cancelImageLoad = setupImageInput(cropperArea, (img, file) => {
+  currentAsset = { img, file };
+  displayImage(img, file);
+  history.record("file");
+});
 
 function finishImageReveal() {
   if (!cropperArea.classList.contains("is-revealing")) return;
@@ -686,10 +730,10 @@ function displayImage(img, file) {
   const split = dot > 0 && dot < imageName.length - 1 ? dot : imageName.length;
   fileStem.textContent = imageName.slice(0, split);
   fileExtension.textContent = imageName.slice(split);
-  fileName.title = imageName;
+  fileName.dataset.tooltip = imageName + " · Remove image";
   fileSize.textContent = formatFileSize(file.size);
   uploadPrompt.style.display = "none";
-  cropperArea.classList.add("has-image");
+  panelReveal.show();
   initialFrameUrl = framePresets.getUrl();
   previewImage.style.display = "block";
   previewImage.src = img.src;
@@ -707,7 +751,7 @@ function displayImage(img, file) {
 
 function resetImageEdits() {
   backdrop.reset();
-  resetColors();
+  setColors();
   filters.reset();
 
   manualZoom = 1;
@@ -745,9 +789,114 @@ function syncPreviews() {
   syncRequested = true;
   requestAnimationFrame(() => {
     syncRequested = false;
+    if (!currentImage) return;
     const adjust = currentColorTransform();
     const lut = filterStrength ? activeLut : null;
     const size = adjust || lut ? getColorPreviewSize() : 0;
     previews.render(size, adjust, lut, filterStrength);
   });
 }
+
+function clearCrop() {
+  panelReveal.finish();
+  cancelImageLoad();
+  currentAsset = currentImage = null;
+  drag = lastTouchDistance = null;
+  manualZoom = 1;
+  rotationCenter = null;
+  initialFrameUrl = undefined;
+  backdrop.reset();
+  imageState.flipX = imageState.flipY = 1;
+  syncFlipButtons();
+  setRotationValue(0);
+  setColors();
+  filters.reset();
+  finishImageReveal();
+  finishCornerMorph();
+  previewRadius = previewPath = undefined;
+  cropperArea.style.removeProperty("clip-path");
+  setUploadContour(null);
+  cropperArea.classList.remove("has-image");
+  uploadPrompt.style.display = "";
+  previewImage.removeAttribute("src");
+  previewImage.style.display = "none";
+  previews.clear();
+  cachedExport = null;
+  clearTimeout(cropSizeUpdateTimeout);
+  imageName = fileName.dataset.tooltip = fileExtension.textContent = "";
+  fileStem.textContent = "...";
+  for (const field of [fileSize, dimensions, cropFileSize, cropDimensions, cropPosition]) field.textContent = "";
+  for (const control of [downloadBtn, copyBtn, resetBtn, centerBtn, zoomRange, rotationRange, prevRange, ...colorInputs]) control.disabled = true;
+  zoomRange.value = zoomRange.defaultValue;
+  updateZoomSlider();
+  Object.assign(imageState, { width: 0, height: 0, zoom: 1, localOffsetX: 0, localOffsetY: 0 });
+  filters.invalidate();
+}
+
+const history = createEditHistory({
+  capture: () => ({
+    assets: currentAsset ? [currentAsset] : [],
+    settings: {
+      radius: savedRadius, frame: framePresets.getUrl(), initialFrameUrl,
+      zoom: imageState.zoom, manualZoom, rotation: imageState.rotation, rotationCenter,
+      flipX: imageState.flipX, flipY: imageState.flipY,
+      x: imageState.width ? imageState.localOffsetX / imageState.width : 0,
+      y: imageState.height ? imageState.localOffsetY / imageState.height : 0,
+      colors: Object.fromEntries(colorInputs.map(input => [input.name, input.valueAsNumber])),
+      filter: filters.snapshot(),
+    },
+  }),
+  bytes: ({ img, file }) => file.size + img.naturalWidth * img.naturalHeight * 4,
+  release: ({ img }) => { URL.revokeObjectURL(img.src); img.removeAttribute("src"); },
+  restore({ assets: [asset], settings }) {
+    cancelImageLoad();
+    if (!asset) {
+      clearCrop();
+      framePresets.setUrl(settings.frame);
+      prevRange.value = savedRadius = settings.radius;
+      localStorage.setItem("cropperRadius", savedRadius);
+      updateRadiusSlider();
+      return;
+    }
+    drag = null;
+    lastTouchDistance = null;
+    backdrop.reset();
+    if (asset !== currentAsset) displayImage(asset.img, asset.file);
+    currentAsset = asset;
+    currentImage = asset.img;
+    initialFrameUrl = settings.initialFrameUrl;
+    framePresets.setUrl(settings.frame);
+    setColors(settings.colors);
+    filters.restore(settings.filter);
+    imageState.flipX = settings.flipX;
+    imageState.flipY = settings.flipY;
+    manualZoom = settings.manualZoom;
+    rotationCenter = settings.rotationCenter;
+    syncFlipButtons();
+    setRotationValue(settings.rotation);
+    savePreviewRadius(settings.radius);
+    setEffectiveZoom(settings.zoom, getBaseSize());
+    imageState.localOffsetX = settings.x * imageState.width;
+    imageState.localOffsetY = settings.y * imageState.height;
+    applyImageState();
+    syncPreviews();
+  },
+});
+
+setupCropShortcuts({
+  hasImage: () => Boolean(currentImage),
+  cycleFilter: filters.cycle,
+  cycleFrame: framePresets.cycle,
+  remove() {
+    clearCrop();
+    history.record("remove");
+    uploadPrompt.focus();
+  },
+  move(dx, dy) {
+    beginDrag(0, 0, false);
+    continueDrag(dx, dy, false);
+    drag = null;
+  },
+  rotate: step => updateRotation(imageState.rotation + step),
+  zoom: step => updateZoom(zoomRange.valueAsNumber + step),
+});

@@ -26,8 +26,10 @@ export async function createMergedExport(state) {
   context.imageSmoothingQuality = "high";
 
   for (const item of outputLayout.items) {
-    const source = await loadImageElement(item.image);
+    // A later edit can retire the preview URL while this export is still running.
+    const url = URL.createObjectURL(item.image.file);
     try {
+      const source = await loadImageElement({ url });
       context.drawImage(
         source,
         item.x * outputScale,
@@ -35,8 +37,9 @@ export async function createMergedExport(state) {
         item.width * outputScale,
         item.height * outputScale,
       );
-    } finally {
       source.removeAttribute("src");
+    } finally {
+      URL.revokeObjectURL(url);
     }
   }
   const blob = await canvasToImageBlob(canvas);

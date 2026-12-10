@@ -12,6 +12,7 @@
   --size-insta-ring: 5rem;
   --size-thumb-height: 1.8rem;
   --size-range-marker-width: 2px;
+  --guide-width: 1px;
   --size-frame: 120%;
   --shadow-online: 0 0 0 var(--space-sm) var(--color-black);
   --offset-frame: -10%;
@@ -128,6 +129,11 @@ main {
 }
 
 /* Header */
+.range-control:has(:focus-visible:not([data-pointer-focus])),
+.icon-btn:focus-visible {
+  outline: 1px solid var(--color-secondary);
+  outline-offset: 1px;
+}
 #links {
   gap: var(--space-xs);
 }
@@ -228,7 +234,8 @@ main {
   opacity: 0;
 }
 .cropper-area.has-image {
-  animation: var(--image-fade, none) var(--duration-medium) var(--ease-out) both,
+  animation:
+    var(--image-fade, none) var(--duration-medium) var(--ease-out) both,
     var(--corner-morph, none) var(--duration-medium) both;
 }
 .cropper-area.is-revealing {
@@ -239,17 +246,31 @@ main {
 }
 .cropper-area.is-revealing + .upload-pulse {
   --corner-start: var(--space-3xl);
-  animation: crop-pulse-release var(--duration-medium) var(--duration-fast) var(--ease-out) both,
+  animation:
+    crop-pulse-release var(--duration-medium) var(--duration-fast)
+      var(--ease-out) both,
     upload-corner-morph var(--duration-medium) both;
 }
 @keyframes crop-image-reveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes crop-pulse-release {
-  from { --pulse-strength: 1; opacity: 1; }
-  70% { opacity: 1; }
-  to { --pulse-strength: 0; opacity: 0; }
+  from {
+    --pulse-strength: 1;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    --pulse-strength: 0;
+    opacity: 0;
+  }
 }
 .cropper-area.has-image::after {
   content: "";
@@ -309,7 +330,6 @@ main {
 }
 #crop-guides {
   z-index: 4;
-  --guide-width: 1px;
   --guide-overhang: calc(-1 * var(--space-3xl));
 }
 #crop-guides [data-snap="-1"] {
@@ -401,14 +421,110 @@ main {
 }
 
 /* Sidebar */
-.side {
+.side,
+.empty-guide {
   flex: 1;
   width: auto;
   min-width: 0;
 }
-.cropper-area:not(.has-image) ~ .side > * {
-  opacity: 0.1;
+.cropper-area:not(.has-image) ~ .side,
+.cropper-area.has-image ~ .empty-guide:not(.is-leaving) {
+  display: none;
+}
+.empty-guide.is-leaving {
+  position: absolute;
+  inset: 0 0 auto auto;
   pointer-events: none;
+}
+.panel-wave-layer {
+  /* Keep SVG filter coordinates local to the panel in WebKit. */
+  transform: translateZ(0);
+}
+.panel-wave-light {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse var(--wave-rx) var(--wave-ry) at var(--wave-x) var(--wave-y),
+    transparent 35%, rgb(255 255 255 / .035) 50%, rgb(255 255 255 / .115) 65%,
+    rgb(255 255 255 / .17) 79%, rgb(255 255 255 / .20) 91%, rgb(255 255 255 / .19) 98%,
+    rgb(255 255 255 / .12) 108%, rgb(255 255 255 / .035) 119%, transparent 132%);
+  /* Ease into the right fade so the passing crest doesn't pick up a straight ridge. */
+  mask-image:
+    linear-gradient(to right, transparent, black var(--light-feather),
+      black calc(100% - 1.32 * var(--light-feather)),
+      rgb(0 0 0 / .98) calc(100% - 1.16 * var(--light-feather)),
+      rgb(0 0 0 / .92) calc(100% - var(--light-feather)),
+      rgb(0 0 0 / .82) calc(100% - .84 * var(--light-feather)),
+      rgb(0 0 0 / .68) calc(100% - .68 * var(--light-feather)), transparent),
+    linear-gradient(to bottom, transparent, black var(--light-feather), black calc(100% - var(--light-feather)), transparent);
+  mask-composite: intersect;
+}
+.panel-wave-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.empty-guide {
+  gap: var(--space-3xl);
+  color: var(--color-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--line-tight);
+}
+.crop-steps {
+  list-style: none;
+}
+.crop-steps li {
+  position: relative;
+  padding-left: var(--space-3xl);
+}
+.crop-steps li:not(:last-child) {
+  padding-bottom: var(--space-md);
+}
+.crop-steps li:not(:last-child)::before,
+.crop-steps li::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--line-tight) / 2);
+  left: calc(var(--space-2xs) + var(--guide-width) / 2);
+  background: var(--color-white);
+}
+.crop-steps li:not(:last-child)::before {
+  width: var(--guide-width);
+  height: var(--size-full);
+  transform: translateX(-50%);
+}
+.crop-steps li::after {
+  width: calc(5 * var(--guide-width));
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  transform: translate(-50%, -50%);
+}
+.crop-steps li:first-child::after {
+  width: calc(7 * var(--guide-width));
+}
+.crop-steps li:first-child,
+.empty-guide h2 {
+  color: var(--color-action);
+}
+.empty-guide h2 {
+  margin-bottom: var(--space-lg);
+  font: inherit;
+}
+.shortcut-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: var(--space-3xs) var(--space-md);
+}
+.shortcut-list > div {
+  display: contents;
+}
+.shortcut-list dt {
+  white-space: nowrap;
+}
+.shortcut-note {
+  margin-top: var(--space-lg);
 }
 #file-name {
   margin-bottom: var(--space-xl);
@@ -683,7 +799,7 @@ main {
   pointer-events: none;
 }
 .filter-tile[aria-pressed="true"] .filter-overlay,
-.filter-tile:focus-visible .filter-overlay {
+.filter-tile:focus-visible:not([data-pointer-focus]) .filter-overlay {
   opacity: 1;
 }
 @media (any-hover: hover) {
@@ -1020,6 +1136,17 @@ input[type="range"]::-moz-range-thumb {
   }
   .side {
     display: contents;
+  }
+  .container:has(.cropper-area:not(.has-image)) {
+    grid-template-areas: "preview" "guide";
+    gap: var(--space-2xl);
+  }
+  .empty-guide {
+    grid-area: guide;
+    gap: var(--space-5xl);
+  }
+  .empty-guide.is-leaving {
+    grid-area: icons;
   }
   .info {
     grid-area: info;

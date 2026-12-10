@@ -1,4 +1,4 @@
-export function setupFramePresets() {
+export function setupFramePresets(onEdit) {
   const input = document.getElementById("frameUrl");
   const frameUrlSelect = document.getElementById("frame-url-select");
   const frameUrlToggle = document.getElementById("frame-url-toggle");
@@ -77,18 +77,33 @@ export function setupFramePresets() {
       option.textContent = preset.name;
       option.addEventListener("click", () => {
         setUrl(preset.url);
+        onEdit();
         closeFrameUrlMenu();
+        frameUrlToggle.focus();
       });
       frameUrlMenu.appendChild(option);
     });
   }
 
   renderFrameUrlPresets();
+  frameUrlMenu.addEventListener("keydown", event => {
+    const options = [...frameUrlMenu.children];
+    const index = options.indexOf(document.activeElement);
+    let next;
+    if (event.key === "ArrowDown") next = (index + 1) % options.length;
+    else if (event.key === "ArrowUp") next = (index + options.length - 1) % options.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = options.length - 1;
+    else return;
+    event.preventDefault();
+    options[next].focus();
+  });
 
   setUrl(localStorage.getItem("frameUrl") || "");
 
   input.addEventListener("input", () => {
     applyFrameUrl();
+    onEdit();
   });
 
   frameUrlToggle.addEventListener("click", () => {
@@ -104,8 +119,19 @@ export function setupFramePresets() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeFrameUrlMenu();
+      if (frameUrlSelect.contains(document.activeElement)) frameUrlToggle.focus();
     }
   });
 
-  return { getUrl: () => input.value, setUrl };
+  const urls = ["", ...frameUrlPresets.map(preset => preset.url)];
+  return {
+    getUrl: () => input.value,
+    setUrl,
+    cycle(direction) {
+      const current = Math.max(0, urls.indexOf(input.value.trim().split(/[?#]/, 1)[0]));
+      setUrl(urls[(current + direction + urls.length) % urls.length]);
+      closeFrameUrlMenu();
+      onEdit();
+    },
+  };
 }

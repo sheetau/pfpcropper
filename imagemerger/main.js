@@ -1,3 +1,7 @@
+import { setupControlHints } from "../shared/control-hints.js";
+import { createEditHistory } from "../shared/edit-history.js";
+import { isTyping, setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
+import { zoomStep } from "../shared/range-steps.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { createImageStrip } from "./image-strip.js";
@@ -17,6 +21,7 @@ import {
   getDirectionAxis,
 } from "./layout.js";
 
+const dismissHintsWithin = setupControlHints();
 const workspace = document.getElementById("workspace");
 const initialDrop = document.getElementById("initial-drop");
 for (const frame of workspace.querySelectorAll(".upload-pulse")) setupUploadPulse(frame);
@@ -105,14 +110,7 @@ const state = {
   panMomentum: null,
 };
 
-const {
-  clearStrip,
-  renderImages,
-  positionImages,
-  updateImageInteractions,
-  hideImageTooltip,
-  updateImageTooltip,
-} = createImageStrip(workspace, mediaStrip, state);
+const { clearStrip, renderImages, positionImages, updateImageInteractions } = createImageStrip(workspace, mediaStrip, state);
 const viewport = createViewport(state);
 const {
   centerContent,
@@ -253,6 +251,8 @@ function updateNavigator() {
   navigator.setAttribute("aria-valuenow", String(data.position));
   navigator.setAttribute("aria-valuetext", data.valueText);
   navigator.setAttribute("aria-label", state.readingMode ? "Reading page" : "Scroll position");
+  const keys = state.orientation === "horizontal" ? "A D ← →" : "W S ↑ ↓";
+  if (navigator.dataset.keys !== keys) navigator.dataset.keys = keys;
 
   updateUiVisibility();
 }
@@ -288,6 +288,7 @@ function setNavigatorFromClientX(clientX) {
 }
 
 function applyTransform() {
+  dismissHintsWithin(mediaStrip);
   if (!state.layout) return;
   positionImages();
   workspace.dataset.orientation = getLayoutOrientation(state);
@@ -309,6 +310,9 @@ function applyTransform() {
     }
   }
   updateNavigator();
+  if (state.pan || state.reorder?.touchScrolling || state.navigatorPointerId !== null) history.record("pan", true);
+  else if (state.zoomControl || state.pinch) history.record("zoom", true);
+  else if (state.readingControl) history.record("spread", true);
 }
 
 function getEdgeScrollDelta(clientX, clientY) {
@@ -367,16 +371,16 @@ function updateControls() {
   const zoomPercentage = getZoomPercentage();
   zoomBtn.textContent = state.fitted ? "Fit" : String(zoomPercentage);
   zoomBtn.setAttribute("aria-label", state.fitted ? "Zoom fit to screen" : `Zoom ${zoomPercentage}%`);
-  zoomBtn.title = state.fitted ? "Fit to screen" : `Zoom ${zoomPercentage}%`;
+  zoomBtn.dataset.tooltip = (state.fitted ? "Fit to screen" : `Zoom ${zoomPercentage}%`) + " · Shift for 5%";
   fitBtn.dataset.fitted = String(state.fitted);
   fitBtn.setAttribute("aria-label", state.fitted ? "Reset zoom" : "Fit to screen");
-  fitBtn.title = state.fitted ? "Reset zoom" : "Fit to screen";
+  fitBtn.dataset.tooltip = state.fitted ? "Reset zoom" : "Fit to screen";
   const readingMinimum = state.readingMode && isZoomClose(state.zoom, getReadingFitZoom());
   fitBtn.disabled = readingMinimum;
   orientationBtn.dataset.orientation = state.orientation;
   const nextDirection = state.orientation === "horizontal" ? "vertically" : "horizontally";
   orientationBtn.setAttribute("aria-label", `Arrange ${nextDirection}`);
-  orientationBtn.title = `Arrange ${nextDirection}`;
+  orientationBtn.dataset.tooltip = `Arrange ${nextDirection}`;
   workspace.dataset.imageCount = String(state.images.length);
   fullscreenBtn.disabled = usesTouchInsertion();
   if (usesTouchInsertion()) updateTouchInsertButtons();
@@ -389,7 +393,7 @@ function updateControls() {
 function setCursorHidden(hidden) {
   if (document.body.classList.contains("is-cursor-hidden") === hidden) return;
   document.body.classList.toggle("is-cursor-hidden", hidden);
-  if (hidden) hideImageTooltip();
+  if (hidden) dismissHintsWithin(mediaStrip);
 }
 
 function renderLayout({ recenter = true, animateImages = true } = {}) {
@@ -418,7 +422,16 @@ function resetReadingView() {
 }
 
 function setReadingMode(enabled, direction = "left") {
-  if (enabled === state.readingMode || !state.images.length) return;
+  if (!state.images.length) return;
+  if (enabled === state.readingMode) {
+    if (enabled && state.readingDirection !== direction) {
+      state.readingDirection = direction;
+      refreshReadingLayout({ preserveZoom: true });
+      announce(`Reading ${direction}.`);
+      history.record("reading-mode");
+    }
+    return;
+  }
   stopAutoScroll();
   cancelPan();
   state.reorder = null;
@@ -440,6 +453,7 @@ function setReadingMode(enabled, direction = "left") {
     renderLayout({ recenter: false });
     resetReadingView();
     announce(`Reading mode enabled. Reading ${direction}.`);
+    history.record("reading-mode");
     return;
   }
 
@@ -464,6 +478,7 @@ function setReadingMode(enabled, direction = "left") {
   applyTransform();
   updateControls();
   announce("Reading mode disabled.");
+  history.record("reading-mode");
 }
 
 function moveReadingPage(delta) {
@@ -477,6 +492,7 @@ function moveReadingPage(delta) {
   renderLayout({ recenter: false, animateImages: false });
   resetReadingView();
   const imageNumbers = getReadingPageIndices(state).map((index) => index + 1);
+  history.record("navigate", true);
   announce(`Page ${imageNumbers.join("–")} of ${state.images.length}.`);
 }
 
@@ -501,9 +517,6 @@ function refreshReadingLayout({ preserveZoom = false } = {}) {
 function clearImages() {
   cancelPan();
   clearStrip();
-  for (const image of state.images) {
-    URL.revokeObjectURL(image.url);
-  }
   state.images = [];
   state.referenceImage = null;
   state.layout = null;
@@ -556,7 +569,8 @@ async function addFiles(fileList, direction = "initial", insertIndex = null) {
     return;
   }
 
-  const decoded = await decodeFiles(files);
+  const decoded = await decodeForEdit(files);
+  if (!decoded) return;
   if (!decoded.length) {
     announce("The selected images could not be opened.");
     return;
@@ -615,6 +629,7 @@ async function addFiles(fileList, direction = "initial", insertIndex = null) {
     applyTransform();
     updateControls();
   }
+  recordFiles();
   announce(`${decoded.length} image${decoded.length === 1 ? "" : "s"} added.`);
 }
 
@@ -625,7 +640,14 @@ async function replaceImages(index, fileList) {
     return;
   }
 
-  const replacements = await decodeFiles(files);
+  const original = state.images[index];
+  const replacements = await decodeForEdit(files);
+  if (!replacements) return;
+  index = state.images.indexOf(original);
+  if (index < 0) {
+    for (const image of replacements) URL.revokeObjectURL(image.url);
+    return;
+  }
   if (!replacements.length) {
     announce("The selected images could not be opened.");
     return;
@@ -639,7 +661,6 @@ async function replaceImages(index, fileList) {
   const oldTop = oldItem ? state.translateY + oldItem.y * zoom : null;
   const [removed] = state.images.splice(index, 1, ...replacements);
   if (state.referenceImage === removed) state.referenceImage = replacements[0];
-  URL.revokeObjectURL(removed.url);
   renderLayout({ recenter: false });
 
   state.zoom = zoom;
@@ -656,6 +677,7 @@ async function replaceImages(index, fileList) {
   updatePreservedZoomModes(wasFitted, wasDefaultZoom);
   applyTransform();
   updateControls();
+  recordFiles();
   announce(
     `${replacements.length} image${replacements.length === 1 ? "" : "s"} placed from position ${index + 1}.`,
   );
@@ -672,10 +694,10 @@ function removeImage(index) {
   const anchorTop = anchorItem ? state.translateY + anchorItem.y * zoom : null;
   const [removed] = state.images.splice(index, 1);
   if (state.referenceImage === removed) state.referenceImage = state.images[0] || null;
-  URL.revokeObjectURL(removed.url);
 
   if (!state.images.length) {
     clearImages();
+    recordFiles();
     announce("Image removed.");
     return;
   }
@@ -695,6 +717,7 @@ function removeImage(index) {
   updatePreservedZoomModes(wasFitted, wasDefaultZoom);
   applyTransform();
   updateControls();
+  recordFiles();
   announce(`Image ${index + 1} removed.`);
 }
 
@@ -727,6 +750,7 @@ function reorderImage(fromIndex, targetIndex, placeAfter) {
   clampTranslation();
   applyTransform();
   updateControls();
+  recordFiles();
   announce(`Image moved to position ${insertionIndex + 1}.`);
 }
 
@@ -739,6 +763,7 @@ function reorderImages(reorder, message) {
     normalizeReadingPage(state);
     renderLayout({ recenter: false });
     resetReadingView();
+    recordFiles();
     announce(`${message}.`);
     return;
   }
@@ -764,6 +789,7 @@ function reorderImages(reorder, message) {
   clampTranslation({ centerCrossAxis: false });
   applyTransform();
   updateControls();
+  recordFiles();
   announce(`${message}.`);
 }
 
@@ -801,13 +827,13 @@ async function replaceAllImages(fileList) {
   const files = getImageFiles(fileList);
   if (!files.length) return;
 
-  const decoded = await decodeFiles(files);
+  const decoded = await decodeForEdit(files);
+  if (!decoded) return;
   if (!decoded.length) {
     announce("The selected images could not be opened.");
     return;
   }
 
-  const previousImages = state.images;
   const previousView = state.readingMode ? state.beforeReading : null;
   const progress = previousView?.progress ?? getScrollProgress();
   const orientation = state.orientation;
@@ -833,7 +859,7 @@ async function replaceAllImages(fileList) {
   setScrollProgress(progress);
   applyTransform();
   updateControls();
-  for (const image of previousImages) URL.revokeObjectURL(image.url);
+  recordFiles();
   announce(`${decoded.length} image${decoded.length === 1 ? "" : "s"} opened.`);
 }
 
@@ -945,6 +971,7 @@ function openFilePicker(direction, replaceIndex = null, insertIndex = null) {
 newFileBtn.addEventListener("click", () => {
   openFilePicker("new");
 });
+setupFileShortcuts(() => openFilePicker(state.images.length ? "new" : "initial"), downloadBtn);
 fileInput.addEventListener("change", async () => {
   if (fileInput.files?.length) {
     if (state.pendingDirection === "new") await replaceAllImages(fileInput.files);
@@ -999,7 +1026,6 @@ window.addEventListener("paste", async (event) => {
 zoomBtn.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !state.layout) return;
   event.preventDefault();
-  hideImageTooltip();
   state.zoomControl = {
     pointerId: event.pointerId,
     startX: event.clientX,
@@ -1053,7 +1079,7 @@ window.addEventListener("keydown", handleEscapeKey, true);
 window.addEventListener("keyup", handleEscapeKey, true);
 
 function handleZoomShortcut(event) {
-  if (!event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.defaultPrevented || isTyping(event) || !event.ctrlKey || event.altKey || event.metaKey) return;
   let action = null;
   if (event.code === "Equal" || event.code === "NumpadAdd") action = "in";
   else if (event.code === "Minus" || event.code === "NumpadSubtract") action = "out";
@@ -1062,13 +1088,13 @@ function handleZoomShortcut(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
   if (!state.layout) return;
-  hideImageTooltip();
   if (action === "reset") resetToDefaultView();
   else setZoomAt(state.zoom * (action === "in" ? ZOOM_KEY_FACTOR : 1 / ZOOM_KEY_FACTOR));
+  history.record("zoom", true);
 }
 window.addEventListener("keydown", handleZoomShortcut, true);
 
-const updateReadingControls = setupReadingControls({
+const { updateReadingControls, adjustReadingCount } = setupReadingControls({
   state,
   setReadingMode,
   refreshReadingLayout,
@@ -1118,7 +1144,11 @@ orientationBtn.addEventListener("click", () => {
 });
 
 fullscreenBtn.addEventListener("click", async () => {
-  if (!state.layout || document.fullscreenElement || usesTouchInsertion()) return;
+  if (!state.layout || usesTouchInsertion()) return;
+  if (document.fullscreenElement) {
+    await document.exitFullscreen();
+    return;
+  }
   state.beforeFullscreen = {
     zoom: state.zoom,
     fitted: state.fitted,
@@ -1136,6 +1166,7 @@ fullscreenBtn.addEventListener("click", async () => {
 
 document.addEventListener("fullscreenchange", () => {
   const fullscreen = Boolean(document.fullscreenElement);
+  fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit fullscreen" : "Open fullscreen");
   document.body.classList.toggle("is-fullscreen", fullscreen);
   updateImageInteractions();
   if (!fullscreen) {
@@ -1246,6 +1277,7 @@ function startPanMomentum(velocityX, velocityY) {
     state.translateY += momentum.velocityY * elapsed;
     clampTranslation({ centerCrossAxis: !state.readingMode });
     applyTransform();
+    history.amend("pan");
     const decay = Math.pow(PAN_MOMENTUM_FRICTION, elapsed / (1000 / 60));
     momentum.velocityX *= decay;
     momentum.velocityY *= decay;
@@ -1278,7 +1310,6 @@ window.addEventListener(
       contentX: (geometry.clientX - state.translateX) / state.zoom,
       contentY: (geometry.clientY - state.translateY) / state.zoom,
     };
-    hideImageTooltip();
   },
   true,
 );
@@ -1471,7 +1502,6 @@ function cancelImageReorder() {
   clearReorderVisuals();
   restoreReorderStart(reorder);
   hideInsertButton();
-  hideImageTooltip();
   state.suppressImageClick = true;
   const releaseClickSuppression = (event) => {
     if (event.pointerId !== reorder.pointerId) return;
@@ -1744,14 +1774,44 @@ function endExternalDrag() {
 
 window.addEventListener("dragend", endExternalDrag);
 
+const shortcutButtons = {
+  f: fullscreenBtn,
+  r: orientationBtn,
+  v: fitBtn,
+};
 window.addEventListener("keydown", (event) => {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (
-    event.target instanceof Element &&
-    event.target.matches("input, textarea, select, [contenteditable='true']")
-  )
-    return;
+  if (!state.layout || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTyping(event)) return;
   const key = event.key.toLowerCase();
+  if (key === "b") {
+    event.preventDefault();
+    if (event.repeat || state.readingControl) return;
+    const direction = event.shiftKey ? "right" : "left";
+    setReadingMode(!state.readingMode || state.readingDirection !== direction, direction);
+    return;
+  }
+  if (state.readingMode && (key === "o" || key === "p")) {
+    event.preventDefault();
+    if (!state.readingControl && adjustReadingCount(key === "o" ? "horizontal" : "vertical", event.shiftKey ? -1 : 1)) {
+      history.record(key === "o" ? "first-spread" : "pages-per-spread", true);
+    }
+    return;
+  }
+  if (key === "z" || key === "x") {
+    event.preventDefault();
+    const step = getDefaultZoom() * zoomStep(event.shiftKey) / 100;
+    setZoomAt(state.zoom + (key === "z" ? step : -step));
+    history.record("zoom", true);
+    return;
+  }
+  if (!event.shiftKey && (key === "0" || Object.hasOwn(shortcutButtons, key))) {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (key === "0") {
+      resetToDefaultView();
+      history.record("reset-view");
+    } else shortcutButtons[key].click();
+    return;
+  }
   if (state.readingMode) {
     let pageDelta = 0;
     if (state.orientation === "horizontal") {
@@ -1784,9 +1844,8 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   clampTranslation({ centerCrossAxis: false });
   applyTransform();
+  history.record("navigate", true);
 });
-
-workspace.addEventListener("pointerdown", hideImageTooltip);
 
 workspace.addEventListener("pointermove", (event) => {
   const immersive = Boolean(document.fullscreenElement) || state.readingMode;
@@ -1795,7 +1854,6 @@ workspace.addEventListener("pointermove", (event) => {
     state.fullscreenCursorTimer = null;
     setCursorHidden(false);
   }
-  updateImageTooltip(event);
   if (!immersive || !event.target.closest("#media-strip .preview-image")) return;
   state.fullscreenCursorTimer = setTimeout(() => {
     if (document.fullscreenElement || state.readingMode) setCursorHidden(true);
@@ -1804,7 +1862,6 @@ workspace.addEventListener("pointermove", (event) => {
 
 workspace.addEventListener("pointerleave", () => {
   hideInsertButton();
-  hideImageTooltip();
   clearTimeout(state.fullscreenCursorTimer);
   state.fullscreenCursorTimer = null;
   setCursorHidden(false);
@@ -1922,6 +1979,7 @@ navigator.addEventListener("keydown", (event) => {
   }
   const travel = getNavigatorTravelBounds();
   setNavigatorFromClientX(travel.left + Math.max(0, Math.min(1, progress)) * travel.width);
+  history.record("navigate", true);
   scheduleMobileUiHide();
 });
 
@@ -1950,8 +2008,87 @@ window.addEventListener("resize", () => {
   }
 });
 
-window.addEventListener("beforeunload", () => {
-  for (const image of state.images) URL.revokeObjectURL(image.url);
+let documentImages = [];
+let loadVersion = 0;
+async function decodeForEdit(files) {
+  const version = loadVersion;
+  const images = await decodeFiles(files);
+  if (version === loadVersion) return images;
+  for (const image of images) URL.revokeObjectURL(image.url);
+  return null;
+}
+
+function recordFiles() {
+  documentImages = [...state.images];
+  history.record("files");
+}
+
+const viewFields = [
+  "orientation", "zoom", "translateX", "translateY", "fitted", "defaultZoom", "fullscreenAutoFit",
+  "readingMode", "readingDirection", "readingPageCount", "readingFirstPageCount",
+  "readingPage", "readingFocusIndex", "beforeReading",
+];
+const history = createEditHistory({
+  capture: () => ({
+    assets: documentImages,
+    settings: {
+      referenceIndex: documentImages.indexOf(state.referenceImage),
+      view: documentImages.length ? Object.fromEntries(viewFields.map(key => [key, state[key]])) : null,
+    },
+  }),
+  bytes: image => image.file.size,
+  release: image => URL.revokeObjectURL(image.url),
+  restore({ assets, settings }) {
+    loadVersion++;
+    stopPanMomentum();
+    cancelPan();
+    stopAutoScroll();
+    clearReorderVisuals();
+    if (state.zoomControl) endZoomAdjustment(state.zoomControl);
+    if (state.navigatorPointerId !== null) endNavigatorDrag({ pointerId: state.navigatorPointerId });
+    if (state.readingControl) {
+      const button = document.getElementById("reading-mode-btn");
+      const { pointerId } = state.readingControl;
+      if (button.hasPointerCapture(pointerId)) button.releasePointerCapture(pointerId);
+      button.classList.remove("is-adjusting", "is-direction-preview");
+      document.body.classList.remove("is-adjusting-reading-horizontal", "is-adjusting-reading-vertical");
+    }
+    if (state.reorder && mediaStrip.hasPointerCapture(state.reorder.pointerId)) {
+      mediaStrip.releasePointerCapture(state.reorder.pointerId);
+    }
+    state.reorder = state.pinch = state.zoomControl = state.readingControl = null;
+    state.navigatorPointerId = null;
+    state.touchPoints.clear();
+    hideDropIndicator();
+    hideInsertButton();
+    if (!assets.length) {
+      documentImages = assets;
+      clearImages();
+      return;
+    }
+    const layoutChanged = documentImages !== assets ||
+      ["orientation", "readingMode", "readingDirection", "readingPage", "readingPageCount", "readingFirstPageCount"]
+        .some(key => state[key] !== settings.view[key]);
+    if (documentImages !== assets) state.images = [...assets];
+    documentImages = assets;
+    state.referenceImage = assets[settings.referenceIndex] ?? assets[0];
+    Object.assign(state, settings.view);
+    if (layoutChanged) renderLayout({ recenter: false, animateImages: false });
+    else {
+      applyTransform();
+      updateControls();
+    }
+  },
 });
 
+// Store completed view gestures. File mutations commit themselves after decoding.
+window.addEventListener("wheel", event => {
+  if (event.defaultPrevented && state.layout) history.record(event.ctrlKey ? "zoom" : "pan", true);
+}, { passive: true });
+window.addEventListener("click", event => {
+  if (event.target.closest("#fit-btn, #orientation-btn")) history.record("view");
+});
+window.addEventListener("dblclick", event => {
+  if (event.target.closest("#zoom-btn")) history.record("zoom");
+});
 updateControls();

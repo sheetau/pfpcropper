@@ -1,11 +1,5 @@
-const TOOLTIP_OFFSET = 12;
-const TOOLTIP_DELAY = 600;
-
 export function createImageStrip(workspace, mediaStrip, state) {
-  const imageTooltip = document.getElementById("image-tooltip");
   const imageElements = new WeakMap();
-  let tooltipTarget = null;
-  let tooltipTimer = null;
 
   function loadDisplayImage(element) {
     const image = imageElements.get(element);
@@ -44,58 +38,6 @@ export function createImageStrip(workspace, mediaStrip, state) {
     }
   }
 
-  function hideImageTooltip() {
-    clearTimeout(tooltipTimer);
-    tooltipTimer = null;
-    tooltipTarget = null;
-    imageTooltip.classList.remove("is-visible");
-    imageTooltip.setAttribute("aria-hidden", "true");
-  }
-
-  function positionImageTooltip(clientX, clientY) {
-    imageTooltip.style.left = "0";
-    imageTooltip.style.top = "0";
-    const rect = imageTooltip.getBoundingClientRect();
-    const left = Math.max(
-      TOOLTIP_OFFSET,
-      Math.min(window.innerWidth - rect.width - TOOLTIP_OFFSET, clientX + TOOLTIP_OFFSET),
-    );
-    const top = Math.max(
-      TOOLTIP_OFFSET,
-      Math.min(window.innerHeight - rect.height - TOOLTIP_OFFSET, clientY + TOOLTIP_OFFSET),
-    );
-    imageTooltip.style.left = `${left}px`;
-    imageTooltip.style.top = `${top}px`;
-  }
-
-  function updateImageTooltip(event) {
-    const image = event.target instanceof Element ? event.target.closest("#media-strip .preview-image") : null;
-    hideImageTooltip();
-    if (!image || document.body.classList.contains("is-cursor-hidden") || state.reorder?.active || state.pan) {
-      return;
-    }
-    tooltipTarget = image;
-    const clientX = event.clientX;
-    const clientY = event.clientY;
-    tooltipTimer = setTimeout(() => {
-      tooltipTimer = null;
-      if (
-        tooltipTarget !== image ||
-        !image.isConnected ||
-        document.body.classList.contains("is-cursor-hidden") ||
-        state.reorder?.active ||
-        state.pan
-      ) {
-        hideImageTooltip();
-        return;
-      }
-      imageTooltip.textContent = imageElements.get(image)?.name || "";
-      imageTooltip.classList.add("is-visible");
-      imageTooltip.setAttribute("aria-hidden", "false");
-      positionImageTooltip(clientX, clientY);
-    }, TOOLTIP_DELAY);
-  }
-
   function positionImages() {
     const pixelRatio = window.devicePixelRatio || 1;
     const scale = state.zoom * pixelRatio;
@@ -119,7 +61,6 @@ export function createImageStrip(workspace, mediaStrip, state) {
 
   function clearStrip() {
     imageObserver?.disconnect();
-    hideImageTooltip();
     mediaStrip.replaceChildren();
   }
 
@@ -130,6 +71,8 @@ export function createImageStrip(workspace, mediaStrip, state) {
       image.setAttribute("preserveAspectRatio", "none");
       image.classList.add("preview-image", "is-placeholder");
       image.dataset.index = String(item.sourceIndex);
+      image.dataset.tooltip = item.image.name;
+      image.setAttribute("data-tooltip-at-pointer", "");
       if (!animateImages) image.classList.add("no-page-transition");
       imageElements.set(image, item.image);
       if (state.readingMode) {
@@ -150,5 +93,5 @@ export function createImageStrip(workspace, mediaStrip, state) {
     updateImageInteractions();
   }
 
-  return { clearStrip, renderImages, positionImages, updateImageInteractions, hideImageTooltip, updateImageTooltip };
+  return { clearStrip, renderImages, positionImages, updateImageInteractions };
 }

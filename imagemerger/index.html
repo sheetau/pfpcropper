@@ -19,12 +19,10 @@
     />
     <link
       rel="preload"
-      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
-      as="style"
-    />
-    <link
-      rel="stylesheet"
-      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
+      href="../assets/fonts/iosevka-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="stylesheet" href="../shared/style.css" />
     <link rel="stylesheet" href="../shared/upload-pulse.css" />
@@ -66,7 +64,7 @@
           id="cropper-link"
           class="page-switcher"
           href="../"
-          title="PFP Cropper"
+          data-tooltip="PFP Cropper"
         >
           <span class="cropper-avatar" aria-hidden="true">
             <img src="../assets/icons/cropper.svg" alt="" />
@@ -105,9 +103,10 @@
             <button
               type="button"
               id="reading-mode-btn"
+              data-keys="B&#10;Shift+B"
               class="icon-btn"
               aria-label="Enable reading mode"
-              title="Reading mode"
+              data-tooltip="Read left · drag ←&#10;Read right · drag →"
               aria-pressed="false"
             >
               <svg class="icon-reading-outline" viewBox="0 0 24 24" aria-hidden="true">
@@ -121,19 +120,21 @@
             <button
               type="button"
               id="zoom-btn"
+              data-keys="Z / X / 0"
               class="icon-btn"
               aria-label="Zoom 100%"
-              title="Zoom 100%"
+              data-tooltip="Zoom 100%"
             >
               100
             </button>
             <button
               type="button"
               id="fit-btn"
+              data-keys="V"
               class="icon-btn"
               data-fitted="false"
               aria-label="Fit to screen"
-              title="Fit to screen"
+              data-tooltip="Fit to screen"
             >
               <svg class="icon-maximize" viewBox="0 0 24 24" aria-hidden="true">
                 <use href="../assets/icons/controls.svg#fit-expand" />
@@ -145,9 +146,10 @@
             <button
               type="button"
               id="fullscreen-btn"
+              data-keys="F"
               class="icon-btn"
               aria-label="Open fullscreen"
-              title="Fullscreen"
+              data-tooltip="Fullscreen"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <use href="../assets/icons/controls.svg#fullscreen" />
@@ -156,10 +158,11 @@
             <button
               type="button"
               id="orientation-btn"
+              data-keys="R"
               class="icon-btn"
               data-orientation="horizontal"
               aria-label="Arrange vertically"
-              title="Arrange vertically"
+              data-tooltip="Arrange vertically"
             >
               <svg class="icon-vertical" viewBox="0 0 24 24" aria-hidden="true">
                 <use href="../assets/icons/controls.svg#layout-vertical" />
@@ -173,7 +176,7 @@
               id="order-menu-btn"
               class="icon-btn"
               aria-label="Change image order"
-              title="Change image order"
+              data-tooltip="Change image order"
               aria-haspopup="menu"
               aria-expanded="false"
               aria-controls="order-menu"
@@ -217,7 +220,7 @@
           </div>
         </div>
         <div class="export-actions">
-          <button type="button" id="download-btn" aria-label="Download">
+          <button type="button" id="download-btn" aria-label="Download" data-keys="Ctrl+S">
             <span class="download-label">Download</span>
             <svg class="compact-download-icon" viewBox="0 0 24 24" aria-hidden="true">
               <use href="../assets/icons/controls.svg#download" />
@@ -226,8 +229,9 @@
           <button
             type="button"
             id="copy-btn"
+            data-keys="Ctrl+C"
             aria-label="Copy image"
-            title="Copy image"
+            data-tooltip="Copy image"
           >
             <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
               <use href="../assets/icons/controls.svg#copy" />
@@ -243,9 +247,10 @@
         <button
           type="button"
           id="new-file-btn"
+          data-keys="Ctrl+O"
           class="new-file-button"
           aria-label="New file"
-          title="New file"
+          data-tooltip="New file"
         >
           <svg aria-hidden="true">
             <use href="../assets/icons/controls.svg#new-file" />
@@ -255,7 +260,7 @@
     </header>
 
     <main id="workspace" aria-label="Image merger workspace">
-      <button type="button" id="initial-drop">
+      <button type="button" id="initial-drop" data-tooltip="Open or paste images" data-keys="Ctrl+O / Ctrl+V">
         <span class="upload-pulse" aria-hidden="true"></span>
         <span class="upload-prompt">
           <svg aria-hidden="true">
@@ -270,12 +275,11 @@
       </svg>
       <div id="reorder-indicator" hidden></div>
       <div id="delete-indicator" class="cross-lines" hidden></div>
-      <div id="image-tooltip" role="tooltip" aria-hidden="true"></div>
       <button
         type="button"
         id="insert-btn"
         aria-label="Add images between"
-        title="Add images between"
+        data-tooltip="Add images between"
       >
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
           <use href="../assets/icons/controls.svg#add" />
@@ -288,6 +292,7 @@
         data-direction="left"
         data-axis="horizontal"
         aria-label="Add images to the left"
+        data-tooltip
       >
         <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -300,6 +305,7 @@
         data-direction="right"
         data-axis="horizontal"
         aria-label="Add images to the right"
+        data-tooltip
       >
         <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -312,6 +318,7 @@
         data-direction="top"
         data-axis="vertical"
         aria-label="Add images above"
+        data-tooltip
       >
         <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -324,6 +331,7 @@
         data-direction="bottom"
         data-axis="vertical"
         aria-label="Add images below"
+        data-tooltip
       >
         <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">

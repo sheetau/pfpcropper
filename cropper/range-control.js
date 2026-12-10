@@ -1,5 +1,6 @@
 import { setupOdometer } from "./odometer.js";
 import { setupRangeMotion } from "./range-motion.js";
+import { stepRange, valueStep, zoomStep } from "../shared/range-steps.js";
 
 export function setupRangeControl(input, unit = "") {
   const control = input.parentElement;
@@ -62,15 +63,18 @@ export function setupRangeControl(input, unit = "") {
     updateLabels();
   }
 
+  input.addEventListener("keydown", event => {
+    if (input.id === "rotation-range" || event.ctrlKey || event.metaKey || event.altKey) return;
+    const directions = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+    if (!(event.key in directions)) return;
+    event.preventDefault();
+    const step = input.id === "zoom-range" ? zoomStep(event.shiftKey) : valueStep(event.shiftKey);
+    stepRange(input, directions[event.key] * step, "keyboard");
+  });
   control.addEventListener("wheel", event => {
     if (input.disabled || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     event.preventDefault();
-    const previous = input.value;
-    if (event.deltaY < 0) input.stepUp();
-    else input.stepDown();
-    if (input.value !== previous) {
-      input.dispatchEvent(new CustomEvent("input", { bubbles: true, detail: { source: "wheel" } }));
-    }
+    stepRange(input, event.deltaY < 0 ? 1 : -1, "wheel");
   }, { passive: false });
 
   const observer = new ResizeObserver(updateLabels);

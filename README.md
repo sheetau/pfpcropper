@@ -8,6 +8,8 @@ Drop an image anywhere on the page, choose a file, or paste one from your clipbo
 
 Fine-tune brightness, contrast, saturation, and warmth, then try one of the 16 filters. Select a filter and drag its thumbnail left or right to adjust its strength. Download your finished crop or copy it to the clipboard.
 
+The empty cropper shows the steps and keyboard shortcuts. Open an image with **Ctrl+O** and save the crop with **Ctrl+S**. Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel. **1–3** switches tabs. Undo with **Ctrl+Z** and redo with **Ctrl+Shift+Z**, including image replacements and removals. Use **⌘** in place of **Ctrl** on Mac.
+
 ![Image Merger preview](assets/previews/merger.png)
 
 ## [Image Merger](https://sheetau.github.io/pfpcropper/imagemerger/)
@@ -15,5 +17,7 @@ Fine-tune brightness, contrast, saturation, and warmth, then try one of the 16 f
 Join images side by side or stack them vertically, keeping each image’s proportions. Drop more files anywhere on the page. A white line shows where they’ll go between images, and a glowing frame marks either end. You can also use the **+** buttons to choose files.
 
 Drag images into order, sort them by filename or modification date, or reverse the sequence. Download the combined image as a PNG or copy it to the clipboard.
+
+Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo additions, replacements, deletions, reordering, and view changes. Both tools keep history for the current page session, up to 80 steps. Older steps expire sooner if images held only for history exceed an estimated 128 MiB.
 
 For comics and scans, switch to reading mode to browse one page at a time or view a spread. Choose the reading direction and set how many pages appear together.

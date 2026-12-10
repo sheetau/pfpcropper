@@ -9,18 +9,15 @@ export function setupImageInput(cropperArea, onImageLoaded) {
       return;
     }
 
-    const reader = new FileReader();
     const version = ++imageLoadVersion;
-    reader.onload = (e) => {
-      if (version !== imageLoadVersion) return;
-      const img = new Image();
-      img.onload = () => {
-        if (version !== imageLoadVersion) return;
-        onImageLoaded(img, file);
-      };
-      img.src = e.target.result;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      if (version === imageLoadVersion) onImageLoaded(img, file);
+      else URL.revokeObjectURL(url);
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
   }
 
   newFileBtn.addEventListener("click", () => {
@@ -65,6 +62,7 @@ export function setupImageInput(cropperArea, onImageLoaded) {
   fileInput.addEventListener("change", () => {
     if (fileInput.files && fileInput.files[0]) {
       handleFile(fileInput.files[0]);
+      fileInput.value = "";
     }
   });
 
@@ -78,4 +76,5 @@ export function setupImageInput(cropperArea, onImageLoaded) {
     event.preventDefault();
     handleFile(file);
   });
+  return () => { imageLoadVersion++; };
 }
