@@ -67,7 +67,7 @@ function sampleLoop() {
   return frames;
 }
 
-function drawPose({ gap, stretch, strain, fold, book, twistAngle, eye, slip, pitch, yaw, roll, x, y }) {
+function drawPose({ gap, stretch, strain, fold, book, twistAngle, eye, slip, pitch, yaw, roll, x, y }, includeEyes) {
   const rad = Math.PI / 180;
   const cos = a => Math.cos(a * rad), sin = a => Math.sin(a * rad);
   const cx = cos(pitch), sx = sin(pitch), cy = cos(yaw), sy = sin(yaw);
@@ -77,7 +77,9 @@ function drawPose({ gap, stretch, strain, fold, book, twistAngle, eye, slip, pit
     const depth = pz * cy - px * sy;
     const vertical = py * cx - depth * sx;
     const scale = .94 * 155 / (155 - py * sx - depth * cx);
-    return `${+(x + (horizontal * cz - vertical * sz) * scale).toFixed(2)} ${+(y + (horizontal * sz + vertical * cz) * scale).toFixed(2)}`;
+    const screenX = x + (horizontal * cz - vertical * sz) * scale;
+    const screenY = y + (horizontal * sz + vertical * cz) * scale;
+    return `${Math.round(screenX * 100) / 100} ${Math.round(screenY * 100) / 100}`;
   }
 
   // Both subpaths wind in the same direction and are rasterized in ONE fill.
@@ -120,15 +122,17 @@ function drawPose({ gap, stretch, strain, fold, book, twistAngle, eye, slip, pit
 
     // Draw each pill on its own leaf. Its caps stay circular as the lid
     // opens; at zero height the closed contour has no painted area.
-    const h = 5.6 * eye, r = Math.min(2.8, h), k = handle * r;
-    const l = 4.2, right = 9.8;
-    eyes.push([
-      `M ${page(l + r, -h)} L ${page(right - r, -h)}`,
-      `C ${page(right - r + k, -h)} ${page(right, -h + r - k)} ${page(right, -h + r)} L ${page(right, h - r)}`,
-      `C ${page(right, h - r + k)} ${page(right - r + k, h)} ${page(right - r, h)} L ${page(l + r, h)}`,
-      `C ${page(l + r - k, h)} ${page(l, h - r + k)} ${page(l, h - r)} L ${page(l, -h + r)}`,
-      `C ${page(l, -h + r - k)} ${page(l + r - k, -h)} ${page(l + r, -h)} Z`,
-    ].join(" "));
+    if (includeEyes) {
+      const h = 5.6 * eye, r = Math.min(2.8, h), k = handle * r;
+      const l = 4.2, right = 9.8;
+      eyes.push([
+        `M ${page(l + r, -h)} L ${page(right - r, -h)}`,
+        `C ${page(right - r + k, -h)} ${page(right, -h + r - k)} ${page(right, -h + r)} L ${page(right, h - r)}`,
+        `C ${page(right, h - r + k)} ${page(right - r + k, h)} ${page(right - r, h)} L ${page(l + r, h)}`,
+        `C ${page(l + r - k, h)} ${page(l, h - r + k)} ${page(l, h - r)} L ${page(l, -h + r)}`,
+        `C ${page(l, -h + r - k)} ${page(l + r - k, -h)} ${page(l + r, -h)} Z`,
+      ].join(" "));
+    }
 
     return [
       `M ${page(innerX, -24)} Q ${page(middle, -24)} ${page(outerX, -24)}`,
@@ -149,39 +153,54 @@ function drawPose({ gap, stretch, strain, fold, book, twistAngle, eye, slip, pit
 const mark = document.querySelector('[aria-current="page"] .merger-avatar');
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const poster = mark.firstElementChild;
-let paths, keyframes;
+let paths, animations;
+
+function createKeyframes() {
+  const loop = sampleLoop();
+  // Start as the approaching pages share a narrow neck.
+  const start = loop.findIndex((p, i) => i && p.gap < 6.5 && loop[i - 1].gap >= 6.5);
+  const body = [], eyes = [];
+  for (let i = 0; i < loop.length; i++) {
+    const index = (start + i) % loop.length;
+    const pose = loop[index];
+    const previous = loop[(index + loop.length - 1) % loop.length];
+    const next = loop[(index + 1) % loop.length];
+    // Keep both ends of each blink. Hold the invisible path between them.
+    const includeEyes = i === 0 || previous.eye > 0 || pose.eye > 0 || next.eye > 0;
+    const frame = drawPose(pose, includeEyes);
+    const offset = (pose.time - loop[start].time + duration) % duration / duration;
+    body.push({ offset, d: `path("${frame.body}")` });
+    if (includeEyes) {
+      eyes.push({
+        offset, d: `path("${frame.eyes}")`, opacity: frame.eyeOpacity,
+        easing: pose.eye === 0 && next.eye === 0 ? "step-end" : "linear",
+      });
+    }
+  }
+  for (const frames of [body, eyes]) frames.push({ ...frames[0], offset: 1 });
+  return { body, eyes };
+}
 
 function updateMotion() {
   if (reducedMotion.matches) {
+    animations?.forEach(animation => animation.cancel());
     paths?.remove();
-    paths = undefined;
     poster.style.display = "";
     return;
   }
-  if (paths) return;
-  if (!keyframes) {
-    const loop = sampleLoop();
-    // Start as the approaching pages share a narrow neck.
-    const start = loop.findIndex((p, i) => i && p.gap < 6.5 && loop[i - 1].gap >= 6.5);
-    const ordered = [...loop.slice(start), ...loop.slice(0, start), loop[start]];
-    keyframes = ordered.map((pose, i) => ({
-      ...drawPose(pose),
-      offset: i === loop.length ? 1 : (pose.time - loop[start].time + duration) % duration / duration,
-    }));
-  }
-  paths = document.createElementNS(mark.namespaceURI, "g");
-  mark.append(paths);
-  for (const [part, color] of [["body", "white"], ["eyes", "#202020"]]) {
-    const path = document.createElementNS(mark.namespaceURI, "path");
-    path.setAttribute("fill", color);
-    paths.append(path);
-    const frames = keyframes.map(frame => part === "eyes"
-      ? { offset: frame.offset, d: `path("${frame.eyes}")`, opacity: frame.eyeOpacity }
-      : { offset: frame.offset, d: `path("${frame.body}")` });
-    path.animate(frames, {
-      duration: duration * 1000, iterations: Infinity,
+  if (!paths) {
+    const { body, eyes } = createKeyframes();
+    paths = document.createElementNS(mark.namespaceURI, "g");
+    animations = [[body, "white"], [eyes, "#202020"]].map(([frames, color]) => {
+      const path = document.createElementNS(mark.namespaceURI, "path");
+      path.setAttribute("fill", color);
+      paths.append(path);
+      return path.animate(frames, { duration: duration * 1000, iterations: Infinity });
     });
+  } else {
+    animations.forEach(animation => animation.play());
   }
+  mark.append(paths);
   poster.style.display = "none";
 }
 

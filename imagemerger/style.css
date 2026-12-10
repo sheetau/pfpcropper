@@ -89,6 +89,7 @@ body.is-ui-auto-hidden:has(#navigator:focus-visible)
 
 .page-title-group {
   pointer-events: auto;
+  filter: drop-shadow(var(--shadow-header));
 }
 
 #tools {
@@ -288,11 +289,13 @@ body.is-adjusting-reading-vertical * {
     pointer-events: none;
     border-radius: 0;
     --corner-start: var(--space-3xl);
-    --corner-peak: calc(var(--corner-start) * .0978);
+    --corner-peak: calc(var(--corner-start) * 0.0978);
     animation: upload-corner-morph var(--duration-medium) both;
     --pulse-strength: 0;
-    transition: display var(--duration-medium) var(--duration-fast) allow-discrete,
-      --pulse-strength var(--duration-medium) var(--duration-fast) var(--ease-out);
+    transition:
+      display var(--duration-medium) var(--duration-fast) allow-discrete,
+      --pulse-strength var(--duration-medium) var(--duration-fast)
+        var(--ease-out);
   }
   #initial-drop[hidden] .upload-prompt {
     opacity: 0;
@@ -303,8 +306,12 @@ body.is-adjusting-reading-vertical * {
   }
 }
 @keyframes merger-image-reveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 #media-strip {
@@ -374,30 +381,6 @@ body.is-adjusting-reading-vertical * {
   position: absolute;
   z-index: 7;
   pointer-events: none;
-}
-
-#image-tooltip {
-  position: fixed;
-  z-index: 9;
-  max-width: min(24rem, calc(100vw - var(--space-5xl)));
-  padding: var(--space-2xs) var(--space-sm);
-  overflow: hidden;
-  border: var(--border-panel);
-  border-radius: var(--radius-sm);
-  visibility: hidden;
-  background: var(--color-panel);
-  box-shadow: var(--shadow-menu);
-  color: var(--color-text-option);
-  font-size: var(--text-xs);
-  opacity: 0;
-  pointer-events: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#image-tooltip.is-visible {
-  visibility: visible;
-  opacity: 1;
 }
 
 body:is(.is-fullscreen, .is-reading) #media-strip .preview-image {

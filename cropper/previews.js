@@ -5,6 +5,7 @@ const PREVIEW_RENDER_SCALE = 2;
 export function createPreviewRenderer(colorPreview, previewImage, previewTargets, renderCurrentViewToCanvas) {
   const colorContext = colorPreview.getContext("2d", { willReadFrequently: true });
   const previewContexts = new Map();
+  let lastUnfilteredImageUrl;
   let previewSource;
   let adjustedPixels, filteredPixels, mixedPixels;
   let cachedSource, cachedAdjustment, cachedLut;
@@ -21,8 +22,11 @@ export function createPreviewRenderer(colorPreview, previewImage, previewTargets
     const scale = window.devicePixelRatio * PREVIEW_RENDER_SCALE;
     const width = Math.max(1, Math.round(target.clientWidth * scale));
     const height = Math.max(1, Math.round(target.clientHeight * scale));
-    if (ctx.canvas.width !== width) ctx.canvas.width = width;
-    if (ctx.canvas.height !== height) ctx.canvas.height = height;
+    if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
+      if (ctx.canvas.width !== width) ctx.canvas.width = width;
+      if (ctx.canvas.height !== height) ctx.canvas.height = height;
+      lastUnfilteredImageUrl = null;
+    }
     return ctx;
   }
 
@@ -70,17 +74,31 @@ export function createPreviewRenderer(colorPreview, previewImage, previewTargets
       previewSource = cachedSource = null;
       adjustedPixels = filteredPixels = mixedPixels = null;
     }
-    for (const target of previewTargets) {
-      const ctx = getPreviewContext(target);
+    const contexts = previewTargets.map(getPreviewContext);
+    const imageUrl = transform ? null : previewImage.src;
+    // Draw a new image directly at each size first. Taking a canvas snapshot
+    // earlier can change the browser's downsampling of small JPEG previews.
+    const crops = imageUrl && imageUrl === lastUnfilteredImageUrl ? [] : null;
+    lastUnfilteredImageUrl = imageUrl;
+    for (const ctx of contexts) {
       const { width, height } = ctx.canvas;
-      if (transform) {
+      const source = transform ? colorPreview : crops?.find(canvas => canvas.width === width && canvas.height === height);
+      if (source) {
         ctx.clearRect(0, 0, width, height);
-        ctx.drawImage(colorPreview, 0, 0, width, height);
+        ctx.drawImage(source, 0, 0, width, height);
       } else {
         renderCurrentViewToCanvas(ctx, width, height);
+        crops?.push(ctx.canvas);
       }
     }
   }
 
-  return { render, invalidate() { previewSource = null; } };
+  function clear() {
+    lastUnfilteredImageUrl = null;
+    previewSource = cachedSource = adjustedPixels = filteredPixels = mixedPixels = null;
+    colorPreview.hidden = true;
+    colorPreview.width = colorPreview.height = 0;
+    for (const ctx of previewContexts.values()) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+  return { render, clear, invalidate() { previewSource = null; } };
 }

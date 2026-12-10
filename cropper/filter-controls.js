@@ -1,10 +1,14 @@
 import Lenis from "./vendor/lenis.mjs";
 import { applyFilter } from "./filter-lut.js";
 import { loadFilters } from "./filter-library.js";
+import { presets } from "./filter-presets.js";
+import { valueStep } from "../shared/range-steps.js";
+import { isTyping } from "../shared/keyboard-shortcuts.js";
 
 // Sample the decay toward a point just past the wheel target. A short runout
 // leaves a gentle finish without stretching the last pixel across many frames.
 const WHEEL_RUNOUT_PX = 7;
+const filterOrder = [null, ...presets.map(([name]) => name)];
 
 function setWheelTiming(scroller, target) {
   const { options, limit, animatedScroll } = scroller;
@@ -34,6 +38,22 @@ export function setupFilterControls(drawCrop, onChange) {
   let library, loading = false, visible = false, selected = null;
   let scroller, source, result, frame, gesture, suppressClick = false;
 
+  function revealSelection() {
+    const button = tiles.get(selected)?.button;
+    if (!visible || !button) return;
+    const tile = button.getBoundingClientRect();
+    const view = gallery.getBoundingClientRect();
+    const delta = Math.min(0, tile.left - view.left) + Math.max(0, tile.right - view.right);
+    if (delta) scroller.scrollTo(gallery.scrollLeft + delta, { immediate: true });
+  }
+
+  function cycle(direction) {
+    const index = filterOrder.indexOf(selected);
+    selected = filterOrder[(index + direction + filterOrder.length) % filterOrder.length];
+    updateSelection("cycle-filter");
+    revealSelection();
+  }
+
   function schedule() {
     if (visible && !frame) frame = requestAnimationFrame(paint);
   }
@@ -45,11 +65,14 @@ export function setupFilterControls(drawCrop, onChange) {
     const side = tiles.values().next().value.button.offsetWidth;
     const size = Math.round(side * Math.min(2, devicePixelRatio));
     if (!size) return;
-    if (!source || scratch.width !== size) {
+    if (result?.width !== size) {
       scratch.width = scratch.height = size;
+      result = ctx.createImageData(size, size);
+      source = null;
+    }
+    if (!source) {
       drawCrop(ctx, size, size);
       source = ctx.getImageData(0, 0, size, size);
-      result = ctx.createImageData(size, size);
     }
     for (const [name, tile] of tiles) {
       if (tile.source === source) continue;
@@ -62,7 +85,7 @@ export function setupFilterControls(drawCrop, onChange) {
     }
   }
 
-  function updateSelection() {
+  function updateSelection(edit) {
     for (const [name, tile] of tiles) {
       const strength = strengths.get(name) ?? 100;
       const pressed = name === selected;
@@ -77,7 +100,8 @@ export function setupFilterControls(drawCrop, onChange) {
         tile.strength = strength;
       }
     }
-    onChange(selected ? library.get(selected) : null, strengths.get(selected) ?? 100);
+    onChange(library?.get(selected) ?? null, strengths.get(selected) ?? 100, edit);
+    if (selected && !library) ensureLibrary();
   }
 
   function setStrength(name, value) {
@@ -85,7 +109,7 @@ export function setupFilterControls(drawCrop, onChange) {
     if (name === selected && value === (strengths.get(name) ?? 100)) return;
     strengths.set(name, value);
     selected = name;
-    updateSelection();
+    updateSelection("strength-" + name);
   }
 
   function showTiles() {
@@ -94,7 +118,8 @@ export function setupFilterControls(drawCrop, onChange) {
       button.type = "button";
       button.className = "filter-tile";
       button.dataset.preset = name;
-      button.title = name;
+      button.dataset.tooltip = name + " · Strength (Shift for 1)";
+      button.dataset.keys = "← / →";
       button.setAttribute("aria-label", name);
       const canvas = document.createElement("canvas");
       canvas.setAttribute("aria-hidden", "true");
@@ -110,9 +135,10 @@ export function setupFilterControls(drawCrop, onChange) {
       gallery.append(button);
       tiles.set(name, { button, canvas, amount, ctx: canvas.getContext("2d"), source: null });
     }
-    updateSelection();
     updateEdgeFades();
     scroller?.resize();
+    updateSelection();
+    revealSelection();
     schedule();
   }
 
@@ -120,13 +146,16 @@ export function setupFilterControls(drawCrop, onChange) {
     const tile = event.target.closest(".filter-tile");
     if (!tile || (suppressClick && event.detail)) return;
     selected = selected === tile.dataset.preset ? null : tile.dataset.preset;
-    updateSelection();
+    updateSelection("select");
   });
-  gallery.addEventListener("keydown", event => {
-    const name = event.target.dataset.preset;
-    if (!name || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  window.addEventListener("keydown", event => {
+    if (!visible || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTyping(event)) return;
+    const focused = event.target.closest?.(".filter-tile")?.dataset.preset;
+    const name = focused || selected;
+    const arrow = event.key === "ArrowLeft" || event.key === "ArrowRight";
+    if (!name || !(arrow || focused && (event.key === "Home" || event.key === "End"))) return;
     event.preventDefault();
-    const step = (event.shiftKey ? 10 : 1) * (event.key === "ArrowLeft" ? -1 : 1);
+    const step = valueStep(event.shiftKey) * (event.key === "ArrowLeft" ? -1 : 1);
     setStrength(name, event.key === "Home" ? 0 : event.key === "End" ? 100 : (strengths.get(name) ?? 100) + step);
   });
   gallery.addEventListener("pointerdown", event => {
@@ -211,10 +240,21 @@ export function setupFilterControls(drawCrop, onChange) {
 
   retry.addEventListener("click", ensureLibrary);
   return {
+    cycle,
+    snapshot() { return { selected, strengths: [...strengths] }; },
+    restore(snapshot) {
+      strengths.clear();
+      for (const [name, value] of snapshot.strengths) strengths.set(name, value);
+      selected = snapshot.selected;
+      updateSelection();
+      revealSelection();
+    },
     setVisible(value) {
       visible = value;
       if (visible) {
         scroller ??= createScroller();
+        scroller.resize();
+        revealSelection();
         ensureLibrary();
       } else {
         scroller?.destroy();

@@ -22,6 +22,13 @@ const encode = Uint8ClampedArray.from({ length: steps + 1 }, (_, i) => {
   return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 });
 
+function lookupIndex(value) {
+  if (value < 0.5) return 0;
+  if (value >= steps - 0.5) return steps;
+  // Inside these bounds the rounded index fits in a signed 32-bit integer.
+  return (value + 0.5) | 0;
+}
+
 let lastContrast;
 let toneCurve;
 function getToneCurve(contrast) {
@@ -43,9 +50,21 @@ function getToneCurve(contrast) {
 
 export function createColorTransform({ brightness, contrast, saturation, warmth }) {
   if (!(brightness || contrast || saturation || warmth)) return null;
+  const exposure = 2 ** (brightness / 50);
+  if (!(contrast || saturation || warmth)) {
+    const channel = Uint8Array.from(decode, linear => encode[lookupIndex(exposure * linear * steps)]);
+    return (source, output = source) => {
+      for (let i = 0; i < source.length; i += 4) {
+        output[i] = channel[source[i]];
+        output[i + 1] = channel[source[i + 1]];
+        output[i + 2] = channel[source[i + 2]];
+        output[i + 3] = source[i + 3];
+      }
+    };
+  }
+
   const white = warmth > 0 ? D65_TO_D50 : D65_TO_D75;
   const amount = Math.abs(warmth) / 100;
-  const exposure = 2 ** (brightness / 50);
   const chroma = 1 + saturation / 100;
   const curve = getToneCurve(contrast);
 
@@ -69,11 +88,11 @@ export function createColorTransform({ brightness, contrast, saturation, warmth 
       let scale = steps;
       if (curve) {
         const y = red * luminance[0] + green * luminance[1] + blue * luminance[2];
-        scale *= curve[Math.min(steps, Math.max(0, Math.round(y * steps)))];
+        scale *= curve[lookupIndex(y * steps)];
       }
-      output[i] = encode[Math.min(steps, Math.max(0, Math.round(red * scale)))];
-      output[i + 1] = encode[Math.min(steps, Math.max(0, Math.round(green * scale)))];
-      output[i + 2] = encode[Math.min(steps, Math.max(0, Math.round(blue * scale)))];
+      output[i] = encode[lookupIndex(red * scale)];
+      output[i + 1] = encode[lookupIndex(green * scale)];
+      output[i + 2] = encode[lookupIndex(blue * scale)];
       output[i + 3] = source[i + 3];
     }
   };

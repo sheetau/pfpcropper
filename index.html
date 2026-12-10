@@ -45,12 +45,10 @@
     <link rel="icon" type="image/svg+xml" href="./assets/icons/cropper.svg" />
     <link
       rel="preload"
-      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
-      as="style"
-    />
-    <link
-      rel="stylesheet"
-      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
+      href="./assets/fonts/iosevka-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="stylesheet" href="./shared/style.css" />
     <link rel="stylesheet" href="./shared/upload-pulse.css" />
@@ -76,9 +74,13 @@
             id="image-merger-link"
             class="page-switcher"
             href="./imagemerger/"
-            title="Image Merger"
+            data-tooltip="Image Merger"
           >
-            <img class="merger-avatar" src="./assets/icons/merger-favicon.svg" alt="" />
+            <img
+              class="merger-avatar"
+              src="./assets/icons/merger-favicon.svg"
+              alt=""
+            />
             Merger
           </a>
         </div>
@@ -88,7 +90,7 @@
             href="https://sheetau.github.io/towavue/"
             target="_blank"
             rel="noopener noreferrer"
-            title="The fastest modern media viewer built in Rust for images, video, and audio."
+            data-tooltip="The fastest modern media viewer built in Rust for images, video, and audio."
           >
             <span class="metal-badge" aria-hidden="true"></span>
             <img src="./assets/icons/towavue.ico" alt="" /><span>towavue</span>
@@ -98,7 +100,7 @@
             href="https://sheetau.github.io/monapad/"
             target="_blank"
             rel="noopener noreferrer"
-            title="The text editor that thinks like a code editor"
+            data-tooltip="The text editor that thinks like a code editor"
           >
             <svg aria-hidden="true">
               <use href="./assets/icons/controls.svg#monapad" />
@@ -111,7 +113,7 @@
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"
-            title="GitHub"
+            data-tooltip="GitHub"
           >
             <svg aria-hidden="true">
               <use href="./assets/icons/controls.svg#github" />
@@ -121,7 +123,12 @@
       </div>
 
       <div class="container u-flex">
-        <svg id="placeholder" class="u-absolute" viewBox="-1 -1 2 2" aria-hidden="true">
+        <svg
+          id="placeholder"
+          class="u-absolute"
+          viewBox="-1 -1 2 2"
+          aria-hidden="true"
+        >
           <defs>
             <mask id="blobMask" maskContentUnits="objectBoundingBox">
               <path
@@ -142,8 +149,14 @@
           id="cropper"
           class="cropper-area u-relative u-flex u-center u-overflow-hidden u-clickable"
         >
-          <button type="button" id="upload-prompt" class="upload-prompt">
-            <svg aria-hidden="true"><use href="./assets/icons/controls.svg#arrow-up-from-line" /></svg>
+          <button
+            type="button"
+            id="upload-prompt"
+            class="upload-prompt"
+          >
+            <svg aria-hidden="true">
+              <use href="./assets/icons/controls.svg#arrow-up-from-line" />
+            </svg>
             <span>Drop or click to upload image</span>
             <small>PNG, JPEG, WebP &amp; more</small>
           </button>
@@ -173,9 +186,92 @@
           </div>
         </div>
 
+        <aside
+          class="empty-guide u-flex u-column u-between"
+          aria-label="Cropper guide"
+        >
+          <ol class="crop-steps" aria-label="How to crop an image">
+            <li>Drop, open, or paste an image.</li>
+            <li>
+              Drag to position it. Adjust the zoom, rotation, and corners.
+            </li>
+            <li>Try a filter or fine-tune the colors.</li>
+            <li>Download the PNG or copy your crop.</li>
+          </ol>
+          <section aria-labelledby="shortcut-heading">
+            <h2 id="shortcut-heading">Prefer the keyboard?</h2>
+            <dl class="shortcut-list">
+              <div data-chords="Ctrl+O Ctrl+S">
+                <dt><kbd>Ctrl</kbd> +</dt>
+                <dd><kbd>O</kbd> Open · <kbd>S</kbd> Save PNG</dd>
+              </div>
+              <div data-chords="Ctrl+C Ctrl+V">
+                <dt><kbd>Ctrl</kbd> +</dt>
+                <dd><kbd>C</kbd> Copy · <kbd>V</kbd> Paste</dd>
+              </div>
+              <div data-chords="Ctrl+Z Ctrl+Shift+Z">
+                <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt>
+                <dd>Undo · add <kbd>Shift</kbd> to redo</dd>
+              </div>
+              <div data-chords="Delete">
+                <dt><kbd>Delete</kbd></dt>
+                <dd>Remove image</dd>
+              </div>
+              <div data-chords="W A S D Shift+W Shift+A Shift+S Shift+D">
+                <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt>
+                <dd>Pan 10px · <kbd>Shift</kbd> for 1px</dd>
+              </div>
+              <div data-chords="Z X Shift+Z Shift+X">
+                <dt><kbd>Z</kbd> / <kbd>X</kbd></dt>
+                <dd>Zoom ±20% · <kbd>Shift</kbd> for 5%</dd>
+              </div>
+              <div data-chords="R Shift+R">
+                <dt><kbd>R</kbd></dt>
+                <dd>Rotate 1°</dd>
+              </div>
+              <div data-chords="Q E Shift+Q Shift+E">
+                <dt><kbd>Q</kbd> / <kbd>E</kbd></dt>
+                <dd>Radius ±5 · <kbd>Shift</kbd> for 1</dd>
+              </div>
+              <div data-chords="H V">
+                <dt><kbd>H</kbd> / <kbd>V</kbd></dt>
+                <dd>Flip horizontally / vertically</dd>
+              </div>
+              <div data-chords="C 0">
+                <dt><kbd>C</kbd> / <kbd>0</kbd></dt>
+                <dd>Center image / reset edits</dd>
+              </div>
+              <div data-chords="1 2 3">
+                <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt>
+                <dd>Crop / filters / color</dd>
+              </div>
+              <div data-chords="G F Shift+G Shift+F">
+                <dt><kbd>G</kbd> / <kbd>F</kbd></dt>
+                <dd>Next filter / frame, then none</dd>
+              </div>
+              <div data-chords="← → Shift+← Shift+→">
+                <dt><kbd>←</kbd> / <kbd>→</kbd></dt>
+                <dd>Strength ±5 · <kbd>Shift</kbd> for 1</dd>
+              </div>
+              <div data-chords="B K Shift+B Shift+K">
+                <dt><kbd>B</kbd> / <kbd>K</kbd></dt>
+                <dd>Brightness / contrast +5</dd>
+              </div>
+              <div data-chords="U T Shift+U Shift+T">
+                <dt><kbd>U</kbd> / <kbd>T</kbd></dt>
+                <dd>Saturation / warmth +5</dd>
+              </div>
+            </dl>
+            <p class="shortcut-note">
+              <kbd>Shift</kbd> reverses rotation, preset order, and color keys. Use <kbd>⌘</kbd> for
+              <kbd>Ctrl</kbd> on Mac.
+            </p>
+          </section>
+        </aside>
+
         <div class="side u-flex u-column u-between">
           <div class="info u-full">
-            <p id="file-name" class="u-flex u-full">
+            <p id="file-name" class="u-flex u-full" data-keys="Delete">
               <span id="file-stem">...</span><span id="file-extension"></span>
             </p>
             <div id="description">
@@ -201,28 +297,27 @@
             <div class="social-icons u-flex u-between">
               <div
                 class="discord u-preview-avatar"
-                title="Discord profile avatar"
+                data-tooltip="Discord profile avatar"
               >
                 <div class="frame u-absolute"></div>
                 <div class="online u-absolute u-round"></div>
               </div>
               <div
                 class="discord-server u-preview-avatar u-overflow-hidden"
-                title="Discord server icon"
+                data-tooltip="Discord server icon"
               ></div>
               <div
                 class="insta-ring u-flex u-center u-round"
-                title="Instagram profile picture"
               >
                 <div class="inner u-fill u-flex u-center u-round">
-                  <div class="insta u-preview-avatar u-overflow-hidden"></div>
+                  <div class="insta u-preview-avatar u-overflow-hidden" data-tooltip="Instagram profile picture"></div>
                 </div>
               </div>
             </div>
             <div class="discord-message u-flex">
               <div
                 class="discord2 u-preview-avatar"
-                title="Discord message avatar"
+                data-tooltip="Discord message avatar"
               >
                 <div class="frame u-absolute"></div>
               </div>
@@ -234,7 +329,7 @@
                       <use href="./assets/discord/lettering.svg#name" />
                     </svg>
                   </span>
-                  <span class="discord-tag" title="Server Tag: GG">
+                  <span class="discord-tag" data-tooltip="Server Tag: GG">
                     <img
                       src="./assets/discord/tag-sword.svg"
                       alt=""
@@ -313,7 +408,7 @@
                     class="url-input u-fill u-control-bg u-no-border u-radius-sm u-transition-bg"
                     id="frameUrl"
                     placeholder="cdn.discordapp.com/avatar-decoration-presets/....png"
-                    title="Enter the URL of a Discord frame preset (e.g. cdn.discordapp.com/avatar-decoration-presets/....png)"
+                    data-tooltip="Enter a Discord frame URL"
                   />
                   <label for="frameUrl" class="frame-url-label u-absolute"
                     >Frame</label
@@ -326,10 +421,18 @@
                     type="button"
                     class="frame-url-toggle u-icon-button u-absolute"
                     id="frame-url-toggle"
+                    data-tooltip="Cycle frames"
+                    data-keys="F / Shift+F"
                     aria-label="Frame presets"
                     aria-expanded="false"
                   >
-                    <svg class="u-icon-sm" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg
+                      class="u-icon-sm"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
                       <use href="./assets/icons/controls.svg#chevron-down" />
                     </svg>
                   </button>
@@ -345,8 +448,9 @@
                   <button
                     type="button"
                     id="flip-h-btn"
+                    data-keys="H"
                     class="icon-btn u-icon-button u-transition-bg"
-                    title="Flip Horizontal"
+                    data-tooltip="Flip Horizontal"
                     aria-label="Flip Horizontal"
                   >
                     <svg
@@ -362,8 +466,9 @@
                   <button
                     type="button"
                     id="flip-v-btn"
+                    data-keys="V"
                     class="icon-btn u-icon-button u-transition-bg"
-                    title="Flip Vertical"
+                    data-tooltip="Flip Vertical"
                     aria-label="Flip Vertical"
                   >
                     <svg
@@ -383,8 +488,9 @@
                   <button
                     type="button"
                     id="center-btn"
+                    data-keys="C&#10;W A S D"
                     class="icon-btn u-icon-button u-transition-bg"
-                    title="Center image"
+                    data-tooltip="Center image&#10;Pan 10px (Shift for 1px)"
                     aria-label="Center image"
                     disabled
                   >
@@ -399,8 +505,9 @@
                   <button
                     type="button"
                     id="reset-btn"
+                    data-keys="0"
                     class="icon-btn u-icon-button u-transition-bg"
-                    title="Reset edits"
+                    data-tooltip="Reset edits"
                     aria-label="Reset edits"
                     disabled
                   >
@@ -422,6 +529,8 @@
                     class="u-absolute u-fill u-clickable"
                     type="range"
                     id="zoom-range"
+                    data-tooltip="Zoom ±20% (Shift for 5%)"
+                    data-keys="Z / X"
                     aria-label="Zoom"
                     min="100"
                     max="1000"
@@ -436,6 +545,8 @@
                     class="u-absolute u-fill u-clickable"
                     type="range"
                     id="rotation-range"
+                    data-tooltip="Rotate"
+                    data-keys="R / Shift+R"
                     aria-label="Rotation"
                     min="-180"
                     max="180"
@@ -450,6 +561,8 @@
                     class="u-absolute u-fill u-clickable"
                     type="range"
                     id="prev-radius"
+                    data-tooltip="Corner radius ±5% (Shift for 1%)"
+                    data-keys="Q / E"
                     aria-label="Preview radius"
                     min="0"
                     max="50"
@@ -472,6 +585,8 @@
                 <input
                   type="range"
                   id="brightness-range"
+                  data-tooltip="Brightness ±5&#10;Arrow keys (Shift for 1)"
+                  data-keys="B / Shift+B&#10;← / →"
                   name="brightness"
                   aria-label="Brightness"
                   class="u-absolute u-fill u-clickable"
@@ -487,6 +602,8 @@
                 <input
                   type="range"
                   id="contrast-range"
+                  data-tooltip="Contrast ±5&#10;Arrow keys (Shift for 1)"
+                  data-keys="K / Shift+K&#10;← / →"
                   name="contrast"
                   aria-label="Contrast"
                   class="u-absolute u-fill u-clickable"
@@ -502,6 +619,8 @@
                 <input
                   type="range"
                   id="saturation-range"
+                  data-tooltip="Saturation ±5&#10;Arrow keys (Shift for 1)"
+                  data-keys="U / Shift+U&#10;← / →"
                   name="saturation"
                   aria-label="Saturation"
                   class="u-absolute u-fill u-clickable"
@@ -517,6 +636,8 @@
                 <input
                   type="range"
                   id="warmth-range"
+                  data-tooltip="Warmth ±5&#10;Arrow keys (Shift for 1)"
+                  data-keys="T / Shift+T&#10;← / →"
                   name="warmth"
                   aria-label="Warmth"
                   class="u-absolute u-fill u-clickable"
@@ -549,9 +670,10 @@
                 <button
                   type="button"
                   id="crop-tab"
+                  data-keys="1"
                   role="tab"
                   aria-label="Crop"
-                  title="Crop"
+                  data-tooltip="Crop"
                   aria-selected="true"
                   aria-controls="crop-panel"
                 >
@@ -562,9 +684,10 @@
                 <button
                   type="button"
                   id="filter-tab"
+                  data-keys="2&#10;G / Shift+G"
                   role="tab"
                   aria-label="Filters"
-                  title="Filters"
+                  data-tooltip="Filters&#10;Next / previous filter"
                   aria-selected="false"
                   aria-controls="filter-panel"
                   tabindex="-1"
@@ -574,9 +697,10 @@
                 <button
                   type="button"
                   id="color-tab"
+                  data-keys="3"
                   role="tab"
                   aria-label="Color"
-                  title="Color"
+                  data-tooltip="Color"
                   aria-selected="false"
                   aria-controls="color-panel"
                   tabindex="-1"
@@ -591,6 +715,7 @@
                   <button
                     type="button"
                     id="download-btn"
+                    data-keys="Ctrl+S"
                     disabled
                     aria-label="Download"
                   >
@@ -599,9 +724,10 @@
                   <button
                     type="button"
                     id="copy-btn"
+                    data-keys="Ctrl+C"
                     disabled
                     aria-label="Copy image"
-                    title="Copy image"
+                    data-tooltip="Copy image"
                   >
                     <svg
                       class="copy-icon"
@@ -635,9 +761,10 @@
                 <button
                   type="button"
                   id="new-file-btn"
+                  data-keys="Ctrl+O"
                   class="new-file-button"
                   aria-label="New file"
-                  title="New file"
+                  data-tooltip="New file"
                 >
                   <svg aria-hidden="true">
                     <use href="./assets/icons/controls.svg#new-file" />
@@ -651,10 +778,7 @@
     </main>
 
     <template id="range-visuals">
-      <div
-        class="range-fill u-absolute u-radius-sm"
-        aria-hidden="true"
-      >
+      <div class="range-fill u-absolute u-radius-sm" aria-hidden="true">
         <span class="range-marker"></span>
       </div>
       <div

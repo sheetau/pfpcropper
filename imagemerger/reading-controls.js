@@ -26,9 +26,17 @@ export function setupReadingControls({
         ? `Disable ${state.readingDirection}ward reading mode`
         : "Enable reading mode; drag left or right to choose direction",
     );
-    readingModeBtn.title = state.readingMode
-      ? `${state.readingDirection === "left" ? "Left" : "Right"} reading · Click to exit · Drag ↔ first spread · Drag ↕ pages`
-      : "Reading mode · Drag ←/→ to choose direction";
+    const labels = ["Read left · drag ←", "Read right · drag →"];
+    const keys = ["B", "Shift+B"];
+    if (state.readingMode) {
+      labels[0] = "Read left";
+      labels[1] = "Read right";
+      labels[state.readingDirection === "left" ? 0 : 1] = "Exit reading · click";
+      labels.push(`First spread: ${state.readingFirstPageCount} · drag ↔`, `Pages per spread: ${state.readingPageCount} · drag ↕`);
+      keys.push("O / Shift+O", "P / Shift+P");
+    }
+    readingModeBtn.dataset.tooltip = labels.join("\n");
+    readingModeBtn.dataset.keys = keys.join("\n");
   }
 
   function showReadingAdjustment(axis) {
@@ -42,7 +50,8 @@ export function setupReadingControls({
       "aria-label",
       adjustingOffset ? `First spread image count ${value}` : `Images per spread ${value}`,
     );
-    readingModeBtn.title = adjustingOffset ? `First spread: ${value}` : `Images per spread: ${value}`;
+    readingModeBtn.dataset.tooltip = adjustingOffset ? `First spread: ${value}` : `Images per spread: ${value}`;
+    readingModeBtn.dataset.keys = adjustingOffset ? "O / Shift+O" : "P / Shift+P";
   }
 
   function updateReadingAdjustmentAxis(control, deltaX, deltaY) {
@@ -85,35 +94,36 @@ export function setupReadingControls({
     return true;
   }
 
-  function applyReadingAdjustment(control, delta) {
-    control.residual += delta;
-    const steps =
-      control.residual > 0
-        ? Math.floor(control.residual / READING_DRAG_STEP)
-        : Math.ceil(control.residual / READING_DRAG_STEP);
-    if (!steps) return false;
-    control.residual -= steps * READING_DRAG_STEP;
-
-    if (control.axis === "horizontal") {
+  function changeReadingCount(axis, steps, fullFirstPage) {
+    if (axis === "horizontal") {
       const nextCount = Math.max(1, Math.min(state.readingPageCount, state.readingFirstPageCount + steps));
-      if (nextCount === state.readingFirstPageCount) {
-        control.residual = 0;
-        return false;
-      }
+      if (nextCount === state.readingFirstPageCount) return false;
       state.readingFirstPageCount = nextCount;
       return true;
     }
 
     const nextCount = Math.max(1, Math.min(MAX_READING_PAGE_COUNT, state.readingPageCount + steps));
-    if (nextCount === state.readingPageCount) {
-      control.residual = 0;
-      return false;
-    }
+    if (nextCount === state.readingPageCount) return false;
     state.readingPageCount = nextCount;
-    state.readingFirstPageCount = control.fullFirstPage
+    state.readingFirstPageCount = fullFirstPage
       ? nextCount
       : Math.min(state.readingFirstPageCount, nextCount);
     return true;
+  }
+
+  function adjustReadingCount(axis, step) {
+    const fullFirstPage = state.readingFirstPageCount === state.readingPageCount;
+    if (!changeReadingCount(axis, step, fullFirstPage)) return false;
+    refreshReadingLayout({ preserveZoom: true });
+    announceCount(axis);
+    return true;
+  }
+
+  function announceCount(axis) {
+    const first = axis === "horizontal";
+    const count = first ? state.readingFirstPageCount : state.readingPageCount;
+    const images = `${count} image${count === 1 ? "" : "s"}`;
+    announce(first ? `First spread set to ${images}.` : `${images} per spread.`);
   }
 
   readingModeBtn.addEventListener("pointerdown", (event) => {
@@ -177,9 +187,13 @@ export function setupReadingControls({
     }
     event.preventDefault();
 
-    const changed = applyReadingAdjustment(control, adjustmentDelta);
-    if (changed) {
-      refreshReadingLayout({ preserveZoom: true });
+    control.residual += adjustmentDelta;
+    const steps = Math.trunc(control.residual / READING_DRAG_STEP);
+    if (steps) {
+      if (changeReadingCount(control.axis, steps, control.fullFirstPage)) {
+        control.residual -= steps * READING_DRAG_STEP;
+        refreshReadingLayout({ preserveZoom: true });
+      } else control.residual = 0;
     }
     showReadingAdjustment(control.axis);
   });
@@ -209,13 +223,7 @@ export function setupReadingControls({
       setTimeout(() => {
         state.suppressReadingModeClick = false;
       }, 0);
-      if (control.axis === "horizontal") {
-        announce(
-          `First spread set to ${state.readingFirstPageCount} image${state.readingFirstPageCount === 1 ? "" : "s"}.`,
-        );
-      } else {
-        announce(`${state.readingPageCount} image${state.readingPageCount === 1 ? "" : "s"} per spread.`);
-      }
+      announceCount(control.axis);
     }
     updateReadingControls();
   };
@@ -232,5 +240,5 @@ export function setupReadingControls({
     else setReadingMode(true, "left");
   });
 
-  return updateReadingControls;
+  return { updateReadingControls, adjustReadingCount };
 }

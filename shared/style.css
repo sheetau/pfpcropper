@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Iosevka Web";
+  src: url("../assets/fonts/iosevka-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,7 +12,7 @@
 }
 
 :root {
-  --font-mono: Iosevka Web, "Courier New", monospace;
+  --font-mono: "Iosevka Web", "Courier New", monospace;
   --color-black: #000;
   --color-white: #fff;
   --color-action: #e0e0e0;
@@ -85,6 +92,128 @@
   gap: var(--space-xs);
 }
 
+/* A raised key face sits above its darker lower edge. Pressing the key moves
+   the face into that edge without changing the surrounding text layout. */
+kbd {
+  --key-depth: calc(var(--space-2xs) / 2);
+  display: inline-block;
+  min-width: var(--line-tight);
+  vertical-align: middle;
+  position: relative;
+  top: calc(var(--key-depth) / -2);
+  padding-inline: var(--space-3xs);
+  background: var(--color-chip);
+  color: var(--color-action);
+  border: var(--border-muted);
+  border-radius: var(--space-3xs);
+  box-shadow: 0 var(--key-depth) 0 var(--color-inactive);
+  font: var(--text-xs) / var(--text-sm) var(--font-mono);
+  text-align: center;
+  text-transform: uppercase;
+  user-select: none;
+  transition:
+    transform calc(var(--duration-fast) / 4),
+    box-shadow calc(var(--duration-fast) / 4);
+}
+kbd.is-pressed {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--color-inactive);
+  transition-duration: 0s;
+}
+:root [data-pointer-focus]:focus-visible {
+  outline: none;
+}
+.control-hint {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 100;
+  border-radius: var(--radius-sm);
+  color: var(--color-action);
+  font: var(--text-xs) / var(--line-tight) var(--font-mono);
+  text-align: center;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    var(--transition-opacity),
+    visibility var(--duration-fast);
+}
+.control-hint.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.hint-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: var(--color-panel);
+  stroke: var(--color-white-15);
+  stroke-width: calc(2 * var(--line-placeholder));
+  filter: drop-shadow(
+    0 var(--space-2xs) var(--space-md) var(--color-shadow-solid)
+  );
+}
+.hint-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: url("#control-hint-contour");
+}
+.hint-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: var(--space-2xs) var(--space-md);
+  width: max-content;
+  max-width: min(32ch, calc(100vw - 2 * var(--space-md)));
+  padding: var(--space-xs) var(--space-md);
+  opacity: 0;
+  transition: var(--transition-opacity);
+}
+.hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs) var(--space-md);
+  min-width: 0;
+}
+.hint-content:has(.hint-row + .hint-row) {
+  max-width: min(46ch, calc(100vw - 2 * var(--space-md)));
+}
+.hint-content:has(.hint-row + .hint-row) .hint-row {
+  justify-content: space-between;
+  text-align: start;
+}
+.hint-content.is-current {
+  opacity: 1;
+}
+.hint-keys,
+.hint-keys [data-chords] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3xs);
+  color: var(--color-secondary);
+}
+.hint-keys {
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  kbd,
+  .hint-content,
+  .control-hint {
+    transition: none;
+  }
+}
+
 .page-title-link,
 .page-switcher {
   display: inline-flex;
@@ -113,7 +242,7 @@
 
 .page-switcher:hover {
   color: var(--color-secondary);
-  background: var(--color-white-10);
+  background: var(--color-chip);
 }
 
 .page-title-group svg:not(.merger-avatar) {
@@ -259,7 +388,7 @@ button.new-file-button {
   padding: 0;
   border: var(--border-muted);
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--color-black);
   color: var(--color-secondary);
   cursor: pointer;
   transition: var(--transition-color), var(--transition-border);
@@ -309,7 +438,9 @@ button.new-file-button {
 
 @media (prefers-reduced-motion: no-preference) {
   .popup-menu {
-    transition: var(--transition-opacity), visibility 0s;
+    transition:
+      var(--transition-opacity),
+      visibility 0s;
   }
   .popup-menu[inert] {
     transition-delay: 0s, var(--duration-fast);
