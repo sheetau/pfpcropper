@@ -2,7 +2,7 @@ import { getLayoutOrientation } from "./layout.js";
 
 export const MAX_ZOOM = 8;
 const MIN_ZOOM = 0.05;
-export const DROP_REFERENCE_SIZE = 500;
+const DROP_REFERENCE_SIZE = 500;
 export const MIN_END_MARGIN = 100;
 const ZOOM_EPSILON = 0.0001;
 

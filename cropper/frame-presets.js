@@ -58,12 +58,14 @@ export function setupFramePresets() {
   }
 
   function closeFrameUrlMenu() {
+    frameUrlMenu.inert = true;
     frameUrlSelect.classList.remove("is-open");
     frameUrlToggle.setAttribute("aria-expanded", "false");
   }
 
   function toggleFrameUrlMenu() {
     const isOpen = frameUrlSelect.classList.toggle("is-open");
+    frameUrlMenu.inert = !isOpen;
     frameUrlToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
   }
 

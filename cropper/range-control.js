@@ -1,9 +1,14 @@
+import { setupOdometer } from "./odometer.js";
+import { setupRangeMotion } from "./range-motion.js";
+
 export function setupRangeControl(input, unit = "") {
   const control = input.parentElement;
   control.prepend(document.getElementById("range-visuals").content.cloneNode(true));
   const fill = control.querySelector(".range-fill");
   const marker = fill.querySelector(".range-marker");
+  const moveSurface = setupRangeMotion(fill);
   const labels = control.querySelectorAll(".range-label");
+  const setReading = setupOdometer(labels[1].firstElementChild, unit);
   labels[0].firstElementChild.textContent = input.getAttribute("aria-label");
 
   function updateLabels() {
@@ -11,7 +16,8 @@ export function setupRangeControl(input, unit = "") {
     const thumb = marker.getBoundingClientRect();
     const atEndpoint = input.valueAsNumber === Number(input.min) || input.valueAsNumber === Number(input.max);
     const remainingTravel = control.getBoundingClientRect().right - fill.getBoundingClientRect().right;
-    const clearance = Math.max(0, thumb.left + remainingTravel - labels[1].getBoundingClientRect().right);
+    const endMarkerLeft = thumb.left + remainingTravel;
+    const clearance = Math.max(0, endMarkerLeft - labels[1].getBoundingClientRect().right);
     const scale = Number(getComputedStyle(control).getPropertyValue("--range-label-scale"));
     const approach = thumb.width * 4;
     const gap = (left, right) => Math.max(left - thumb.right, thumb.left - right);
@@ -48,10 +54,11 @@ export function setupRangeControl(input, unit = "") {
 
   function update() {
     const text = input.value + unit;
-    if (labels[1].firstElementChild.textContent !== text) labels[1].firstElementChild.textContent = text;
+    setReading(input.valueAsNumber);
     input.setAttribute("aria-valuetext", text);
     const progress = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
     control.style.setProperty("--range-progress", `${progress * 100}%`);
+    moveSurface(progress);
     updateLabels();
   }
 

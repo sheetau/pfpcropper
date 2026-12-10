@@ -23,17 +23,17 @@
     <meta property="og:url" content="https://sheetau.github.io/pfpcropper/" />
     <meta
       property="og:image"
-      content="https://sheetau.github.io/pfpcropper/preview.png?v=2"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper.png?v=2"
     />
     <meta
       property="og:image:secure_url"
-      content="https://sheetau.github.io/pfpcropper/preview.png?v=2"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper.png?v=2"
     />
     <meta property="og:image:type" content="image/png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:image"
-      content="https://sheetau.github.io/pfpcropper/preview.png?v=2"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper.png?v=2"
     />
     <script
       async
@@ -42,7 +42,7 @@
     <script defer src="./shared/analytics.js"></script>
 
     <title>Free Square Image Cropper for Profile Pictures &amp; Icons</title>
-    <link rel="icon" type="image/svg+xml" href="./shared/icons/cropper.svg" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/cropper.svg" />
     <link
       rel="preload"
       href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
@@ -53,6 +53,7 @@
       href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
     />
     <link rel="stylesheet" href="./shared/style.css" />
+    <link rel="stylesheet" href="./shared/upload-pulse.css" />
     <link rel="stylesheet" href="./cropper/style.css" />
   </head>
   <body>
@@ -67,7 +68,7 @@
             aria-label="Reset PFP Cropper"
           >
             <span class="cropper-avatar" aria-hidden="true">
-              <img src="./shared/icons/cropper.svg" alt="" />
+              <img src="./assets/icons/cropper.svg" alt="" />
             </span>
             PFP Cropper
           </a>
@@ -77,9 +78,7 @@
             href="./imagemerger/"
             title="Image Merger"
           >
-            <svg viewBox="0 0 33 33" aria-hidden="true">
-              <use href="./shared/icons/merger.svg#mark" />
-            </svg>
+            <img class="merger-avatar" src="./assets/icons/merger-favicon.svg" alt="" />
             Merger
           </a>
         </div>
@@ -92,7 +91,7 @@
             title="The fastest modern media viewer built in Rust for images, video, and audio."
           >
             <span class="metal-badge" aria-hidden="true"></span>
-            <img src="./shared/icons/towavue.ico" alt="" /><span>towavue</span>
+            <img src="./assets/icons/towavue.ico" alt="" /><span>towavue</span>
           </a>
           <a
             class="brand-link monapad"
@@ -102,8 +101,9 @@
             title="The text editor that thinks like a code editor"
           >
             <svg aria-hidden="true">
-              <use href="./shared/icons/controls.svg#monapad" /></svg
-            ><span>Monapad</span>
+              <use href="./assets/icons/controls.svg#monapad" />
+            </svg>
+            <span>Monapad</span>
           </a>
           <a
             class="brand-link github"
@@ -112,19 +112,41 @@
             rel="noopener noreferrer"
             aria-label="GitHub"
             title="GitHub"
-            ><svg aria-hidden="true">
-              <use href="./shared/icons/controls.svg#github" /></svg
-          ></a>
+          >
+            <svg aria-hidden="true">
+              <use href="./assets/icons/controls.svg#github" />
+            </svg>
+          </a>
         </nav>
       </div>
 
       <div class="container u-flex">
-        <div id="placeholder" class="cross-lines u-absolute"></div>
+        <svg id="placeholder" class="u-absolute" viewBox="-1 -1 2 2" aria-hidden="true">
+          <defs>
+            <mask id="blobMask" maskContentUnits="objectBoundingBox">
+              <path
+                d="M0 0.4363625 C0 0.2836225 0 0.20725125 0.0297255 0.14891175 C0.05587275 0.09759475 0.09759475 0.05587275 0.14891175 0.0297255 C0.20725125 0 0.2836225 0 0.4363625 0 H0.5636375 C0.7163775 0 0.79275 0 0.8510875 0.0297255 C0.902405 0.05587275 0.9441275 0.09759475 0.970275 0.14891175 C1 0.20725125 1 0.2836225 1 0.4363625 V0.5636375 C1 0.7163775 1 0.79275 0.970275 0.8510875 C0.9441275 0.902405 0.902405 0.9441275 0.8510875 0.970275 C0.79275 1 0.7163775 1 0.5636375 1 H0.4363625 C0.2836225 1 0.20725125 1 0.14891175 0.970275 C0.09759475 0.9441275 0.05587275 0.902405 0.0297255 0.8510875 C0 0.79275 0 0.7163775 0 0.5636375 V0.4363625 Z"
+                fill="white"
+              />
+            </mask>
+          </defs>
+          <line x2="-1" y2="-1" />
+          <line x2="1" y2="-1" />
+          <line x2="-1" y2="1" />
+          <line x2="1" y2="1" />
+        </svg>
+        <div class="crop-backdrop-origin u-absolute" aria-hidden="true">
+          <div id="crop-backdrop" class="u-absolute"></div>
+        </div>
         <div
           id="cropper"
           class="cropper-area u-relative u-flex u-center u-overflow-hidden u-clickable"
         >
-          <p id="upload-prompt">Drop or click to upload image</p>
+          <button type="button" id="upload-prompt" class="upload-prompt">
+            <svg aria-hidden="true"><use href="./assets/icons/controls.svg#arrow-up-from-line" /></svg>
+            <span>Drop or click to upload image</span>
+            <small>PNG, JPEG, WebP &amp; more</small>
+          </button>
           <img id="preview-image" class="u-absolute" alt="Preview" />
           <canvas
             id="color-preview"
@@ -132,16 +154,27 @@
             hidden
             aria-label="Color-adjusted preview"
           ></canvas>
-          <div
-            id="crop-edge-hint"
-            class="u-absolute u-round"
-            aria-hidden="true"
-          ></div>
         </div>
-        <div id="cropper-border" class="u-absolute" aria-hidden="true"></div>
+        <div id="cropper-border" class="upload-pulse" aria-hidden="true"></div>
+        <div id="crop-guides" class="u-absolute" aria-hidden="true">
+          <span data-snap="-1"></span>
+          <span data-snap="0"></span>
+          <span data-snap="1"></span>
+          <div class="rotation-guide">
+            <svg viewBox="-24 -24 48 48" fill="none" stroke="currentColor">
+              <path
+                class="rotation-track"
+                d="M0 23 A23 23 0 0 1 0 -23"
+                vector-effect="non-scaling-stroke"
+              />
+              <path class="rotation-arc" vector-effect="non-scaling-stroke" />
+            </svg>
+            <span class="rotation-value"></span>
+          </div>
+        </div>
 
         <div class="side u-flex u-column u-between">
-          <div class="info u-panel-section">
+          <div class="info u-full">
             <p id="file-name" class="u-flex u-full">
               <span id="file-stem">...</span><span id="file-extension"></span>
             </p>
@@ -164,35 +197,106 @@
             </div>
           </div>
 
-          <div class="icon-preview u-panel-section">
+          <div class="icon-preview u-full">
             <div class="social-icons u-flex u-between">
-              <div class="discord u-preview-avatar">
+              <div
+                class="discord u-preview-avatar"
+                title="Discord profile avatar"
+              >
                 <div class="frame u-absolute"></div>
                 <div class="online u-absolute u-round"></div>
               </div>
               <div
                 class="discord-server u-preview-avatar u-overflow-hidden"
+                title="Discord server icon"
               ></div>
-              <div class="insta-ring u-flex u-center u-round">
+              <div
+                class="insta-ring u-flex u-center u-round"
+                title="Instagram profile picture"
+              >
                 <div class="inner u-fill u-flex u-center u-round">
                   <div class="insta u-preview-avatar u-overflow-hidden"></div>
                 </div>
               </div>
             </div>
             <div class="discord-message u-flex">
-              <div class="discord2 u-preview-avatar">
+              <div
+                class="discord2 u-preview-avatar"
+                title="Discord message avatar"
+              >
                 <div class="frame u-absolute"></div>
               </div>
               <div class="message">
-                <span class="discord-name">Phibi</span
-                ><span class="discord-time">Today at 05:15 PM</span>
-                <p>Waiting for the day when</p>
-                <p>Compact mode would be turned on</p>
+                <div class="discord-message-header">
+                  <span class="discord-name">
+                    <span class="visually-hidden">Phibi</span>
+                    <svg width="2.191em" height="1.375em" aria-hidden="true">
+                      <use href="./assets/discord/lettering.svg#name" />
+                    </svg>
+                  </span>
+                  <span class="discord-tag" title="Server Tag: GG">
+                    <img
+                      src="./assets/discord/tag-sword.svg"
+                      alt=""
+                      width="14"
+                      height="14"
+                    />
+                    <span class="visually-hidden">GG</span>
+                    <svg width="1.382em" height="1em" aria-hidden="true">
+                      <use href="./assets/discord/lettering.svg#tag" />
+                    </svg>
+                  </span>
+                  <time class="discord-time" datetime="17:15">
+                    <span class="visually-hidden">5:15 PM</span>
+                    <svg width="3.379em" height="1em" aria-hidden="true">
+                      <use href="./assets/discord/lettering.svg#time" />
+                    </svg>
+                  </time>
+                </div>
+                <p class="discord-body">
+                  <span class="visually-hidden"
+                    >Waiting for the day when Compact mode would be turned
+                    on</span
+                  >
+                  <svg width="3.143em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#waiting" />
+                  </svg>
+                  <svg width="1.219em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#for" />
+                  </svg>
+                  <svg width="1.428em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#the" />
+                  </svg>
+                  <svg width="1.51em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#day" />
+                  </svg>
+                  <svg width="2.275em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#when" />
+                  </svg>
+                  <svg width="3.913em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#compact" />
+                  </svg>
+                  <svg width="2.402em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#mode" />
+                  </svg>
+                  <svg width="2.546em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#would" />
+                  </svg>
+                  <svg width="1.06em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#be" />
+                  </svg>
+                  <svg width="2.884em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#turned" />
+                  </svg>
+                  <svg width="1.058em" height="1.375em" aria-hidden="true">
+                    <use href="./assets/discord/lettering.svg#on" />
+                  </svg>
+                </p>
               </div>
             </div>
           </div>
 
-          <div class="controls u-panel-section u-flex u-column">
+          <div class="controls u-full u-flex u-column">
             <div
               id="crop-panel"
               class="control u-flex u-column"
@@ -211,8 +315,13 @@
                     placeholder="cdn.discordapp.com/avatar-decoration-presets/....png"
                     title="Enter the URL of a Discord frame preset (e.g. cdn.discordapp.com/avatar-decoration-presets/....png)"
                   />
-                  <label for="frameUrl" class="frame-url-label u-absolute">Frame</label>
-                  <span class="frame-url-name u-absolute" aria-hidden="true"></span>
+                  <label for="frameUrl" class="frame-url-label u-absolute"
+                    >Frame</label
+                  >
+                  <span
+                    class="frame-url-name u-absolute"
+                    aria-hidden="true"
+                  ></span>
                   <button
                     type="button"
                     class="frame-url-toggle u-icon-button u-absolute"
@@ -220,25 +329,14 @@
                     aria-label="Frame presets"
                     aria-expanded="false"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="u-icon-sm"
-                    >
-                      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                      <path d="M6 9l6 6l6 -6" />
+                    <svg class="u-icon-sm" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                      <use href="./assets/icons/controls.svg#chevron-down" />
                     </svg>
                   </button>
                   <div
                     class="frame-url-menu popup-menu"
                     id="frame-url-menu"
+                    inert
                   ></div>
                 </div>
                 <div
@@ -251,8 +349,14 @@
                     title="Flip Horizontal"
                     aria-label="Flip Horizontal"
                   >
-                    <svg class="u-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-                      <use href="./shared/icons/controls.svg#triangles-centerline-dashed-vertical" />
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use
+                        href="./assets/icons/controls.svg#triangles-centerline-dashed-vertical"
+                      />
                     </svg>
                   </button>
                   <button
@@ -262,22 +366,50 @@
                     title="Flip Vertical"
                     aria-label="Flip Vertical"
                   >
-                    <svg class="u-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-                      <use href="./shared/icons/controls.svg#triangles-centerline-dashed-horizontal" />
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use
+                        href="./assets/icons/controls.svg#triangles-centerline-dashed-horizontal"
+                      />
                     </svg>
                   </button>
                 </div>
-                <div class="crop-action-pair u-flex u-control-bg u-radius-sm u-overflow-hidden">
-                  <button type="button" id="center-btn" class="icon-btn u-icon-button u-transition-bg"
-                    title="Center image" aria-label="Center image" disabled>
-                    <svg class="u-icon-sm" viewBox="0 0 14.33 14.33" aria-hidden="true">
-                      <use href="./shared/icons/controls.svg#center-image" />
+                <div
+                  class="crop-action-pair u-flex u-control-bg u-radius-sm u-overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    id="center-btn"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    title="Center image"
+                    aria-label="Center image"
+                    disabled
+                  >
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 14.33 14.33"
+                      aria-hidden="true"
+                    >
+                      <use href="./assets/icons/controls.svg#center-image" />
                     </svg>
                   </button>
-                  <button type="button" id="reset-btn" class="icon-btn u-icon-button u-transition-bg"
-                    title="Reset edits" aria-label="Reset edits" disabled>
-                    <svg class="u-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-                      <use href="./shared/icons/controls.svg#refresh-ccw" />
+                  <button
+                    type="button"
+                    id="reset-btn"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    title="Reset edits"
+                    aria-label="Reset edits"
+                    disabled
+                  >
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="./assets/icons/controls.svg#refresh-ccw" />
                     </svg>
                   </button>
                 </div>
@@ -396,9 +528,16 @@
               </div>
             </div>
 
-            <div id="filter-panel" role="tabpanel" aria-labelledby="filter-tab" hidden>
+            <div
+              id="filter-panel"
+              role="tabpanel"
+              aria-labelledby="filter-tab"
+              hidden
+            >
               <div class="filter-gallery" aria-label="Filter presets"></div>
-              <button id="filter-retry" type="button" hidden>Couldn’t load filters. Retry</button>
+              <button id="filter-retry" type="button" hidden>
+                Couldn’t load filters. Retry
+              </button>
             </div>
 
             <div class="editor-toolbar u-flex u-between">
@@ -417,11 +556,19 @@
                   aria-controls="crop-panel"
                 >
                   <svg aria-hidden="true">
-                    <use href="./shared/icons/controls.svg#crop" />
+                    <use href="./assets/icons/controls.svg#crop" />
                   </svg>
                 </button>
-                <button type="button" id="filter-tab" role="tab" aria-label="Filters" title="Filters"
-                  aria-selected="false" aria-controls="filter-panel" tabindex="-1">
+                <button
+                  type="button"
+                  id="filter-tab"
+                  role="tab"
+                  aria-label="Filters"
+                  title="Filters"
+                  aria-selected="false"
+                  aria-controls="filter-panel"
+                  tabindex="-1"
+                >
                   <span class="filter-tab-icon" aria-hidden="true"></span>
                 </button>
                 <button
@@ -435,7 +582,7 @@
                   tabindex="-1"
                 >
                   <svg aria-hidden="true">
-                    <use href="./shared/icons/controls.svg#color" />
+                    <use href="./assets/icons/controls.svg#color" />
                   </svg>
                 </button>
               </div>
@@ -461,27 +608,27 @@
                       viewBox="0 0 24 24"
                       aria-hidden="true"
                     >
-                      <use href="./shared/icons/controls.svg#copy" />
+                      <use href="./assets/icons/controls.svg#copy" />
                     </svg>
                     <svg
                       class="check-icon"
                       viewBox="0 0 24 24"
                       aria-hidden="true"
                     >
-                      <use href="./shared/icons/controls.svg#check" />
+                      <use href="./assets/icons/controls.svg#check" />
                     </svg>
                     <svg
                       class="error-icon"
                       viewBox="0 0 24 24"
                       aria-hidden="true"
                     >
-                      <use href="./shared/icons/controls.svg#copy-error" />
+                      <use href="./assets/icons/controls.svg#copy-error" />
                     </svg>
                   </button>
                 </div>
                 <span
                   id="image-copy-status"
-                  class="image-copy-status"
+                  class="visually-hidden"
                   role="status"
                   aria-live="polite"
                 ></span>
@@ -493,7 +640,7 @@
                   title="New file"
                 >
                   <svg aria-hidden="true">
-                    <use href="./shared/icons/controls.svg#new-file" />
+                    <use href="./assets/icons/controls.svg#new-file" />
                   </svg>
                 </button>
               </div>
@@ -505,7 +652,7 @@
 
     <template id="range-visuals">
       <div
-        class="range-fill u-absolute u-radius-sm u-transition-bg"
+        class="range-fill u-absolute u-radius-sm"
         aria-hidden="true"
       >
         <span class="range-marker"></span>
@@ -520,17 +667,6 @@
     </template>
 
     <input type="file" id="file-input" accept="image/*" />
-
-    <svg width="0" height="0">
-      <defs>
-        <mask id="blobMask" maskContentUnits="objectBoundingBox">
-          <path
-            d="M0 0.4363625 C0 0.2836225 0 0.20725125 0.0297255 0.14891175 C0.05587275 0.09759475 0.09759475 0.05587275 0.14891175 0.0297255 C0.20725125 0 0.2836225 0 0.4363625 0 H0.5636375 C0.7163775 0 0.79275 0 0.8510875 0.0297255 C0.902405 0.05587275 0.9441275 0.09759475 0.970275 0.14891175 C1 0.20725125 1 0.2836225 1 0.4363625 V0.5636375 C1 0.7163775 1 0.79275 0.970275 0.8510875 C0.9441275 0.902405 0.902405 0.9441275 0.8510875 0.970275 C0.79275 1 0.7163775 1 0.5636375 1 H0.4363625 C0.2836225 1 0.20725125 1 0.14891175 0.970275 C0.09759475 0.9441275 0.05587275 0.902405 0.0297255 0.8510875 C0 0.79275 0 0.7163775 0 0.5636375 V0.4363625 Z"
-            fill="white"
-          />
-        </mask>
-      </defs>
-    </svg>
 
     <script type="module" src="./cropper/main.js"></script>
     <script type="module" src="./cropper/header.min.js"></script>

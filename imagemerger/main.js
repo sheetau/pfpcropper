@@ -1,3 +1,4 @@
+import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { createImageStrip } from "./image-strip.js";
 import { setupPlacementControls, setElementRect } from "./placement-controls.js";
@@ -18,6 +19,7 @@ import {
 
 const workspace = document.getElementById("workspace");
 const initialDrop = document.getElementById("initial-drop");
+for (const frame of workspace.querySelectorAll(".upload-pulse")) setupUploadPulse(frame);
 const mediaStrip = document.getElementById("media-strip");
 const reorderIndicator = document.getElementById("reorder-indicator");
 const deleteIndicator = document.getElementById("delete-indicator");
@@ -72,7 +74,6 @@ const state = {
   fitted: false,
   dragDirection: null,
   layout: null,
-  statusTimer: null,
   pan: null,
   beforeFullscreen: null,
   fullscreenAutoFit: false,
@@ -85,14 +86,11 @@ const state = {
   suppressImageClick: false,
   fullscreenCursorTimer: null,
   readingMode: false,
-  get readingSpread() { return this.readingPageCount > 1; },
-  get readingOffset() { return this.readingFirstPageCount < this.readingPageCount; },
   readingPageCount: 2,
   readingFirstPageCount: 2,
   readingDirection: "left",
   readingPage: 0,
   readingFocusIndex: 0,
-  readingOffsetOriginPage: null,
   beforeReading: null,
   readingControl: null,
   suppressReadingModeClick: false,
@@ -131,22 +129,19 @@ const {
   updatePreservedZoomModes,
 } = viewport;
 const {
-  getDropDirection,
+  getDropTarget,
+  getInsertionIndex,
   hideDropIndicator,
   hideInsertButton,
-  positionDropIndicator,
   showDropIndicator,
   updateAddControls,
   updateInsertButton,
   updateTouchInsertButtons,
   usesTouchInsertion,
-} = setupPlacementControls({ state, workspace, initialDrop, viewport, openFilePicker });
+} = setupPlacementControls({ state, initialDrop, viewport, openFilePicker });
 
 function announce(message) {
-  clearTimeout(state.statusTimer);
   status.textContent = message;
-  status.classList.add("is-visible");
-  state.statusTimer = setTimeout(() => status.classList.remove("is-visible"), 2600);
 }
 
 function resetToDefaultView() {
@@ -284,7 +279,6 @@ function setNavigatorFromClientX(clientX) {
     if (page.start === state.readingPage) return;
     state.readingPage = page.start;
     state.readingFocusIndex = page.focusIndex;
-    if (state.readingOffset) state.readingOffsetOriginPage = null;
     renderLayout({ recenter: false, animateImages: false });
     resetReadingView();
     return;
@@ -304,11 +298,7 @@ function applyTransform() {
   if (usesTouchInsertion()) updateTouchInsertButtons();
   else if (state.insertHover) updateInsertButton(state.insertHover.clientX, state.insertHover.clientY);
   if (state.autoScroll?.mode === "external") {
-    const direction = getDropDirection(state.autoScroll.clientX, state.autoScroll.clientY);
-    if (direction !== state.dragDirection) showDropIndicator(direction);
-    else if (direction && state.images.length) positionDropIndicator(direction);
-  } else if (state.dragDirection && state.images.length) {
-    positionDropIndicator(state.dragDirection);
+    previewFileDrop(state.autoScroll.clientX, state.autoScroll.clientY);
   }
   if (state.reorder?.active) {
     if (state.reorder.deleteReady) {
@@ -371,6 +361,7 @@ function updateControls() {
   const hasImages = state.images.length > 0;
   tools.hidden = !hasImages;
   initialDrop.hidden = hasImages;
+  initialDrop.inert = hasImages;
   workspace.classList.toggle("has-images", state.readingMode ? hasImages : state.images.length > 1);
   mediaStrip.classList.toggle("is-visible", hasImages);
   const zoomPercentage = getZoomPercentage();
@@ -446,7 +437,6 @@ function setReadingMode(enabled, direction = "left") {
     const firstPage = getReadingPages(state)[0];
     state.readingPage = firstPage.start;
     state.readingFocusIndex = firstPage.focusIndex;
-    state.readingOffsetOriginPage = null;
     renderLayout({ recenter: false });
     resetReadingView();
     announce(`Reading mode enabled. Reading ${direction}.`);
@@ -484,7 +474,6 @@ function moveReadingPage(delta) {
   if (position < 0 || nextPosition === position) return;
   state.readingPage = pages[nextPosition].start;
   state.readingFocusIndex = pages[nextPosition].focusIndex;
-  if (state.readingOffset) state.readingOffsetOriginPage = null;
   renderLayout({ recenter: false, animateImages: false });
   resetReadingView();
   const imageNumbers = getReadingPageIndices(state).map((index) => index + 1);
@@ -534,7 +523,6 @@ function clearImages() {
   state.readingDirection = "left";
   state.readingPage = 0;
   state.readingFocusIndex = 0;
-  state.readingOffsetOriginPage = null;
   state.beforeReading = null;
   state.readingControl = null;
   state.suppressReadingModeClick = false;
@@ -798,12 +786,14 @@ function reverseImageOrder() {
 }
 
 function closeOrderMenu() {
+  orderMenu.inert = true;
   orderMenuControl.classList.remove("is-open");
   orderMenuBtn.setAttribute("aria-expanded", "false");
 }
 
 function toggleOrderMenu() {
   const isOpen = orderMenuControl.classList.toggle("is-open");
+  orderMenu.inert = !isOpen;
   orderMenuBtn.setAttribute("aria-expanded", String(isOpen));
 }
 
@@ -1081,7 +1071,6 @@ window.addEventListener("keydown", handleZoomShortcut, true);
 const updateReadingControls = setupReadingControls({
   state,
   setReadingMode,
-  moveReadingPage,
   refreshReadingLayout,
   updateUiVisibility,
   announce,
@@ -1529,18 +1518,9 @@ function positionReorderIndicator(target, placeAfter) {
 function updateReorderTarget(clientX, clientY) {
   const images = mediaStrip.children;
   if (!state.reorder || !images.length) return;
-  const coordinate = state.orientation === "horizontal" ? clientX : clientY;
-  let target = images[images.length - 1];
-  let placeAfter = true;
-  for (const image of images) {
-    const rect = image.getBoundingClientRect();
-    const center = state.orientation === "horizontal" ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
-    if (coordinate < center) {
-      target = image;
-      placeAfter = false;
-      break;
-    }
-  }
+  const index = getInsertionIndex(clientX, clientY);
+  const placeAfter = index === images.length;
+  const target = images[placeAfter ? index - 1 : index];
 
   state.reorder.targetIndex = Number(target.dataset.index);
   state.reorder.placeAfter = placeAfter;
@@ -1719,7 +1699,14 @@ mediaStrip.addEventListener("lostpointercapture", (event) => {
 
 document.addEventListener("dragstart", (event) => event.preventDefault());
 
-workspace.addEventListener("dragover", (event) => {
+function previewFileDrop(clientX, clientY) {
+  const { direction, insertIndex } = getDropTarget(clientX, clientY);
+  if (direction !== state.dragDirection) showDropIndicator(direction);
+  if (direction === "insert") positionReorderIndicator(mediaStrip.children[insertIndex], false);
+  else reorderIndicator.hidden = true;
+}
+
+window.addEventListener("dragover", (event) => {
   if (!hasDraggedFiles(event)) return;
   event.preventDefault();
   if (state.readingMode) {
@@ -1727,43 +1714,35 @@ workspace.addEventListener("dragover", (event) => {
     return;
   }
   hideInsertButton();
-  const direction = getDropDirection(event.clientX, event.clientY);
-  event.dataTransfer.dropEffect = direction ? "copy" : "none";
-  showDropIndicator(direction);
+  event.dataTransfer.dropEffect = "copy";
   updateAutoScroll("external", event.clientX, event.clientY);
+  previewFileDrop(event.clientX, event.clientY);
 });
 
-workspace.addEventListener("drop", async (event) => {
+window.addEventListener("drop", async (event) => {
   if (!hasDraggedFiles(event)) return;
   event.preventDefault();
+  endExternalDrag();
   if (state.readingMode) {
     announce("Exit reading mode before adding images.");
     return;
   }
-  const direction = getDropDirection(event.clientX, event.clientY);
-  stopAutoScroll("external");
-  hideDropIndicator();
-  if (!direction) {
-    announce("Drop beside the images in the current arrangement direction.");
-    return;
-  }
-  await addFiles(event.dataTransfer.files, direction);
+  const { direction, insertIndex } = getDropTarget(event.clientX, event.clientY);
+  await addFiles(event.dataTransfer.files, direction, insertIndex);
 });
 
-workspace.addEventListener("dragleave", (event) => {
-  if (!event.relatedTarget || !workspace.contains(event.relatedTarget)) {
-    stopAutoScroll("external");
-    hideDropIndicator();
-  }
+window.addEventListener("dragleave", (event) => {
+  if (!event.relatedTarget) endExternalDrag();
 });
 
 function endExternalDrag() {
+  if (state.autoScroll?.mode !== "external") return;
   stopAutoScroll("external");
+  reorderIndicator.hidden = true;
   hideDropIndicator();
 }
 
 window.addEventListener("dragend", endExternalDrag);
-window.addEventListener("drop", endExternalDrag);
 
 window.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;

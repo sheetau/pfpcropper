@@ -57,7 +57,7 @@ function getSquircleCornerParams(
   };
 }
 
-export function getSquirclePath(width, height, radiusPercent) {
+export function getSquirclePath(width, height, radiusPercent, smoothing = PREVIEW_CORNER_SMOOTHING) {
   const roundingBudget = Math.min(width, height) / 2;
   const cornerRadius = Math.min(
     roundingBudget,
@@ -65,7 +65,7 @@ export function getSquirclePath(width, height, radiusPercent) {
   );
   const { a, b, c, d, p, arcSectionLength } = getSquircleCornerParams(
     cornerRadius,
-    PREVIEW_CORNER_SMOOTHING,
+    smoothing,
     roundingBudget,
   );
   const r = formatPathNumber(cornerRadius);
@@ -82,10 +82,7 @@ export function getSquirclePath(width, height, radiusPercent) {
     r,
   };
 
-  if (!cornerRadius) {
-    return `M 0 0 H ${values.w} V ${values.h} H 0 Z`;
-  }
-
+  // Keep the same segments at zero radius so clip-path can interpolate to a square.
   return [
     `M ${formatPathNumber(width - p)} 0`,
     `c ${values.a} 0 ${values.ab} 0 ${values.abc} ${values.d}`,

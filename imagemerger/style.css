@@ -83,7 +83,7 @@ body.is-ui-auto-hidden:has(#navigator:focus-visible)
   transition-delay: 0s;
 }
 
-.app-header > * {
+.app-header > :not(.page-title-group) {
   filter: drop-shadow(var(--shadow-header));
 }
 
@@ -99,36 +99,16 @@ body.is-ui-auto-hidden:has(#navigator:focus-visible)
   pointer-events: auto;
 }
 
-#reading-tools {
-  position: absolute;
-  left: 50%;
-  display: none;
-  align-items: center;
-  pointer-events: auto;
-  transform: translateX(-50%);
-}
-
-body.is-reading #reading-tools {
-  display: none;
-}
-
-.control-group {
+.icon-group {
+  display: flex;
   height: var(--size-control-height);
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--color-control-background);
 }
 
-.icon-group {
-  display: flex;
-}
-
 .order-menu-control {
   position: relative;
-}
-
-.order-menu-control.is-open .order-menu {
-  display: block;
 }
 
 .order-menu-option {
@@ -241,8 +221,7 @@ body.is-adjusting-reading-vertical * {
 }
 
 #fit-btn .icon-minimize,
-#orientation-btn .icon-horizontal,
-#reading-page-mode-btn .icon-spread {
+#orientation-btn .icon-horizontal {
   display: none;
 }
 
@@ -252,13 +231,8 @@ body.is-adjusting-reading-vertical * {
 }
 
 #fit-btn[data-fitted="true"] .icon-minimize,
-#orientation-btn[data-orientation="vertical"] .icon-horizontal,
-#reading-page-mode-btn[data-spread="false"] .icon-spread {
+#orientation-btn[data-orientation="vertical"] .icon-horizontal {
   display: block;
-}
-
-#reading-page-mode-btn[data-spread="false"] .icon-single {
-  display: none;
 }
 
 .compact-download-icon {
@@ -292,26 +266,10 @@ body.is-adjusting-reading-vertical * {
   left: 50%;
   width: min(var(--size-drop), calc(100vw - 4rem), calc(100vh - 8rem));
   aspect-ratio: 1;
-  border: var(--border-crop);
+  border: 0;
   background: transparent;
   color: var(--color-white);
   cursor: pointer;
-  transform: translate(-50%, -50%);
-  transition: var(--transition-border);
-}
-
-#initial-drop:hover,
-#initial-drop.is-drag-target {
-  border: var(--border-crop-hover);
-}
-
-#initial-drop span {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  padding: var(--space-2xl);
-  text-align: center;
   transform: translate(-50%, -50%);
 }
 
@@ -322,6 +280,31 @@ body.is-adjusting-reading-vertical * {
   height: 100%;
   pointer-events: none;
   overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #initial-drop[hidden] {
+    z-index: 1;
+    pointer-events: none;
+    border-radius: 0;
+    --corner-start: var(--space-3xl);
+    --corner-peak: calc(var(--corner-start) * .0978);
+    animation: upload-corner-morph var(--duration-medium) both;
+    --pulse-strength: 0;
+    transition: display var(--duration-medium) var(--duration-fast) allow-discrete,
+      --pulse-strength var(--duration-medium) var(--duration-fast) var(--ease-out);
+  }
+  #initial-drop[hidden] .upload-prompt {
+    opacity: 0;
+    transition: var(--transition-opacity);
+  }
+  #initial-drop[hidden] + #preview-viewport {
+    animation: merger-image-reveal var(--duration-medium) var(--ease-out);
+  }
+}
+@keyframes merger-image-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 #media-strip {
@@ -439,6 +422,15 @@ body:is(.is-fullscreen, .is-reading).is-cursor-hidden
   cursor: pointer;
 }
 
+.add-btn > .upload-pulse {
+  background: var(--color-black-75);
+}
+
+.add-btn:not(.is-drag-target) > .upload-pulse {
+  --pulse-paused: 1;
+  opacity: 0;
+}
+
 .add-icon {
   position: absolute;
   top: var(--add-top, 50%);
@@ -454,8 +446,13 @@ body:is(.is-fullscreen, .is-reading).is-cursor-hidden
 }
 
 .add-btn:hover .add-icon,
+.add-btn.is-drag-target .add-icon,
 .add-btn:focus-visible .add-icon {
   color: var(--color-white);
+}
+
+.add-btn.is-covered .add-icon {
+  opacity: 0;
 }
 
 #workspace:has(#initial-drop:not([hidden])):has(
@@ -523,37 +520,6 @@ body:is(.is-fullscreen, .is-reading).is-cursor-hidden
 #insert-btn:hover .add-icon,
 #insert-btn:focus-visible .add-icon {
   color: var(--color-white);
-}
-
-#drop-indicator {
-  position: absolute;
-  z-index: 5;
-  border: 0;
-  outline: var(--border-crop-hover);
-  outline-offset: -1px;
-  background: var(--color-white-10);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  text-align: center;
-  pointer-events: none;
-}
-
-#drop-indicator .add-icon {
-  color: var(--color-white);
-  opacity: 1;
-}
-
-#workspace[data-drag-direction="left"]
-  .add-btn[data-direction="left"]
-  .add-icon,
-#workspace[data-drag-direction="right"]
-  .add-btn[data-direction="right"]
-  .add-icon,
-#workspace[data-drag-direction="top"] .add-btn[data-direction="top"] .add-icon,
-#workspace[data-drag-direction="bottom"]
-  .add-btn[data-direction="bottom"]
-  .add-icon {
-  opacity: 0;
 }
 
 #navigator {
@@ -664,24 +630,12 @@ body.is-ui-auto-hidden #navigator {
   display: none;
 }
 
-#status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 body.is-fullscreen .app-header,
 body.is-fullscreen #initial-drop,
-body.is-fullscreen .add-btn,
+body.is-fullscreen .add-btn:not(.is-drag-target),
 body.is-fullscreen #insert-btn,
 body.is-fullscreen #touch-insert-controls,
 body.is-fullscreen #navigator,
-body.is-fullscreen #drop-indicator,
 body.is-fullscreen #status {
   display: none;
 }
@@ -689,7 +643,6 @@ body.is-fullscreen #status {
 body.is-reading .add-btn,
 body.is-reading #insert-btn,
 body.is-reading #touch-insert-controls,
-body.is-reading #drop-indicator,
 body.is-reading #reorder-indicator,
 body.is-reading #delete-indicator {
   display: none;
@@ -702,14 +655,6 @@ body.is-reading #delete-indicator {
     left: var(--space-3xl);
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  #reading-tools {
-    position: static;
-    order: 3;
-    align-self: center;
-    height: var(--size-touch-target);
-    transform: none;
   }
 
   #tools {
@@ -774,14 +719,6 @@ body.is-reading #delete-indicator {
   }
 
   #tools .icon-btn {
-    flex: 1;
-  }
-
-  #reading-tools {
-    width: 100%;
-  }
-
-  #reading-tools .icon-btn {
     flex: 1;
   }
 }
@@ -858,6 +795,6 @@ body.is-reading #delete-indicator {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
