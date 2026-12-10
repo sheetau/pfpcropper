@@ -5,7 +5,6 @@
 }
 
 :root {
-  --font-sans: system-ui, sans-serif;
   --font-mono: Iosevka Web, "Courier New", monospace;
   --color-black: #000;
   --color-white: #fff;
@@ -62,8 +61,6 @@
   --border-panel: solid 1px var(--color-white-15);
   --border-muted: solid 1px var(--color-white-25);
   --border-strong: solid 1px var(--color-white-50);
-  --border-crop: 1px dashed var(--color-white-25);
-  --border-crop-hover: 1px dashed var(--color-white-75);
   --shadow-menu: 0 var(--space-2xs) var(--space-2xl) var(--color-shadow-solid);
   --offset-shine-start: -50%;
   --offset-shine-end: 120%;
@@ -119,12 +116,15 @@
   background: var(--color-white-10);
 }
 
-.page-title-group svg {
+.page-title-group svg:not(.merger-avatar) {
   width: var(--size-icon-md);
   height: var(--size-icon-md);
   flex-shrink: 0;
 }
-
+.merger-avatar {
+  overflow: visible;
+}
+.merger-avatar,
 .cropper-avatar {
   display: inline-flex;
   flex: none;
@@ -137,11 +137,11 @@
   width: 100%;
   height: 100%;
 }
-.page-switcher .cropper-avatar {
+.page-switcher :is(.merger-avatar, .cropper-avatar) {
   opacity: 0.35;
   transition: var(--transition-opacity);
 }
-.page-switcher:hover .cropper-avatar {
+.page-switcher:hover :is(.merger-avatar, .cropper-avatar) {
   opacity: 0.5;
 }
 
@@ -276,7 +276,7 @@ button.new-file-button {
   height: var(--size-icon-xs);
 }
 
-.image-copy-status {
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -292,12 +292,28 @@ button.new-file-button {
   right: 0;
   left: 0;
   z-index: 5;
-  display: none;
   border: var(--border-panel);
   border-radius: var(--radius-sm);
   background: var(--color-panel);
   box-shadow: var(--shadow-menu);
   overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition-property: none;
+}
+
+.popup-menu[inert] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .popup-menu {
+    transition: var(--transition-opacity), visibility 0s;
+  }
+  .popup-menu[inert] {
+    transition-delay: 0s, var(--duration-fast);
+  }
 }
 
 .popup-menu-option {
@@ -317,18 +333,41 @@ button.new-file-button {
   background: var(--color-white-10);
 }
 
+.upload-prompt {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-2xl);
+  border: 0;
+  background: transparent;
+  color: var(--color-white);
+  font: inherit;
+  text-align: center;
+  cursor: inherit;
+}
+.upload-prompt svg {
+  width: var(--space-5xl);
+  height: var(--space-5xl);
+  margin-bottom: var(--space-2xs);
+}
+.upload-prompt small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .cross-lines {
   background:
     linear-gradient(
       to top right,
       transparent calc(var(--position-center) - var(--line-placeholder)),
-      var(--color-white-25) var(--position-center),
+      var(--color-inactive) var(--position-center),
       transparent calc(var(--position-center) + var(--line-placeholder))
     ),
     linear-gradient(
       to bottom right,
       transparent calc(var(--position-center) - var(--line-placeholder)),
-      var(--color-white-25) var(--position-center),
+      var(--color-inactive) var(--position-center),
       transparent calc(var(--position-center) + var(--line-placeholder))
     );
   background-size: 100% 100%;

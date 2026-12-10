@@ -1,5 +1,3 @@
-import { getReadingPageStarts } from "./layout.js";
-
 const READING_DRAG_THRESHOLD = 6;
 const READING_DRAG_STEP = 12;
 const READING_AXIS_EMA = 0.35;
@@ -10,18 +8,12 @@ const MAX_READING_PAGE_COUNT = 5;
 export function setupReadingControls({
   state,
   setReadingMode,
-  moveReadingPage,
   refreshReadingLayout,
   updateUiVisibility,
   announce,
 }) {
   const readingModeBtn = document.getElementById("reading-mode-btn");
   const readingModeValue = readingModeBtn.querySelector(".reading-value");
-  const readingTools = document.getElementById("reading-tools");
-  const readingNextBtn = document.getElementById("reading-next-btn");
-  const readingPreviousBtn = document.getElementById("reading-previous-btn");
-  const readingPageModeBtn = document.getElementById("reading-page-mode-btn");
-  const readingOffsetBtn = document.getElementById("reading-offset-btn");
 
   function updateReadingControls() {
     document.body.classList.toggle("is-reading", state.readingMode);
@@ -37,27 +29,6 @@ export function setupReadingControls({
     readingModeBtn.title = state.readingMode
       ? `${state.readingDirection === "left" ? "Left" : "Right"} reading · Click to exit · Drag ↔ first spread · Drag ↕ pages`
       : "Reading mode · Drag ←/→ to choose direction";
-    readingPageModeBtn.dataset.spread = String(state.readingSpread);
-    readingPageModeBtn.setAttribute(
-      "aria-label",
-      state.readingSpread ? "Show a single page" : "Show a full spread",
-    );
-    readingPageModeBtn.title = state.readingSpread ? "Single page" : "Full spread";
-    readingOffsetBtn.disabled = !state.readingSpread;
-    const offsetActive = state.readingOffset && state.readingSpread;
-    readingOffsetBtn.classList.toggle("is-active", offsetActive);
-    readingOffsetBtn.setAttribute("aria-pressed", String(offsetActive));
-    readingOffsetBtn.setAttribute(
-      "aria-label",
-      state.readingOffset ? "Start with a two-page first spread" : "Start with a single first page",
-    );
-    readingOffsetBtn.title = state.readingOffset ? "Remove spread offset" : "Offset full spread";
-
-    const starts = getReadingPageStarts(state);
-    const position = starts.indexOf(state.readingPage);
-    readingPreviousBtn.disabled = position <= 0;
-    readingNextBtn.disabled = position < 0 || position >= starts.length - 1;
-    readingTools.setAttribute("aria-hidden", "true");
   }
 
   function showReadingAdjustment(axis) {
@@ -259,29 +230,6 @@ export function setupReadingControls({
     }
     if (state.readingMode) setReadingMode(false);
     else setReadingMode(true, "left");
-  });
-  readingNextBtn.addEventListener("click", () => moveReadingPage(1));
-  readingPreviousBtn.addEventListener("click", () => moveReadingPage(-1));
-  readingPageModeBtn.addEventListener("click", () => {
-    state.readingPageCount = state.readingPageCount === 1 ? 2 : 1;
-    state.readingFirstPageCount = state.readingPageCount;
-    state.readingOffsetOriginPage = null;
-    refreshReadingLayout();
-  });
-  readingOffsetBtn.addEventListener("click", () => {
-    if (!state.readingSpread) return;
-    if (state.readingOffset) {
-      state.readingFirstPageCount = state.readingPageCount;
-      if (state.readingOffsetOriginPage !== null) {
-        state.readingPage = state.readingOffsetOriginPage;
-        state.readingFocusIndex = state.readingOffsetOriginPage;
-      }
-      state.readingOffsetOriginPage = null;
-    } else {
-      state.readingOffsetOriginPage = state.readingFocusIndex;
-      state.readingFirstPageCount = 1;
-    }
-    refreshReadingLayout();
   });
 
   return updateReadingControls;

@@ -1,5 +1,5 @@
 import { getDirectionAxis, getLayoutOrientation } from "./layout.js";
-import { DROP_REFERENCE_SIZE, MIN_END_MARGIN, isZoomClose } from "./viewport.js";
+import { MIN_END_MARGIN, isZoomClose } from "./viewport.js";
 
 const ADD_CONTROL_OFFSET = 32;
 const INSERT_HOVER_DISTANCE = 32;
@@ -11,9 +11,8 @@ export function setElementRect(element, rect) {
   element.style.height = `${rect.height}px`;
 }
 
-export function setupPlacementControls({ state, workspace, initialDrop, viewport, openFilePicker }) {
+export function setupPlacementControls({ state, initialDrop, viewport, openFilePicker }) {
   const { getDefaultDisplaySize, getDisplayedItemRect, getFitZoom } = viewport;
-  const dropIndicator = document.getElementById("drop-indicator");
   const touchInsertionQuery = window.matchMedia("(hover: none), (pointer: coarse)");
   const insertBtn = document.getElementById("insert-btn");
   const touchInsertControls = document.getElementById("touch-insert-controls");
@@ -125,20 +124,6 @@ export function setupPlacementControls({ state, workspace, initialDrop, viewport
     insertBtn.classList.add("is-visible");
   }
 
-  function getReferenceRect(item) {
-    const rect = getDisplayedItemRect(item);
-    const centerX = (rect.left + rect.right) / 2;
-    const centerY = (rect.top + rect.bottom) / 2;
-    const halfWidth = Math.min((rect.right - rect.left) / 2, DROP_REFERENCE_SIZE / 2);
-    const halfHeight = Math.min((rect.bottom - rect.top) / 2, DROP_REFERENCE_SIZE / 2);
-    return {
-      left: centerX - halfWidth,
-      right: centerX + halfWidth,
-      top: centerY - halfHeight,
-      bottom: centerY + halfHeight,
-    };
-  }
-
   function makeRect(left, top, right, bottom) {
     return {
       left,
@@ -192,26 +177,33 @@ export function setupPlacementControls({ state, workspace, initialDrop, viewport
     const outerBottom = initial
       ? Math.min(window.innerHeight, lastDisplayed.bottom + MIN_END_MARGIN)
       : window.innerHeight;
+    // Keep the end target visible when zoom or pan puts the image edge offscreen.
+    const edgeSpace = state.autoScroll?.mode === "external" && state.dragDirection === direction && !initial
+      ? ADD_CONTROL_OFFSET * 2 : 0;
     let rect;
     let addX;
     let addY;
 
     if (direction === "left") {
-      rect = makeRect(outerLeft, firstDisplayed.top, firstDisplayed.left, firstDisplayed.bottom);
-      addX = firstDisplayed.left - ADD_CONTROL_OFFSET;
+      const edge = Math.max(firstDisplayed.left, outerLeft + edgeSpace);
+      rect = makeRect(outerLeft, firstDisplayed.top, edge, firstDisplayed.bottom);
+      addX = edge - ADD_CONTROL_OFFSET;
       addY = (firstDisplayed.top + firstDisplayed.bottom) / 2;
     } else if (direction === "right") {
-      rect = makeRect(lastDisplayed.right, lastDisplayed.top, outerRight, lastDisplayed.bottom);
-      addX = lastDisplayed.right + ADD_CONTROL_OFFSET;
+      const edge = Math.min(lastDisplayed.right, outerRight - edgeSpace);
+      rect = makeRect(edge, lastDisplayed.top, outerRight, lastDisplayed.bottom);
+      addX = edge + ADD_CONTROL_OFFSET;
       addY = (lastDisplayed.top + lastDisplayed.bottom) / 2;
     } else if (direction === "top") {
-      rect = makeRect(firstDisplayed.left, outerTop, firstDisplayed.right, firstDisplayed.top);
+      const edge = Math.max(firstDisplayed.top, outerTop + edgeSpace);
+      rect = makeRect(firstDisplayed.left, outerTop, firstDisplayed.right, edge);
       addX = (firstDisplayed.left + firstDisplayed.right) / 2;
-      addY = firstDisplayed.top - ADD_CONTROL_OFFSET;
+      addY = edge - ADD_CONTROL_OFFSET;
     } else {
-      rect = makeRect(lastDisplayed.left, lastDisplayed.bottom, lastDisplayed.right, outerBottom);
+      const edge = Math.min(lastDisplayed.bottom, outerBottom - edgeSpace);
+      rect = makeRect(lastDisplayed.left, edge, lastDisplayed.right, outerBottom);
       addX = (lastDisplayed.left + lastDisplayed.right) / 2;
-      addY = lastDisplayed.bottom + ADD_CONTROL_OFFSET;
+      addY = edge + ADD_CONTROL_OFFSET;
     }
 
     return {
@@ -231,8 +223,10 @@ export function setupPlacementControls({ state, workspace, initialDrop, viewport
       for (const button of addButtons) button.hidden = true;
       return;
     }
+    const expandedAxis = state.images.length ? null : getDirectionAxis(state.dragDirection);
     for (const button of addButtons) {
       const direction = button.dataset.direction;
+      button.classList.toggle("is-covered", button.dataset.axis === expandedAxis);
       if (!canAddInDirection(direction)) {
         button.hidden = true;
         continue;
@@ -244,85 +238,77 @@ export function setupPlacementControls({ state, workspace, initialDrop, viewport
     }
   }
 
-  function getDropDirection(clientX, clientY) {
-    if (state.readingMode) return null;
-    if (!state.images.length) {
-      const rect = getInitialBaseRect();
-      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-        return "initial";
-      }
-      if (clientY >= rect.top && clientY <= rect.bottom && clientX < rect.left) return "left";
-      if (clientY >= rect.top && clientY <= rect.bottom && clientX > rect.right) return "right";
-      if (clientX >= rect.left && clientX <= rect.right && clientY < rect.top) return "top";
-      if (clientX >= rect.left && clientX <= rect.right && clientY > rect.bottom) return "bottom";
-      return null;
+  function getInsertionIndex(clientX, clientY) {
+    const horizontal = state.orientation === "horizontal";
+    const coordinate = horizontal ? clientX : clientY;
+    const items = state.layout.items;
+    let start = 0;
+    let end = items.length;
+    while (start < end) {
+      const mid = Math.floor((start + end) / 2);
+      const rect = getDisplayedItemRect(items[mid]);
+      const center = horizontal ? (rect.left + rect.right) / 2 : (rect.top + rect.bottom) / 2;
+      if (coordinate < center) end = mid;
+      else start = mid + 1;
     }
-
-    const first = getReferenceRect(state.layout.items[0]);
-    const last = getReferenceRect(state.layout.items[state.layout.items.length - 1]);
-    const firstDisplayed = getDisplayedItemRect(state.layout.items[0]);
-    const lastDisplayed = getDisplayedItemRect(state.layout.items[state.layout.items.length - 1]);
-    const allowHorizontal = state.images.length === 1 || state.orientation === "horizontal";
-    const allowVertical = state.images.length === 1 || state.orientation === "vertical";
-
-    if (allowHorizontal && clientY >= first.top && clientY <= first.bottom && clientX < firstDisplayed.left)
-      return "left";
-    if (allowHorizontal && clientY >= last.top && clientY <= last.bottom && clientX > lastDisplayed.right)
-      return "right";
-    if (allowVertical && clientX >= first.left && clientX <= first.right && clientY < firstDisplayed.top)
-      return "top";
-    if (allowVertical && clientX >= last.left && clientX <= last.right && clientY > lastDisplayed.bottom)
-      return "bottom";
-    return null;
+    return start;
   }
 
-  function positionDropIndicator(direction) {
-    if (!direction || !state.layout || !state.images.length) {
-      dropIndicator.hidden = true;
-      return;
+  function getDropTarget(clientX, clientY) {
+    const count = state.images.length;
+    // Before a strip exists, dropping beside the frame can establish either axis.
+    if (count < 2) {
+      const rect = count ? getDisplayedItemRect(state.layout.items[0]) : getInitialBaseRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) {
+        if (clientX < rect.left) return { direction: "left" };
+        if (clientX > rect.right) return { direction: "right" };
+      } else if (clientX >= rect.left && clientX <= rect.right) {
+        return { direction: clientY < rect.top ? "top" : "bottom" };
+      }
+      if (!count) return { direction: "initial" };
     }
-    const rect = getAdditionGeometry(direction);
-    setAddGeometry(dropIndicator, rect);
-    dropIndicator.hidden = rect.width < 1 || rect.height < 1;
+
+    const insertIndex = getInsertionIndex(clientX, clientY);
+    const horizontal = state.orientation === "horizontal";
+    if (insertIndex === 0) return { direction: horizontal ? "left" : "top" };
+    if (insertIndex === count) return { direction: horizontal ? "right" : "bottom" };
+    return { direction: "insert", insertIndex };
+  }
+
+  function setAddTarget(direction) {
+    for (const button of addButtons) {
+      button.classList.toggle("is-drag-target", button.dataset.direction === direction);
+    }
   }
 
   function showDropIndicator(direction) {
     if (state.readingMode) return;
     state.dragDirection = direction;
     initialDrop.classList.toggle("is-drag-target", Boolean(direction) && !state.images.length);
-    workspace.dataset.dragDirection = direction || "";
+    setAddTarget(state.images.length ? direction : null);
     if (!state.images.length) {
       positionInitialDrop(direction);
-      dropIndicator.hidden = true;
-      updateAddControls();
-      return;
     }
-    if (!direction || direction === "initial" || !state.layout) {
-      dropIndicator.hidden = true;
-      return;
-    }
-    positionDropIndicator(direction);
+    updateAddControls();
   }
 
   function hideDropIndicator() {
-    const initial = !state.images.length;
     state.dragDirection = null;
     initialDrop.classList.remove("is-drag-target");
     initialDrop.removeAttribute("style");
-    workspace.dataset.dragDirection = "";
-    dropIndicator.hidden = true;
-    if (initial) updateAddControls();
+    setAddTarget(null);
+    updateAddControls();
   }
 
   initialDrop.addEventListener("click", () => openFilePicker("initial"));
   for (const button of addButtons) {
     const direction = button.dataset.direction;
     const showAddPreview = () => {
-      if (!state.images.length) return;
+      if (!state.images.length || state.autoScroll?.mode === "external") return;
       showDropIndicator(direction);
     };
     const hideAddPreview = () => {
-      if (state.dragDirection === direction) hideDropIndicator();
+      if (state.dragDirection === direction && state.autoScroll?.mode !== "external") hideDropIndicator();
     };
     button.addEventListener("pointerenter", showAddPreview);
     button.addEventListener("pointerleave", hideAddPreview);
@@ -350,10 +336,10 @@ export function setupPlacementControls({ state, workspace, initialDrop, viewport
   });
 
   return {
-    getDropDirection,
+    getDropTarget,
+    getInsertionIndex,
     hideDropIndicator,
     hideInsertButton,
-    positionDropIndicator,
     showDropIndicator,
     updateAddControls,
     updateInsertButton,

@@ -1,0 +1,101 @@
+@property --pulse-activity {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --pulse-strength {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+#cropper:not(.has-image),
+#cropper:not(.has-image) + .upload-pulse,
+#initial-drop {
+  border-radius: var(--space-3xl);
+}
+
+/* Gooey's Bouncy curve split at first arrival and peak, so a circle or
+   square can recoil inside its valid radius rather than flattening the peak. */
+@keyframes upload-corner-morph {
+  from {
+    border-radius: var(--corner-start, 0);
+    clip-path: var(--empty-clip, none);
+    animation-timing-function: cubic-bezier(.344, .582, .672, .869);
+  }
+  36.91% {
+    border-radius: var(--corner-end, 0);
+    clip-path: var(--image-clip, none);
+    animation-timing-function: cubic-bezier(.332, .75, .664, 1);
+  }
+  57.28% {
+    border-radius: var(--corner-peak, 0);
+    clip-path: var(--peak-clip, none);
+    animation-timing-function: cubic-bezier(.32, 0, .648, 1);
+  }
+  to {
+    border-radius: var(--corner-end, 0);
+    clip-path: var(--image-clip, none);
+  }
+}
+
+.upload-pulse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  transition: var(--transition-opacity), --pulse-activity var(--duration-medium) ease-in-out;
+}
+
+.upload-pulse::before,
+.upload-pulse::after,
+.pulse-bloom {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  --pulse-color: hue-rotate(var(--pulse-hue, 0deg)) brightness(.75) saturate(1.2);
+  filter: var(--pulse-color);
+}
+.upload-pulse::before {
+  content: "";
+  background: var(--pulse-inner);
+  mask-image: linear-gradient(white, transparent var(--pulse-mask-depth), transparent calc(100% - var(--pulse-mask-depth)), white),
+    linear-gradient(to right, white, transparent var(--pulse-mask-depth), transparent calc(100% - var(--pulse-mask-depth)), white);
+  opacity: .44;
+}
+.upload-pulse::after,
+.pulse-bloom {
+  padding: 1px;
+  mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  mask-composite: exclude;
+}
+.upload-pulse::after {
+  content: "";
+  background: var(--pulse-ring), rgb(255 255 255 / calc(.14 * var(--pulse-strength)));
+  opacity: 1;
+}
+.pulse-bloom {
+  z-index: 1;
+  background: var(--pulse-bloom);
+  filter: blur(8px) var(--pulse-color);
+  opacity: var(--pulse-bloom-opacity, .3);
+}
+.upload-pulse[data-contour]::before {
+  mask: var(--pulse-feather) center / 100% 100%;
+}
+.upload-pulse[data-contour]::after,
+.upload-pulse[data-contour] .pulse-bloom {
+  mask: var(--pulse-outline) center / 100% 100%;
+}
+
+:is(#cropper:not(.has-image):is(:hover, :focus-within), #cropper.is-file-over) + .upload-pulse,
+#initial-drop:is(:hover, :focus-visible, .is-drag-target) > .upload-pulse,
+#workspace:has(.add-btn:is(:hover, :focus-visible)) #initial-drop > .upload-pulse,
+.add-btn.is-drag-target > .upload-pulse {
+  --pulse-activity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .upload-pulse { transition: none; }
+}

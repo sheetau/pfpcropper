@@ -1,7 +1,6 @@
 const EVEN_ROTATION_STEP = 2;
 const ROTATION_SNAP_INTERVAL = 45;
 const ROTATION_SNAP_THRESHOLD = 5;
-const EDGE_EPSILON = 0.01;
 
 export function getBaseImageSize(img, width, height) {
   const containerRatio = width / height;
@@ -59,30 +58,79 @@ export function getNextWheelRotation(currentValue, direction) {
   return normalizeRotation(normalized + direction * EVEN_ROTATION_STEP);
 }
 
-export function isDiagonalRotation(imageState) {
-  const rotation = Math.abs(getVisualRotation(imageState)) % 90;
-  return rotation > EDGE_EPSILON && 90 - rotation > EDGE_EPSILON;
+// Project the four crop corners onto the image's local axes. For a square
+// the required half-extent is the same along both axes, including after flips.
+export function getCropHalfExtent(side, imageState) {
+  const angle = getRotationRadians(imageState);
+  return side / 2 * (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)));
 }
 
-export function clampImageState(imageState, previewRadius) {
-  const maxOffsetX = Math.max(0, imageState.width / 2 - previewRadius);
-  const maxOffsetY = Math.max(0, imageState.height / 2 - previewRadius);
-  const nextOffsetX = Math.max(
-    -maxOffsetX,
-    Math.min(maxOffsetX, imageState.localOffsetX),
+export function getCoverZoom(base, extent, centerX = 0, centerY = 0) {
+  // Centers are expressed as fractions of the source size relative to its midpoint.
+  return Math.max(
+    extent / (base.width * (0.5 - Math.abs(centerX))),
+    extent / (base.height * (0.5 - Math.abs(centerY))),
   );
-  const nextOffsetY = Math.max(
-    -maxOffsetY,
-    Math.min(maxOffsetY, imageState.localOffsetY),
-  );
+}
 
-  imageState.localOffsetX = nextOffsetX;
-  imageState.localOffsetY = nextOffsetY;
+// Constraints are expressed in preview coordinates: x + slope * y = position
+// for a vertical guide, and y + slope * x = position for a horizontal guide.
+function axisTargets(position, localOffset, limit, along, across) {
+  const targets = [
+    { position, slope: 0, guide: null },
+    { position: 0, slope: 0, guide: 0 },
+  ];
+  if (limit > 0) {
+    const edge = (localOffset < 0 ? -limit : limit) / along;
+    targets.push({ position: edge, slope: across / along, guide: Math.sign(edge) });
+  }
+  return targets;
+}
 
-  return (
-    Math.abs(Math.abs(nextOffsetX) - maxOffsetX) <= EDGE_EPSILON ||
-    Math.abs(Math.abs(nextOffsetY) - maxOffsetY) <= EDGE_EPSILON
-  );
+function snapCropOffset(state, limitX, limitY, distance) {
+  const center = getImageCenter(state, 0, 0);
+  const x = -center.x, y = -center.y;
+  const horizontal = screenVectorToLocal(state, 1, 0);
+  const vertical = screenVectorToLocal(state, 0, 1);
+  // Associate each image edge with the screen axis most nearly perpendicular
+  // to it. A single edge snap then moves along that screen axis only.
+  const axesAligned = Math.abs(horizontal.x) >= Math.abs(horizontal.y);
+  const xTargets = axesAligned
+    ? axisTargets(x, state.localOffsetX, limitX, horizontal.x, vertical.x)
+    : axisTargets(x, state.localOffsetY, limitY, horizontal.y, vertical.y);
+  const yTargets = axesAligned
+    ? axisTargets(y, state.localOffsetY, limitY, vertical.y, horizontal.y)
+    : axisTargets(y, state.localOffsetX, limitX, vertical.x, horizontal.x);
+
+  let best;
+  for (const tx of xTargets) {
+    for (const ty of yTargets) {
+      const count = Number(tx.guide !== null) + Number(ty.guide !== null);
+      if (!count || (best && count < best.count)) continue;
+      const sx = (tx.position - tx.slope * ty.position) / (1 - tx.slope * ty.slope);
+      const sy = ty.position - ty.slope * sx;
+      if (Math.abs(sx - x) > distance || Math.abs(sy - y) > distance) continue;
+      const localX = horizontal.x * sx + vertical.x * sy;
+      const localY = horizontal.y * sx + vertical.y * sy;
+      if (Math.abs(localX) > limitX + 1e-7 || Math.abs(localY) > limitY + 1e-7) continue;
+      const travel = (sx - x) ** 2 + (sy - y) ** 2;
+      if (!best || count > best.count || travel < best.travel) {
+        best = { count, travel, localX, localY, guides: { x: tx.guide, y: ty.guide } };
+      }
+    }
+  }
+  if (!best) return;
+  state.localOffsetX = best.localX;
+  state.localOffsetY = best.localY;
+  return best.guides;
+}
+
+export function clampImageState(imageState, extent, snapDistance = 0) {
+  const limitX = Math.max(0, imageState.width / 2 - extent);
+  const limitY = Math.max(0, imageState.height / 2 - extent);
+  imageState.localOffsetX = Math.max(-limitX, Math.min(limitX, imageState.localOffsetX));
+  imageState.localOffsetY = Math.max(-limitY, Math.min(limitY, imageState.localOffsetY));
+  if (snapDistance) return snapCropOffset(imageState, limitX, limitY, snapDistance);
 }
 
 function getImagePixelScale(currentImage, imageState) {

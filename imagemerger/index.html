@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"></script>
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
+    ></script>
     <script defer src="../shared/analytics.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,143 +12,96 @@
       name="description"
       content="The website lets you to merge multiple images side by side, or view them as full two-page spreads in reading mode."
     />
-    <link rel="icon" type="image/svg+xml" href="../shared/icons/merger.svg" />
-    <link rel="preload" href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css" as="style" />
-    <link rel="stylesheet" href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="../assets/icons/merger-favicon.svg"
+    />
+    <link
+      rel="preload"
+      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
+      as="style"
+    />
+    <link
+      rel="stylesheet"
+      href="https://pvinis.github.io/iosevka-webfont/3.4.1/iosevka.css"
+    />
     <link rel="stylesheet" href="../shared/style.css" />
-    <link rel="canonical" href="https://sheetau.github.io/pfpcropper/imagemerger/" />
+    <link rel="stylesheet" href="../shared/upload-pulse.css" />
+    <link
+      rel="canonical"
+      href="https://sheetau.github.io/pfpcropper/imagemerger/"
+    />
     <meta property="og:title" content="Image Merger" />
     <meta
       property="og:description"
       content="Merge multiple images horizontally or vertically and download the result."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://sheetau.github.io/pfpcropper/imagemerger/" />
-    <meta property="og:image" content="https://sheetau.github.io/pfpcropper/preview2.png?v=1" />
-    <meta property="og:image:secure_url" content="https://sheetau.github.io/pfpcropper/preview2.png?v=1" />
+    <meta
+      property="og:url"
+      content="https://sheetau.github.io/pfpcropper/imagemerger/"
+    />
+    <meta
+      property="og:image"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/merger.png?v=1"
+    />
+    <meta
+      property="og:image:secure_url"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/merger.png?v=1"
+    />
     <meta property="og:image:type" content="image/png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://sheetau.github.io/pfpcropper/preview2.png?v=1" />
+    <meta
+      name="twitter:image"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/merger.png?v=1"
+    />
     <title>Image Merger</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <header class="app-header">
       <div class="page-title-group">
-        <a id="cropper-link" class="page-switcher" href="../" title="PFP Cropper">
+        <a
+          id="cropper-link"
+          class="page-switcher"
+          href="../"
+          title="PFP Cropper"
+        >
           <span class="cropper-avatar" aria-hidden="true">
-            <img src="../shared/icons/cropper.svg" alt="" />
+            <img src="../assets/icons/cropper.svg" alt="" />
           </span>
           PFP Cropper
         </a>
-        <a id="page-title" class="page-title-link" href="./" aria-current="page" aria-label="Reset Image Merger">
-          <svg viewBox="0 0 33 33" aria-hidden="true"><use href="../shared/icons/merger.svg#mark" /></svg>
+        <a
+          id="page-title"
+          class="page-title-link"
+          href="./"
+          aria-current="page"
+          aria-label="Reset Image Merger"
+        >
+          <svg class="merger-avatar" viewBox="-32 -32 64 64" aria-hidden="true">
+            <image
+              href="../assets/icons/merger-favicon.svg"
+              x="-32"
+              y="-32"
+              width="64"
+              height="64"
+            />
+          </svg>
           Merger
         </a>
-        <span id="image-copy-status" class="image-copy-status" role="status" aria-live="polite"></span>
-      </div>
-
-      <div id="reading-tools" class="control-group" role="group" aria-label="Reading controls" aria-hidden="true" hidden>
-        <button type="button" id="reading-next-btn" class="icon-btn" aria-label="Next page" title="Next page">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M15 6l-6 6l6 6" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          id="reading-page-mode-btn"
-          class="icon-btn"
-          data-spread="true"
-          aria-label="Show a single page"
-          title="Single page"
-        >
-          <svg
-            class="icon-single"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" />
-            <path d="M9 7l6 0M9 11l6 0M9 15l4 0" />
-          </svg>
-          <svg
-            class="icon-spread"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path
-              d="M10 19h-6a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1h6a2 2 0 0 1 2 2a2 2 0 0 1 2 -2h6a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-6a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2"
-            />
-            <path d="M12 5v16M7 7h1M7 11h1M16 7h1M16 11h1M16 15h1" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          id="reading-offset-btn"
-          class="icon-btn"
-          aria-label="Start with a single first page"
-          title="Offset full spread"
-          aria-pressed="false"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M4 12v-6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6" />
-            <path d="M10 18h-7M21 18h-7M6 15l-3 3l3 3M18 15l3 3l-3 3" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          id="reading-previous-btn"
-          class="icon-btn"
-          aria-label="Previous page"
-          title="Previous page"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M9 6l6 6l-6 6" />
-          </svg>
-        </button>
+        <span
+          id="image-copy-status"
+          class="visually-hidden"
+          role="status"
+          aria-live="polite"
+        ></span>
       </div>
 
       <div id="tools" hidden>
         <div id="order-menu-control" class="order-menu-control">
-          <div class="control-group icon-group">
+          <div class="icon-group">
             <button
               type="button"
               id="reading-mode-btn"
@@ -154,38 +110,23 @@
               title="Reading mode"
               aria-pressed="false"
             >
-              <svg
-                class="icon-reading-outline"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13" />
+              <svg class="icon-reading-outline" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#book-open" />
               </svg>
-              <svg
-                class="icon-reading-direction"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M3 19c2.78 -1.61 6.22 -1.61 9 0" />
-                <path d="M3 6c2.78 -1.61 6.22 -1.61 9 0c2.78 -1.61 6.22 -1.61 9 0" />
-                <path d="M3 6v13M12 6v13M21 6v6.5" />
-                <path d="M18 20.83l3 -3l-3 -3M21 17.83h-5.47" />
+              <svg class="icon-reading-direction" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#book-direction" />
               </svg>
               <span class="reading-value" aria-hidden="true"></span>
             </button>
-            <button type="button" id="zoom-btn" class="icon-btn" aria-label="Zoom 100%" title="Zoom 100%">100</button>
+            <button
+              type="button"
+              id="zoom-btn"
+              class="icon-btn"
+              aria-label="Zoom 100%"
+              title="Zoom 100%"
+            >
+              100
+            </button>
             <button
               type="button"
               id="fit-btn"
@@ -194,46 +135,22 @@
               aria-label="Fit to screen"
               title="Fit to screen"
             >
-              <svg
-                class="icon-maximize"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2-2v-2"
-                />
+              <svg class="icon-maximize" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#fit-expand" />
               </svg>
-              <svg
-                class="icon-minimize"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M15 19v-2a2 2 0 0 1 2-2h2M15 5v2a2 2 0 0 0 2 2h2M5 15h2a2 2 0 0 1 2 2v2M5 9h2a2 2 0 0 0 2-2V5"
-                />
+              <svg class="icon-minimize" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#fit-contract" />
               </svg>
             </button>
-            <button type="button" id="fullscreen-btn" class="icon-btn" aria-label="Open fullscreen" title="Fullscreen">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M16 4h4v4M14 10l6-6M8 20H4v-4M4 20l6-6M16 20h4v-4M14 14l6 6M8 4H4v4M4 4l6 6" />
+            <button
+              type="button"
+              id="fullscreen-btn"
+              class="icon-btn"
+              aria-label="Open fullscreen"
+              title="Fullscreen"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#fullscreen" />
               </svg>
             </button>
             <button
@@ -244,33 +161,11 @@
               aria-label="Arrange vertically"
               title="Arrange vertically"
             >
-              <svg
-                class="icon-vertical"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M19 8v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1M7 22v-1a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1M17 2v1a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V2"
-                />
+              <svg class="icon-vertical" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#layout-vertical" />
               </svg>
-              <svg
-                class="icon-horizontal"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M7 6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V6M22 17h-1a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1M2 17h1a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H2"
-                />
+              <svg class="icon-horizontal" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#layout-horizontal" />
               </svg>
             </button>
             <button
@@ -283,26 +178,24 @@
               aria-expanded="false"
               aria-controls="order-menu"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M3 9l4 -4l4 4m-4 -4v14" />
-                <path d="M21 15l-4 4l-4 -4m4 4v-14" />
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#sort-order" />
               </svg>
             </button>
           </div>
-          <div id="order-menu" class="order-menu popup-menu" role="menu" aria-label="Change image order">
-            <button type="button" class="order-menu-option popup-menu-option" role="menuitem" data-order-action="name">
+          <div
+            id="order-menu"
+            inert
+            class="order-menu popup-menu"
+            role="menu"
+            aria-label="Change image order"
+          >
+            <button
+              type="button"
+              class="order-menu-option popup-menu-option"
+              role="menuitem"
+              data-order-action="name"
+            >
               Name
             </button>
             <button
@@ -326,26 +219,51 @@
         <div class="export-actions">
           <button type="button" id="download-btn" aria-label="Download">
             <span class="download-label">Download</span>
-            <svg class="compact-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12" />
+            <svg class="compact-download-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="../assets/icons/controls.svg#download" />
             </svg>
           </button>
-          <button type="button" id="copy-btn" aria-label="Copy image" title="Copy image">
-            <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#copy" /></svg>
-            <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#check" /></svg>
-            <svg class="error-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#copy-error" /></svg>
+          <button
+            type="button"
+            id="copy-btn"
+            aria-label="Copy image"
+            title="Copy image"
+          >
+            <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="../assets/icons/controls.svg#copy" />
+            </svg>
+            <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="../assets/icons/controls.svg#check" />
+            </svg>
+            <svg class="error-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="../assets/icons/controls.svg#copy-error" />
+            </svg>
           </button>
         </div>
-        <button type="button" id="new-file-btn" class="new-file-button" aria-label="New file" title="New file">
-          <svg aria-hidden="true"><use href="../shared/icons/controls.svg#new-file" /></svg>
+        <button
+          type="button"
+          id="new-file-btn"
+          class="new-file-button"
+          aria-label="New file"
+          title="New file"
+        >
+          <svg aria-hidden="true">
+            <use href="../assets/icons/controls.svg#new-file" />
+          </svg>
         </button>
       </div>
     </header>
 
     <main id="workspace" aria-label="Image merger workspace">
       <button type="button" id="initial-drop">
-        <span>Drop or click to upload image</span>
+        <span class="upload-pulse" aria-hidden="true"></span>
+        <span class="upload-prompt">
+          <svg aria-hidden="true">
+            <use href="../assets/icons/controls.svg#arrow-up-from-line" />
+          </svg>
+          <span>Drop or click to upload image</span>
+          <small>PNG, JPEG, WebP &amp; more</small>
+        </span>
       </button>
       <svg id="preview-viewport">
         <g id="media-strip" role="group" aria-label="Merged image preview"></g>
@@ -353,13 +271,17 @@
       <div id="reorder-indicator" hidden></div>
       <div id="delete-indicator" class="cross-lines" hidden></div>
       <div id="image-tooltip" role="tooltip" aria-hidden="true"></div>
-      <button type="button" id="insert-btn" aria-label="Add images between" title="Add images between">
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#add" /></svg>
+      <button
+        type="button"
+        id="insert-btn"
+        aria-label="Add images between"
+        title="Add images between"
+      >
+        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="../assets/icons/controls.svg#add" />
+        </svg>
       </button>
       <div id="touch-insert-controls"></div>
-      <div id="drop-indicator" hidden>
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#add" /></svg>
-      </div>
       <button
         type="button"
         class="add-btn"
@@ -367,7 +289,10 @@
         data-axis="horizontal"
         aria-label="Add images to the left"
       >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#add" /></svg>
+        <span class="upload-pulse" aria-hidden="true"></span>
+        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="../assets/icons/controls.svg#add" />
+        </svg>
       </button>
       <button
         type="button"
@@ -376,13 +301,34 @@
         data-axis="horizontal"
         aria-label="Add images to the right"
       >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#add" /></svg>
+        <span class="upload-pulse" aria-hidden="true"></span>
+        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="../assets/icons/controls.svg#add" />
+        </svg>
       </button>
-      <button type="button" class="add-btn" data-direction="top" data-axis="vertical" aria-label="Add images above">
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#add" /></svg>
+      <button
+        type="button"
+        class="add-btn"
+        data-direction="top"
+        data-axis="vertical"
+        aria-label="Add images above"
+      >
+        <span class="upload-pulse" aria-hidden="true"></span>
+        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="../assets/icons/controls.svg#add" />
+        </svg>
       </button>
-      <button type="button" class="add-btn" data-direction="bottom" data-axis="vertical" aria-label="Add images below">
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../shared/icons/controls.svg#add" /></svg>
+      <button
+        type="button"
+        class="add-btn"
+        data-direction="bottom"
+        data-axis="vertical"
+        aria-label="Add images below"
+      >
+        <span class="upload-pulse" aria-hidden="true"></span>
+        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="../assets/icons/controls.svg#add" />
+        </svg>
       </button>
     </main>
 
@@ -406,8 +352,9 @@
     </div>
 
     <input type="file" id="file-input" accept="image/*" multiple />
-    <p id="status" role="status" aria-live="polite"></p>
+    <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
 
     <script type="module" src="./main.js"></script>
+    <script type="module" src="./book-mark.js"></script>
   </body>
 </html>

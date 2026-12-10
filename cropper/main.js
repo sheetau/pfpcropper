@@ -1,4 +1,6 @@
+import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { downloadBlob } from "../shared/image-export.js";
+import { setupEditBackdrop } from "./edit-backdrop.js";
 import { createPreviewRenderer } from "./previews.js";
 import { setupImageInput } from "./image-input.js";
 import { setupRangeControl } from "./range-control.js";
@@ -6,6 +8,7 @@ import { setupImageCopy } from "../shared/image-copy.js";
 import { createColorTransform } from "./color-adjustments.js";
 import { setupFilterControls } from "./filter-controls.js";
 import { applyFilter, blendFilter } from "./filter-lut.js";
+import { setupEditTabs } from "./edit-tabs.js";
 import { setupColorControls } from "./color-controls.js";
 import { encodeCrop } from "./image-export.js";
 import { setupFramePresets } from "./frame-presets.js";
@@ -14,12 +17,13 @@ import {
   clampImageState,
   getBaseImageSize,
   getCropPositionInSource,
+  getCropHalfExtent,
+  getCoverZoom,
   getImageCenter,
   getNextWheelRotation,
   getOutputResolution,
   getRotationRadians,
   getVisualRotation,
-  isDiagonalRotation,
   normalizeRotation,
   screenVectorToLocal,
   snapRotationForSlider,
@@ -27,9 +31,12 @@ import {
 
 const cropperArea = document.getElementById("cropper");
 const cropperBorder = document.getElementById("cropper-border");
+const setUploadContour = setupUploadPulse(cropperBorder, cropperArea);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const cornerLines = document.querySelectorAll("#placeholder line");
 const previewImage = document.getElementById("preview-image");
 const colorPreview = document.getElementById("color-preview");
-const cropEdgeHint = document.getElementById("crop-edge-hint");
+const backdropSurface = document.getElementById("crop-backdrop");
 const uploadPrompt = document.getElementById("upload-prompt");
 const fileName = document.getElementById("file-name");
 const fileStem = document.getElementById("file-stem");
@@ -56,17 +63,16 @@ const insta = document.querySelector(".insta");
 const previewTargets = [discord, discord2, discordServer, insta];
 const previews = createPreviewRenderer(colorPreview, previewImage, previewTargets, renderCurrentViewToCanvas);
 const MAX_COLOR_PREVIEW_SIZE = 1024;
+const DRAG_SNAP_DISTANCE = 8;
 const CROP_SIZE_DEBOUNCE_MS = 120;
 
 let savedRadius = localStorage.getItem("cropperRadius") || "50";
+let previewRadius;
+let previewPath;
 prevRange.value = savedRadius;
 
 let imageName = "";
-let isDragging = false;
-let startX = 0;
-let startY = 0;
-let startLocalOffsetX = 0;
-let startLocalOffsetY = 0;
+let drag = null;
 let currentImage = null;
 let lastTouchDistance = null;
 let cropSizeUpdateTimeout = null;
@@ -75,7 +81,8 @@ let pendingColorSettings = null;
 let colorTransform = null;
 let activeLut = null;
 let filterStrength = 100;
-let lastEdgeHintSignature = "";
+let manualZoom = 1;
+let rotationCenter = null;
 const imageState = {
   zoom: 1,
   rotation: 0,
@@ -87,95 +94,114 @@ const imageState = {
   flipY: 1,
 };
 
+const backdrop = setupEditBackdrop({
+  surface: backdropSurface,
+  guides: document.getElementById("crop-guides"),
+  controls: [cropperArea, zoomRange, rotationRange],
+  hasImage: () => Boolean(currentImage),
+});
+
 const framePresets = setupFramePresets();
 let initialFrameUrl;
 
-function getCropperMetrics() {
-  return {
-    width: cropperArea.offsetWidth,
-    height: cropperArea.offsetHeight,
-    centerX: cropperArea.offsetWidth / 2,
-    centerY: cropperArea.offsetHeight / 2,
-    previewRadius:
-      Math.min(cropperArea.offsetWidth, cropperArea.offsetHeight) / 2,
-  };
+function getBaseSize() {
+  return getBaseImageSize(currentImage, cropperArea.offsetWidth, cropperArea.offsetHeight);
 }
 
-function refreshImageSize() {
-  if (!currentImage) return;
-  const base = getBaseImageSize(currentImage, cropperArea.offsetWidth, cropperArea.offsetHeight);
-  imageState.width = base.width * imageState.zoom;
-  imageState.height = base.height * imageState.zoom;
+function cropHalfExtent() {
+  return getCropHalfExtent(cropperArea.offsetWidth, imageState);
 }
 
-function setZoomValue(value) {
-  zoomRange.value = value;
-  imageState.zoom = value / 100;
+function setEffectiveZoom(zoom, base) {
+  imageState.zoom = zoom;
+  imageState.width = base.width * zoom;
+  imageState.height = base.height * zoom;
+  zoomRange.value = Math.round(zoom * 100);
   updateZoomSlider();
+}
+
+function fitRotation() {
+  // Preserve the source point through a rotation gesture, even if the zoom cap
+  // temporarily forces the displayed crop center away from that point.
+  rotationCenter ??= {
+    x: imageState.localOffsetX / imageState.width,
+    y: imageState.localOffsetY / imageState.height,
+  };
+  const base = getBaseSize();
+  const extent = cropHalfExtent();
+  const needed = getCoverZoom(base, extent, rotationCenter.x, rotationCenter.y);
+  setEffectiveZoom(Math.min(Number(zoomRange.max) / 100, Math.max(manualZoom, needed)), base);
+  imageState.localOffsetX = rotationCenter.x * imageState.width;
+  imageState.localOffsetY = rotationCenter.y * imageState.height;
+  clampImageState(imageState, extent);
 }
 
 function setRotationValue(value) {
   rotationRange.value = value;
   imageState.rotation = value;
+  backdrop.setAngle(value);
   updateRotationSlider();
 }
 
 function applyPreviewRadius(radius) {
   const numericRadius = Number(radius);
-  cropperBorder.style.borderRadius = `${numericRadius}%`;
 
   const width = cropperArea.offsetWidth;
   const height = cropperArea.offsetHeight;
   if (!width || !height) return;
 
   const path = getSquirclePath(width, height, numericRadius);
+  if (path === previewPath) return;
   const clipPath = `path("${path}")`;
+  const revealing = cropperArea.classList.contains("is-revealing");
+  const morph = previewRadius !== undefined && !reducedMotion.matches &&
+    (numericRadius !== previewRadius || revealing);
+  if (morph) {
+    // Retarget from the visible contour when several inputs arrive mid-morph.
+    const start = getComputedStyle(cropperArea).clipPath;
+    const overshoot = numericRadius + (numericRadius - previewRadius) * .0978;
+    const peak = overshoot > 50 ? 100 - overshoot : Math.abs(overshoot);
+    cropperArea.style.setProperty("--empty-clip", start);
+    cropperArea.style.setProperty("--image-clip", clipPath);
+    cropperArea.style.setProperty("--peak-clip", `path("${getSquirclePath(width, height, peak)}")`);
+    if (revealing) {
+      const startRadius = getComputedStyle(cropperBorder).borderTopLeftRadius;
+      cropperBorder.style.setProperty("--corner-start", startRadius);
+      cropperBorder.style.setProperty("--corner-end", `${numericRadius}%`);
+      cropperBorder.style.setProperty("--corner-peak", `${peak}%`);
+    }
+    cropperArea.classList.add("is-morphing");
+    for (const element of revealing ? [cropperArea, cropperBorder] : [cropperArea]) {
+      const motion = element.getAnimations().find(anim => anim.animationName === "upload-corner-morph");
+      if (motion) motion.currentTime = 0;
+    }
+  }
+  previewRadius = numericRadius;
+  previewPath = path;
   cropperArea.style.clipPath = clipPath;
-  cropperArea.style.webkitClipPath = clipPath;
-}
-
-function canShowEdgeHint() {
-  return prevRange.value !== prevRange.max;
-}
-
-function getEdgeHintSignature() {
-  return [
-    imageState.width,
-    imageState.height,
-    imageState.localOffsetX,
-    imageState.localOffsetY,
-    imageState.rotation,
-    imageState.flipX,
-    imageState.flipY,
-  ]
-    .map((value) => Math.round(value * 100) / 100)
-    .join(",");
-}
-
-function showEdgeHint(signature) {
-  if (signature === lastEdgeHintSignature) return;
-  lastEdgeHintSignature = signature;
-
-  cropEdgeHint.classList.remove("is-visible");
-  cropEdgeHint.offsetWidth;
-  cropEdgeHint.classList.add("is-visible");
-}
-
-function hideEdgeHint() {
-  lastEdgeHintSignature = "";
-  cropEdgeHint.classList.remove("is-visible");
+  if (!morph) finishCornerMorph();
 }
 
 function renderPreviewImage() {
-  const { centerX, centerY } = getCropperMetrics();
-  const { x: imageCenterX, y: imageCenterY } = getImageCenter(imageState, centerX, centerY);
-
-  previewImage.style.width = `${imageState.width}px`;
-  previewImage.style.height = `${imageState.height}px`;
-  previewImage.style.left = `${imageCenterX}px`;
-  previewImage.style.top = `${imageCenterY}px`;
-  previewImage.style.transform = `translate(-50%, -50%) rotate(${getVisualRotation(imageState)}deg) scale(${imageState.flipX}, ${imageState.flipY})`;
-  previewImage.style.transformOrigin = "center center";
+  const halfWidth = cropperArea.offsetWidth / 2;
+  const halfHeight = cropperArea.offsetHeight / 2;
+  const center = getImageCenter(imageState, halfWidth, halfHeight);
+  for (const line of cornerLines) {
+    const corner = screenVectorToLocal(
+      imageState, line.x2.baseVal.value * halfWidth, line.y2.baseVal.value * halfHeight,
+    );
+    const gapX = imageState.width / 2 - Math.abs(corner.x + imageState.localOffsetX);
+    const gapY = imageState.height / 2 - Math.abs(corner.y + imageState.localOffsetY);
+    line.classList.toggle("is-touching", Math.min(gapX, gapY) <= 1e-7);
+  }
+  const transform = `translate(-50%, -50%) rotate(${getVisualRotation(imageState)}deg) scale(${imageState.flipX}, ${imageState.flipY})`;
+  for (const surface of [previewImage, backdropSurface]) {
+    surface.style.width = `${imageState.width}px`;
+    surface.style.height = `${imageState.height}px`;
+    surface.style.left = `${center.x}px`;
+    surface.style.top = `${center.y}px`;
+    surface.style.transform = transform;
+  }
 }
 
 function renderCurrentViewToCanvas(ctx, width, height) {
@@ -243,48 +269,33 @@ function scheduleCropSizeUpdate() {
 function applyImageState() {
   previews.invalidate();
   filters.invalidate();
-  const isAtEdge = clampImageState(imageState, getCropperMetrics().previewRadius);
-  if (canShowEdgeHint() && isDiagonalRotation(imageState) && isAtEdge) {
-    showEdgeHint(getEdgeHintSignature());
-  } else if (!canShowEdgeHint()) {
-    hideEdgeHint();
-  } else {
-    lastEdgeHintSignature = "";
-  }
   renderPreviewImage();
   updateCropInfo();
 }
 
-function updateZoom(anchorX, anchorY) {
+function updateZoom(percent, anchorX = cropperArea.offsetWidth / 2, anchorY = cropperArea.offsetHeight / 2) {
   if (!currentImage) return;
+  const base = getBaseSize();
+  const extent = cropHalfExtent();
+  const minimum = getCoverZoom(base, extent);
+  const requested = Math.max(Number(zoomRange.min), Math.min(Number(zoomRange.max), percent)) / 100;
+  const zoom = Math.max(requested, minimum);
+  const ratio = zoom / imageState.zoom;
+  const changed = Math.abs(ratio - 1) > 1e-12;
+  // Hitting either limit must not turn a rotation correction into a manual zoom.
+  if (requested < minimum) manualZoom = Math.min(manualZoom, requested);
+  else if (changed) manualZoom = requested;
+  setEffectiveZoom(zoom, base);
+  if (!changed) return;
 
-  const metrics = getCropperMetrics();
-  const focusX = anchorX ?? metrics.centerX;
-  const focusY = anchorY ?? metrics.centerY;
-  const localPointer = screenVectorToLocal(
-    imageState,
-    focusX - metrics.centerX,
-    focusY - metrics.centerY,
-  );
-
-  const prevWidth = imageState.width;
-  const prevHeight = imageState.height;
-  const normalizedX = prevWidth
-    ? (imageState.localOffsetX + localPointer.x) / prevWidth
-    : 0;
-  const normalizedY = prevHeight
-    ? (imageState.localOffsetY + localPointer.y) / prevHeight
-    : 0;
-
-  imageState.zoom = parseInt(zoomRange.value, 10) / 100;
-  refreshImageSize();
-
-  imageState.localOffsetX =
-    normalizedX * imageState.width - localPointer.x;
-  imageState.localOffsetY =
-    normalizedY * imageState.height - localPointer.y;
-
+  const pointer = screenVectorToLocal(imageState, anchorX - cropperArea.offsetWidth / 2, anchorY - cropperArea.offsetHeight / 2);
+  imageState.localOffsetX = (imageState.localOffsetX + pointer.x) * ratio - pointer.x;
+  imageState.localOffsetY = (imageState.localOffsetY + pointer.y) * ratio - pointer.y;
+  clampImageState(imageState, extent);
+  rotationCenter = null;
   applyImageState();
+  syncPreviews();
+  backdrop.changed();
 }
 
 function updateRotation(value, options = {}) {
@@ -292,7 +303,12 @@ function updateRotation(value, options = {}) {
   const nextValue = options.fromSlider
     ? snapRotationForSlider(value)
     : value;
-  setRotationValue(normalizeRotation(nextValue));
+  const angle = normalizeRotation(nextValue);
+  const changed = angle !== imageState.rotation;
+  setRotationValue(angle);
+  if (!changed) return;
+  fitRotation();
+  backdrop.changed();
   applyImageState();
   syncPreviews();
 }
@@ -320,22 +336,33 @@ function toggleFlip(axis) {
   syncPreviews();
 }
 
-function beginDrag(clientX, clientY) {
-  isDragging = true;
-  startX = clientX;
-  startY = clientY;
-  startLocalOffsetX = imageState.localOffsetX;
-  startLocalOffsetY = imageState.localOffsetY;
+function beginDrag(clientX, clientY, shiftKey) {
+  drag = {
+    startX: clientX, startY: clientY, clientX, clientY,
+    offsetX: imageState.localOffsetX, offsetY: imageState.localOffsetY,
+  };
+  if (shiftKey) continueDrag(clientX, clientY, true);
 }
 
-function continueDrag(clientX, clientY) {
-  if (!isDragging) return;
-  const deltaX = clientX - startX;
-  const deltaY = clientY - startY;
+function continueDrag(clientX, clientY, shiftKey) {
+  if (!drag) return;
+  drag.clientX = clientX;
+  drag.clientY = clientY;
+  const deltaX = clientX - drag.startX;
+  const deltaY = clientY - drag.startY;
   const localDelta = screenVectorToLocal(imageState, deltaX, deltaY);
 
-  imageState.localOffsetX = startLocalOffsetX - localDelta.x;
-  imageState.localOffsetY = startLocalOffsetY - localDelta.y;
+  const previousX = imageState.localOffsetX;
+  const previousY = imageState.localOffsetY;
+  imageState.localOffsetX = drag.offsetX - localDelta.x;
+  imageState.localOffsetY = drag.offsetY - localDelta.y;
+  const snaps = clampImageState(imageState, cropHalfExtent(), shiftKey ? DRAG_SNAP_DISTANCE : 0);
+  if (imageState.localOffsetX === previousX && imageState.localOffsetY === previousY) {
+    backdrop.setSnaps(snaps);
+    return;
+  }
+  rotationCenter = null;
+  backdrop.changed(snaps);
   applyImageState();
   syncPreviews();
 }
@@ -354,7 +381,8 @@ const resetColors = setupColorControls(settings => {
   pendingColorSettings = settings;
   syncPreviews();
   scheduleCropSizeUpdate();
-}, tab => filters.setVisible(tab === "filter-tab"));
+});
+setupEditTabs(tab => filters.setVisible(tab === "filter-tab"));
 
 // Coalesce drag events, but also flush on an export made before the next paint.
 function currentColorTransform() {
@@ -367,17 +395,25 @@ function currentColorTransform() {
 syncFlipButtons();
 
 cropperArea.addEventListener("mousedown", (e) => {
-  if (!cropperArea.classList.contains("has-image")) return;
-  beginDrag(e.clientX, e.clientY);
+  if (e.button !== 0 || !cropperArea.classList.contains("has-image")) return;
+  beginDrag(e.clientX, e.clientY, e.shiftKey);
   e.preventDefault();
 });
 
 document.addEventListener("mousemove", (e) => {
-  continueDrag(e.clientX, e.clientY);
+  continueDrag(e.clientX, e.clientY, e.shiftKey);
 });
 
+function updateDragModifier(event) {
+  if (drag && event.key === "Shift" && !event.repeat) {
+    continueDrag(drag.clientX, drag.clientY, event.shiftKey);
+  }
+}
+window.addEventListener("keydown", updateDragModifier);
+window.addEventListener("keyup", updateDragModifier);
+
 document.addEventListener("mouseup", () => {
-  isDragging = false;
+  drag = null;
 });
 
 cropperArea.addEventListener(
@@ -390,8 +426,9 @@ cropperArea.addEventListener(
       return;
 
     if (e.touches.length === 1) {
-      beginDrag(e.touches[0].clientX, e.touches[0].clientY);
+      beginDrag(e.touches[0].clientX, e.touches[0].clientY, e.shiftKey);
     } else if (e.touches.length === 2) {
+      drag = null;
       lastTouchDistance = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY,
@@ -412,8 +449,8 @@ document.addEventListener(
     )
       return;
 
-    if (e.touches.length === 1 && isDragging) {
-      continueDrag(e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches.length === 1 && drag) {
+      continueDrag(e.touches[0].clientX, e.touches[0].clientY, e.shiftKey);
     } else if (e.touches.length === 2) {
       const currentDistance = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
@@ -428,13 +465,7 @@ document.addEventListener(
             (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
           const centerY =
             (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-          const newZoom = Math.max(
-            100,
-            Math.min(1000, parseInt(zoomRange.value, 10) + delta),
-          );
-          setZoomValue(newZoom);
-          updateZoom(centerX, centerY);
-          syncPreviews();
+          updateZoom(zoomRange.valueAsNumber + delta, centerX, centerY);
         }
       }
 
@@ -446,8 +477,17 @@ document.addEventListener(
   { passive: false },
 );
 
-document.addEventListener("touchend", () => {
-  isDragging = false;
+function endTouch(event) {
+  drag = null;
+  lastTouchDistance = null;
+  if (event.touches.length === 1 && cropperArea.contains(event.target)) {
+    beginDrag(event.touches[0].clientX, event.touches[0].clientY, event.shiftKey);
+  }
+}
+document.addEventListener("touchend", endTouch);
+document.addEventListener("touchcancel", endTouch);
+window.addEventListener("blur", () => {
+  drag = null;
   lastTouchDistance = null;
 });
 
@@ -470,20 +510,10 @@ cropperArea.addEventListener("wheel", (e) => {
   }
 
   const delta = e.deltaY > 0 ? -20 : 20;
-  const newZoom = Math.max(
-    100,
-    Math.min(1000, parseInt(zoomRange.value, 10) + delta),
-  );
-  setZoomValue(newZoom);
-  updateZoom(mouseX, mouseY);
-  syncPreviews();
-});
+  updateZoom(zoomRange.valueAsNumber + delta, mouseX, mouseY);
+}, { passive: false });
 
-zoomRange.addEventListener("input", () => {
-  updateZoomSlider();
-  updateZoom(cropperArea.offsetWidth / 2, cropperArea.offsetHeight / 2);
-  syncPreviews();
-});
+zoomRange.addEventListener("input", () => updateZoom(zoomRange.valueAsNumber));
 
 rotationRange.addEventListener("input", event => {
   updateRotation(rotationRange.valueAsNumber, { fromSlider: event.detail?.source !== "wheel" });
@@ -497,7 +527,10 @@ flipVBtn.addEventListener("click", () => {
   toggleFlip("y");
 });
 
-centerBtn.addEventListener("click", centerImage);
+centerBtn.addEventListener("click", () => {
+  centerImage();
+  backdrop.changed({ x: 0, y: 0 });
+});
 resetBtn.addEventListener("click", () => {
   framePresets.setUrl(initialFrameUrl);
   resetImageEdits();
@@ -506,10 +539,11 @@ resetBtn.addEventListener("click", () => {
 window.addEventListener("resize", () => {
   if (!cropperArea.classList.contains("has-image")) return;
   const previousWidth = imageState.width;
-  refreshImageSize();
-  const ratio = imageState.width / previousWidth;
-  imageState.localOffsetX *= ratio;
-  imageState.localOffsetY *= ratio;
+  setEffectiveZoom(imageState.zoom, getBaseSize());
+  const scale = imageState.width / previousWidth;
+  imageState.localOffsetX *= scale;
+  imageState.localOffsetY *= scale;
+  clampImageState(imageState, cropHalfExtent());
   applyPreviewRadius(savedRadius);
   applyImageState();
   syncPreviews();
@@ -521,7 +555,6 @@ function savePreviewRadius(radius) {
   localStorage.setItem("cropperRadius", savedRadius);
   applyPreviewRadius(savedRadius);
   updateRadiusSlider();
-  if (!canShowEdgeHint()) hideEdgeHint();
 }
 
 prevRange.addEventListener("input", () => savePreviewRadius(prevRange.value));
@@ -596,7 +629,57 @@ downloadBtn.addEventListener("click", async () => {
 
 setupImageInput(cropperArea, displayImage);
 
+function finishImageReveal() {
+  if (!cropperArea.classList.contains("is-revealing")) return;
+  cropperArea.classList.remove("is-revealing");
+  cropperBorder.style.removeProperty("--corner-start");
+  cropperBorder.style.removeProperty("--corner-end");
+  cropperBorder.style.removeProperty("--corner-peak");
+  if (!cropperArea.classList.contains("is-morphing")) setUploadContour(previewPath);
+}
+
+function finishCornerMorph() {
+  cropperArea.classList.remove("is-morphing");
+  cropperArea.style.removeProperty("--empty-clip");
+  cropperArea.style.removeProperty("--image-clip");
+  cropperArea.style.removeProperty("--peak-clip");
+  if (previewPath && !cropperArea.classList.contains("is-revealing")) setUploadContour(previewPath);
+}
+
+cropperBorder.addEventListener("animationend", event => {
+  if (event.animationName === "crop-pulse-release") finishImageReveal();
+});
+cropperArea.addEventListener("animationend", event => {
+  if (event.animationName === "upload-corner-morph" &&
+      !cropperArea.getAnimations().some(anim => anim.animationName === event.animationName && anim.playState === "running")) {
+    finishCornerMorph();
+  }
+});
+reducedMotion.addEventListener("change", () => {
+  if (reducedMotion.matches) {
+    finishImageReveal();
+    finishCornerMorph();
+  }
+});
+window.addEventListener("dragenter", event => {
+  if (event.dataTransfer?.types.includes("Files")) {
+    finishImageReveal();
+    finishCornerMorph();
+  }
+});
+
 function displayImage(img, file) {
+  finishImageReveal();
+  if (!currentImage && !reducedMotion.matches) {
+    const { offsetWidth: width, offsetHeight: height } = cropperArea;
+    const radius = parseFloat(getComputedStyle(cropperArea).borderTopLeftRadius);
+    if (width && height) {
+      previewRadius = radius * 100 / Math.min(width, height);
+      previewPath = getSquirclePath(width, height, previewRadius, 0);
+      cropperArea.style.clipPath = `path("${previewPath}")`;
+      cropperArea.classList.add("is-revealing");
+    }
+  }
   currentImage = img;
   imageName = file.name;
   const dot = imageName.lastIndexOf(".");
@@ -623,11 +706,12 @@ function displayImage(img, file) {
 }
 
 function resetImageEdits() {
-  hideEdgeHint();
+  backdrop.reset();
   resetColors();
   filters.reset();
 
-  setZoomValue(100);
+  manualZoom = 1;
+  setEffectiveZoom(manualZoom, getBaseSize());
   setRotationValue(0);
   imageState.flipX = 1;
   imageState.flipY = 1;
@@ -635,11 +719,11 @@ function resetImageEdits() {
   prevRange.value = savedRadius;
   applyPreviewRadius(savedRadius);
   updateRadiusSlider();
-  refreshImageSize();
   centerImage();
 }
 
 function centerImage() {
+  rotationCenter = null;
   imageState.localOffsetX = 0;
   imageState.localOffsetY = 0;
   applyImageState();
