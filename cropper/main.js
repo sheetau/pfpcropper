@@ -34,7 +34,7 @@ import {
   snapRotationForSlider,
 } from "./geometry.js";
 
-setupControlHints();
+const dismissHint = setupControlHints();
 const cropperArea = document.getElementById("cropper");
 const cropperBorder = document.getElementById("cropper-border");
 const setUploadContour = setupUploadPulse(cropperBorder, cropperArea);
@@ -732,6 +732,7 @@ function displayImage(img, file) {
   fileExtension.textContent = imageName.slice(split);
   fileName.dataset.tooltip = imageName + " · Remove image";
   fileSize.textContent = formatFileSize(file.size);
+  dismissHint(uploadPrompt);
   uploadPrompt.style.display = "none";
   panelReveal.show();
   initialFrameUrl = framePresets.getUrl();

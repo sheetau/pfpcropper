@@ -3,6 +3,11 @@
   inherits: false;
   initial-value: 0;
 }
+@property --pulse-reveal {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
 @property --pulse-strength {
   syntax: "<number>";
   inherits: true;
@@ -45,7 +50,12 @@
   pointer-events: none;
   overflow: hidden;
   border-radius: inherit;
-  transition: var(--transition-opacity), --pulse-activity var(--duration-medium) ease-in-out;
+  transition: var(--transition-opacity), --pulse-activity var(--duration-medium) ease-in-out,
+    --pulse-reveal var(--duration-medium) var(--ease-out);
+}
+#cropper:not(.has-image) + .upload-pulse:not([data-pulse-ready]),
+#initial-drop > .upload-pulse:not([data-pulse-ready]) {
+  --pulse-reveal: 0;
 }
 
 .upload-pulse::before,
@@ -63,7 +73,7 @@
   background: var(--pulse-inner);
   mask-image: linear-gradient(white, transparent var(--pulse-mask-depth), transparent calc(100% - var(--pulse-mask-depth)), white),
     linear-gradient(to right, white, transparent var(--pulse-mask-depth), transparent calc(100% - var(--pulse-mask-depth)), white);
-  opacity: .44;
+  opacity: calc(.44 * var(--pulse-reveal));
 }
 .upload-pulse::after,
 .pulse-bloom {
@@ -73,14 +83,14 @@
 }
 .upload-pulse::after {
   content: "";
-  background: var(--pulse-ring), rgb(255 255 255 / calc(.14 * var(--pulse-strength)));
+  background: var(--pulse-ring, none), rgb(255 255 255 / calc(.14 * var(--pulse-strength)));
   opacity: 1;
 }
 .pulse-bloom {
   z-index: 1;
   background: var(--pulse-bloom);
   filter: blur(8px) var(--pulse-color);
-  opacity: var(--pulse-bloom-opacity, .3);
+  opacity: calc(var(--pulse-bloom-opacity, .3) * var(--pulse-reveal));
 }
 .upload-pulse[data-contour]::before {
   mask: var(--pulse-feather) center / 100% 100%;

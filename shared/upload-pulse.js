@@ -86,7 +86,7 @@ function tick(now) {
   frame = visible.size && !reduced.matches ? requestAnimationFrame(tick) : 0;
 }
 
-function gradient([w, h], light, layer = "edge") {
+function gradient([w, h], light, layer = "ring") {
   const { index, x, y, scaleX, scaleY, slideX, slideY, liftX, liftY, horizontal, region, quad, fringe } = light;
   const accent = layer === "accent";
   const frozen = layer === "bloom";
@@ -106,7 +106,7 @@ function gradient([w, h], light, layer = "edge") {
   }
   const cx = center(x, slideX, liftX);
   const cy = center(y, slideY, liftY);
-  const gain = accent ? ` * .38 * var(--pulse-lift${index})` : "";
+  const gain = accent ? ` * .38 * var(--pulse-lift${index})` : layer === "ring" ? " * var(--pulse-reveal)" : "";
   const alpha = frozen ? ".38" : `calc(var(--pulse-${quad}) * var(--pulse-crest${index})${gain})`;
   // Keep the source's linear alpha falloff. Dispersion shows only in the
   // tail of each footprint, where the colour channels fall off unevenly.
@@ -128,7 +128,7 @@ function maskImage(width, height, d, depth) {
 
 function prepare(host, contour) {
   const { clientWidth: width, clientHeight: height } = host;
-  if (!width || !height) return;
+  if (!width || !height) return false;
   const ring = [], inner = [], accents = [], bloom = [];
   const shortEdge = Math.min(width, height);
   const feather = Math.max(1, Math.round(shortEdge * .13));
@@ -180,7 +180,7 @@ function prepare(host, contour) {
       liftX: nx * depth * .42, liftY: ny * depth * .42,
     };
     ring.push(gradient(rimSize, light));
-    inner.push(gradient(innerSize, light));
+    inner.push(gradient(innerSize, light, "inner"));
     accents.push(gradient(innerSize, light, "accent"));
     if (bloomSize) bloom.push(gradient(bloomSize, light, "bloom"));
   }
@@ -190,6 +190,7 @@ function prepare(host, contour) {
   for (const [name, layers] of [["ring", ring], ["inner", [...accents, ...inner]], ["bloom", bloom]]) {
     host.style.setProperty("--pulse-" + name, layers.join(","));
   }
+  return true;
 }
 
 export function setupUploadPulse(host, source = host.parentElement) {
@@ -201,11 +202,12 @@ export function setupUploadPulse(host, source = host.parentElement) {
     if (inView && !document.hidden &&
         !getComputedStyle(host).getPropertyValue("--pulse-paused").trim()) {
       if (dirty) {
-        prepare(host, contour);
+        if (!prepare(host, contour)) return;
         dirty = false;
       }
       visible.add(host);
       paint(host, reduced.matches ? 1.2 : performance.now() / 1000);
+      host.toggleAttribute("data-pulse-ready", true);
       if (!frame && !reduced.matches) frame = requestAnimationFrame(tick);
     } else {
       visible.delete(host);

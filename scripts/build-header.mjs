@@ -66,8 +66,12 @@ function optimizeMetal(source) {
 }
 
 await build({
-  entryPoints: ["cropper/header.js"],
-  outfile: "cropper/header.min.js",
+  entryPoints: { header: "cropper/header.js", "header-3d": "cropper/avatar-3d.js" },
+  outdir: "cropper",
+  entryNames: "[name].min",
+  chunkNames: "header-shared.min",
+  splitting: true,
+  loader: { ".svg": "text" },
   bundle: true,
   format: "esm",
   minify: true,
