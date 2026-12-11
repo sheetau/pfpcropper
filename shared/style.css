@@ -245,7 +245,7 @@ kbd.is-pressed {
   background: var(--color-chip);
 }
 
-.page-title-group svg:not(.merger-avatar) {
+.page-title-group svg:not(.merger-avatar, .eye-tracker) {
   width: var(--size-icon-md);
   height: var(--size-icon-md);
   flex-shrink: 0;
@@ -262,7 +262,8 @@ kbd.is-pressed {
   align-self: center;
   pointer-events: none;
 }
-.cropper-avatar img {
+.cropper-avatar img,
+.cropper-avatar .eye-tracker {
   width: 100%;
   height: 100%;
 }
