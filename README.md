@@ -6,7 +6,7 @@ Crop a square profile picture and see how it looks as a Discord avatar, a server
 
 Drop an image anywhere on the page, choose a file, or paste one from your clipboard. Drag to position the crop, then zoom, rotate, or flip it. Try a Discord avatar frame or adjust the corner radius to see how the edges will look in the previews. [View the crop controls](assets/previews/cropper-controls.png).
 
-Fine-tune brightness, contrast, saturation, and warmth, then try one of the 16 filters. Select a filter and drag its thumbnail left or right to adjust its strength. Download your finished crop or copy it to the clipboard.
+Shape shadows, midtones, and highlights with the RGB tone curve. Click to add a point, drag it to adjust the curve, or drag an interior point outside the graph to remove it. Adjust saturation and warmth with the two vertical sliders, then try one of the 16 filters. Select a filter and drag its thumbnail left or right to adjust its strength. Download your finished crop or copy it to the clipboard.
 
 The empty cropper shows the steps and keyboard shortcuts. Open an image with **Ctrl+O** and save the crop with **Ctrl+S**. Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel. **1–3** switches tabs. Undo with **Ctrl+Z** and redo with **Ctrl+Shift+Z**, including image replacements and removals. Use **⌘** in place of **Ctrl** on Mac.
 

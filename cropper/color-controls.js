@@ -1,10 +1,15 @@
 import { setupRangeControl } from "./range-control.js";
+import { setupCurveEditor } from "./curve-editor.js";
+import { IDENTITY_CURVE } from "./tone-curve.js";
 
 const ZERO_SNAP_DISTANCE = 3;
 
-export function setupColorControls(onChange) {
-  const settings = {};
-  const inputs = [...document.querySelectorAll("#color-panel input")];
+export function setupColorControls(inputs, onChange) {
+  let settings = { curve: IDENTITY_CURVE, saturation: 0, warmth: 0 };
+  const setCurve = setupCurveEditor(document.querySelector(".curve-editor"), curve => {
+    settings = { ...settings, curve };
+    onChange(settings, "curve");
+  });
   const updates = inputs.map(input => {
     const update = setupRangeControl(input);
     let usingKeyboard = false;
@@ -13,13 +18,15 @@ export function setupColorControls(onChange) {
     input.addEventListener("input", event => {
       if (!event.detail?.source && !usingKeyboard && Math.abs(input.valueAsNumber) <= ZERO_SNAP_DISTANCE) input.value = "0";
       if (settings[input.name] === input.valueAsNumber) return;
-      settings[input.name] = input.valueAsNumber;
+      settings = { ...settings, [input.name]: input.valueAsNumber };
       update();
       onChange(settings, input.name);
     });
     return update;
   });
-  return function setColors(values = {}) {
+  function setColors(values = {}) {
+    settings = { curve: values.curve ?? IDENTITY_CURVE };
+    setCurve(settings.curve);
     inputs.forEach((input, i) => {
       input.disabled = false;
       input.value = values[input.name] ?? input.defaultValue;
@@ -27,5 +34,6 @@ export function setupColorControls(onChange) {
       updates[i]();
     });
     onChange(settings);
-  };
+  }
+  return { setColors, snapshot: () => settings };
 }

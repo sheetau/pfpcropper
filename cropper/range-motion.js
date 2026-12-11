@@ -46,9 +46,8 @@ export function setupRangeMotion(fill) {
       return;
     }
     if (frame) return;
-    const bounds = fill.parentElement.getBoundingClientRect();
-    width = bounds.width;
-    halfHeight = bounds.height / 2;
+    width = fill.parentElement.clientWidth;
+    halfHeight = fill.parentElement.clientHeight / 2;
     if (!width || !halfHeight) {
       rest();
       return;

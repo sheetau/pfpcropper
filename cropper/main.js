@@ -43,7 +43,7 @@ const panelReveal = setupPanelReveal(cropperArea, reducedMotion);
 const cornerLines = document.querySelectorAll("#placeholder line");
 const previewImage = document.getElementById("preview-image");
 const colorPreview = document.getElementById("color-preview");
-const colorInputs = [...document.querySelectorAll("#color-panel input")];
+const colorInputs = [...document.querySelectorAll('#color-panel input[type="range"]')];
 const backdropSurface = document.getElementById("crop-backdrop");
 const uploadPrompt = document.getElementById("upload-prompt");
 const fileName = document.getElementById("file-name");
@@ -375,7 +375,7 @@ const filters = setupFilterControls(renderCurrentViewToCanvas, (lut, strength, e
   }
   if (edit) history.record(edit, edit !== "select");
 });
-const setColors = setupColorControls((settings, edit) => {
+const { setColors, snapshot: colorSnapshot } = setupColorControls(colorInputs, (settings, edit) => {
   pendingColorSettings = settings;
   if (edit) history.record(edit, true);
   syncPreviews();
@@ -611,7 +611,7 @@ function getExportInputs() {
   const lut = filterStrength ? activeLut : null;
   return [
     currentImage, cropperArea.offsetWidth, width, height, localOffsetX, localOffsetY, rotation, flipX, flipY,
-    ...colorInputs.map(input => input.valueAsNumber), lut, lut ? filterStrength : 0,
+    colorSnapshot(), lut, lut ? filterStrength : 0,
   ];
 }
 
@@ -843,7 +843,7 @@ const history = createEditHistory({
       flipX: imageState.flipX, flipY: imageState.flipY,
       x: imageState.width ? imageState.localOffsetX / imageState.width : 0,
       y: imageState.height ? imageState.localOffsetY / imageState.height : 0,
-      colors: Object.fromEntries(colorInputs.map(input => [input.name, input.valueAsNumber])),
+      colors: colorSnapshot(),
       filter: filters.snapshot(),
     },
   }),
