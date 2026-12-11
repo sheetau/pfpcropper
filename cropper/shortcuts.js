@@ -6,7 +6,7 @@ export function setupCropShortcuts({ hasImage, move, rotate, zoom, cycleFilter, 
   const tabs = [...document.querySelectorAll(".edit-tabs [role=tab]")];
   const directions = { w: [0, 1], a: [1, 0], s: [0, -1], d: [-1, 0] };
   const buttons = { h: "flip-h-btn", v: "flip-v-btn", c: "center-btn", "0": "reset-btn" };
-  const colors = { b: "brightness-range", k: "contrast-range", u: "saturation-range", t: "warmth-range" };
+  const colors = { u: "saturation-range", t: "warmth-range" };
 
   setupFileShortcuts(() => byId("file-input").click(), byId("download-btn"));
   window.addEventListener("keydown", event => {

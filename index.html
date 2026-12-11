@@ -255,10 +255,6 @@
                 <dt><kbd>←</kbd> / <kbd>→</kbd></dt>
                 <dd>Strength ±5 · <kbd>Shift</kbd> for 1</dd>
               </div>
-              <div data-chords="B K Shift+B Shift+K">
-                <dt><kbd>B</kbd> / <kbd>K</kbd></dt>
-                <dd>Brightness / contrast +5</dd>
-              </div>
               <div data-chords="U T Shift+U Shift+T">
                 <dt><kbd>U</kbd> / <kbd>T</kbd></dt>
                 <dd>Saturation / warmth +5</dd>
@@ -576,53 +572,20 @@
             </div>
             <div
               id="color-panel"
-              class="control u-flex u-column"
+              class="control"
               role="tabpanel"
               aria-labelledby="color-tab"
               hidden
             >
               <div
-                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+                class="range-control range-vertical u-relative u-control-bg u-radius-sm u-overflow-hidden"
               >
-                <input
-                  type="range"
-                  id="brightness-range"
-                  data-tooltip="Brightness ±5&#10;Arrow keys (Shift for 1)"
-                  data-keys="B / Shift+B&#10;← / →"
-                  name="brightness"
-                  aria-label="Brightness"
-                  class="u-absolute u-fill u-clickable"
-                  min="-100"
-                  max="100"
-                  value="0"
-                  disabled
-                />
-              </div>
-              <div
-                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
-              >
-                <input
-                  type="range"
-                  id="contrast-range"
-                  data-tooltip="Contrast ±5&#10;Arrow keys (Shift for 1)"
-                  data-keys="K / Shift+K&#10;← / →"
-                  name="contrast"
-                  aria-label="Contrast"
-                  class="u-absolute u-fill u-clickable"
-                  min="-100"
-                  max="100"
-                  value="0"
-                  disabled
-                />
-              </div>
-              <div
-                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
-              >
+                <svg class="u-icon-sm" aria-hidden="true"><use href="./assets/icons/controls.svg#droplet" /></svg>
                 <input
                   type="range"
                   id="saturation-range"
                   data-tooltip="Saturation ±5&#10;Arrow keys (Shift for 1)"
-                  data-keys="U / Shift+U&#10;← / →"
+                  data-keys="U / Shift+U&#10;↑ / ↓"
                   name="saturation"
                   aria-label="Saturation"
                   class="u-absolute u-fill u-clickable"
@@ -633,13 +596,14 @@
                 />
               </div>
               <div
-                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+                class="range-control range-vertical u-relative u-control-bg u-radius-sm u-overflow-hidden"
               >
+                <svg class="u-icon-sm" aria-hidden="true"><use href="./assets/icons/controls.svg#thermometer" /></svg>
                 <input
                   type="range"
                   id="warmth-range"
                   data-tooltip="Warmth ±5&#10;Arrow keys (Shift for 1)"
-                  data-keys="T / Shift+T&#10;← / →"
+                  data-keys="T / Shift+T&#10;↑ / ↓"
                   name="warmth"
                   aria-label="Warmth"
                   class="u-absolute u-fill u-clickable"
@@ -648,6 +612,27 @@
                   value="0"
                   disabled
                 />
+              </div>
+              <div class="curve-editor u-control-bg u-relative u-radius-sm">
+                <div
+                  class="curve-graph"
+                  tabindex="0"
+                  role="group"
+                  aria-label="RGB tone curve"
+                  aria-describedby="curve-help"
+                  data-tooltip="RGB tone curve&#10;Shadows → midtones → highlights&#10;Click to add a point. Drag up to lighten or down to darken.&#10;Drag an interior point outside to remove it."
+                >
+                  <svg class="curve-grid" viewBox="0 0 4 4" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M1 0v4 M3 0v4 M0 1h4 M0 3h4" />
+                    <path class="curve-midline" d="M2 0v4 M0 2h4" />
+                  </svg>
+                  <svg class="curve-plot" viewBox="0 0 255 255" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="curve-diagonal" d="M0 255 255 0" />
+                    <polyline class="curve-line" />
+                    <g class="curve-points"></g>
+                  </svg>
+                </div>
+                <p class="visually-hidden" id="curve-help">Click to add a point. Drag an interior point outside to remove it. Use [ and ] to select, arrow keys to move, Insert to add, or Delete to remove.</p>
               </div>
             </div>
 

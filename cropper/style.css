@@ -1068,6 +1068,104 @@ main {
 .range-label.is-near-marker > span {
   transform: scale(var(--range-label-scale));
 }
+
+#color-panel:not([hidden]) {
+  --panel-height: calc(4 * var(--size-control-height) + 3 * var(--space-md));
+  --vertical-width: max(var(--space-5xl), calc(4ch + 2 * var(--space-3xs)));
+  display: grid;
+  height: var(--panel-height);
+  grid-template-columns: repeat(2, var(--vertical-width)) minmax(0, 1fr);
+}
+.range-vertical {
+  height: 100%;
+}
+.range-vertical input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  touch-action: none;
+}
+.range-vertical input[type="range"]::-webkit-slider-thumb {
+  width: var(--size-thumb-height);
+  height: var(--size-range-marker-width);
+}
+.range-vertical input[type="range"]::-moz-range-thumb {
+  width: var(--size-thumb-height);
+  height: var(--size-range-marker-width);
+}
+.range-axis {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: var(--panel-height);
+  height: var(--vertical-width);
+  transform-origin: top left;
+  transform: rotate(-90deg);
+}
+.range-vertical .range-text {
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  padding: var(--space-md) 0;
+}
+.range-vertical .range-label > span {
+  transform-origin: center bottom;
+}
+.range-vertical .range-value > span {
+  transform-origin: center top;
+}
+.range-vertical .range-label svg {
+  display: block;
+}
+.curve-editor {
+  min-width: 0;
+  border: var(--border-panel);
+}
+.curve-graph, .curve-grid, .curve-plot {
+  position: absolute;
+  inset: 0;
+}
+.curve-graph {
+  border-radius: inherit;
+  cursor: crosshair;
+  touch-action: none;
+}
+.curve-graph:focus-visible {
+  outline: var(--guide-width) solid var(--color-secondary);
+}
+.curve-plot {
+  overflow: visible;
+  pointer-events: none;
+}
+.curve-grid, .curve-plot {
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.curve-editor :is(path, polyline) {
+  vector-effect: non-scaling-stroke;
+}
+.curve-grid {
+  stroke: var(--color-white-10);
+  stroke-width: var(--guide-width);
+}
+.curve-midline {
+  stroke-width: calc(2 * var(--guide-width));
+}
+.curve-diagonal {
+  stroke: var(--color-secondary);
+}
+.curve-line {
+  stroke: var(--color-action);
+  stroke-width: calc(1.5 * var(--guide-width));
+  stroke-linejoin: round;
+}
+.curve-points {
+  stroke: var(--color-action);
+  stroke-width: var(--space-xs);
+  stroke-linecap: round;
+}
+.curve-points .selected {
+  stroke-width: var(--space-md);
+}
 @media (prefers-reduced-motion: reduce) {
   .range-marker,
   .range-marker::before,

@@ -1,3 +1,5 @@
+import { IDENTITY_CURVE, sampleCurve } from "./tone-curve.js";
+
 // Bradford chromatic adaptation, expressed in linear sRGB: RGB → XYZ → cone
 // responses, scale by destination/source white, then transform back to RGB.
 // Endpoints use CIE daylight whites D50 and D75 relative to the sRGB D65 white.
@@ -29,30 +31,11 @@ function lookupIndex(value) {
   return (value + 0.5) | 0;
 }
 
-let lastContrast;
-let toneCurve;
-function getToneCurve(contrast) {
-  if (!contrast) return null;
-  if (contrast === lastContrast) return toneCurve;
-  // An S-curve in luminance: anchor black, 18% middle gray and white.
-  // Store the luminance gain so the curve can preserve channel ratios.
-  const pivotOdds = 0.18 / (1 - 0.18);
-  const slope = 2 ** (contrast / 100);
-  toneCurve = Float32Array.from({ length: steps + 1 }, (_, i) => {
-    if (i === steps) return 1;
-    const y = Math.max(1, i) / steps;
-    const odds = pivotOdds * (y / ((1 - y) * pivotOdds)) ** slope;
-    return odds / ((1 + odds) * y);
-  });
-  lastContrast = contrast;
-  return toneCurve;
-}
-
-export function createColorTransform({ brightness, contrast, saturation, warmth }) {
-  if (!(brightness || contrast || saturation || warmth)) return null;
-  const exposure = 2 ** (brightness / 50);
-  if (!(contrast || saturation || warmth)) {
-    const channel = Uint8Array.from(decode, linear => encode[lookupIndex(exposure * linear * steps)]);
+export function createColorTransform({ curve = IDENTITY_CURVE, saturation, warmth }) {
+  const identity = curve[0][0] === 0 && curve.at(-1)[0] === 255 && curve.every(([x, y]) => x === y);
+  if (identity && !saturation && !warmth) return null;
+  const channel = identity ? null : Uint8Array.from(sampleCurve(curve), Math.round);
+  if (!saturation && !warmth) {
     return (source, output = source) => {
       for (let i = 0; i < source.length; i += 4) {
         output[i] = channel[source[i]];
@@ -66,33 +49,28 @@ export function createColorTransform({ brightness, contrast, saturation, warmth 
   const white = warmth > 0 ? D65_TO_D50 : D65_TO_D75;
   const amount = Math.abs(warmth) / 100;
   const chroma = 1 + saturation / 100;
-  const curve = getToneCurve(contrast);
+  const linear = channel ? Float32Array.from(channel, value => decode[value]) : decode;
 
-  // Combine white balance, exposure and luminance-preserving saturation
+  // Combine white balance and luminance-preserving saturation
   // before visiting pixels. Only the final sRGB encoding clips out-of-gamut RGB.
   const matrix = white.map((v, i) => (i % 4 === 0 ? 1 - amount : 0) + amount * v);
   for (let col = 0; col < 3; col++) {
     const gray = luminance.reduce((sum, w, row) => sum + w * matrix[3 * row + col], 0);
     for (let row = 0; row < 3; row++) {
       const i = 3 * row + col;
-      matrix[i] = exposure * (gray + chroma * (matrix[i] - gray));
+      matrix[i] = gray + chroma * (matrix[i] - gray);
     }
   }
   const [rr, rg, rb, gr, gg, gb, br, bg, bb] = matrix;
   return (source, output = source) => {
     for (let i = 0; i < source.length; i += 4) {
-      const r = decode[source[i]], g = decode[source[i + 1]], b = decode[source[i + 2]];
+      const r = linear[source[i]], g = linear[source[i + 1]], b = linear[source[i + 2]];
       const red = rr * r + rg * g + rb * b;
       const green = gr * r + gg * g + gb * b;
       const blue = br * r + bg * g + bb * b;
-      let scale = steps;
-      if (curve) {
-        const y = red * luminance[0] + green * luminance[1] + blue * luminance[2];
-        scale *= curve[lookupIndex(y * steps)];
-      }
-      output[i] = encode[lookupIndex(red * scale)];
-      output[i + 1] = encode[lookupIndex(green * scale)];
-      output[i + 2] = encode[lookupIndex(blue * scale)];
+      output[i] = encode[lookupIndex(red * steps)];
+      output[i + 1] = encode[lookupIndex(green * steps)];
+      output[i + 2] = encode[lookupIndex(blue * steps)];
       output[i + 3] = source[i + 3];
     }
   };
