@@ -186,6 +186,7 @@ function createTooltip(hasGuide) {
       for (const token of binding.split("+")) {
         const cap = document.createElement("kbd");
         cap.textContent = token === "Ctrl" && mac ? "⌘" : (aliases[token] || token);
+        if (cap.textContent === "⌘") cap.className = "command-key";
         chord.append(cap);
       }
       keys.append(chord);
