@@ -1,8 +1,9 @@
 import "./towavue-badge.js";
 import { setupEyeTracker } from "./eye-tracker.js";
 
-if (new URLSearchParams(location.search).get("avatar") === "3d") {
+const avatar = document.querySelector(".page-title-link .cropper-avatar");
+if (avatar && new URLSearchParams(location.search).get("avatar") === "3d") {
   await import("./avatar-3d.js");
-} else {
-  setupEyeTracker(document.querySelector(".cropper-avatar"));
+} else if (avatar) {
+  setupEyeTracker(avatar);
 }

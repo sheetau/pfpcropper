@@ -14,8 +14,8 @@
   initial-value: 1;
 }
 
-#cropper:not(.has-image),
-#cropper:not(.has-image) + .upload-pulse,
+:is(#cropper, #icon-preview):not(.has-image),
+:is(#cropper, #icon-preview):not(.has-image) + .upload-pulse,
 #initial-drop {
   border-radius: var(--space-3xl);
 }
@@ -44,6 +44,20 @@
   }
 }
 
+@keyframes crop-pulse-release {
+  from {
+    --pulse-strength: 1;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    --pulse-strength: 0;
+    opacity: 0;
+  }
+}
+
 .upload-pulse {
   position: absolute;
   inset: 0;
@@ -53,7 +67,7 @@
   transition: var(--transition-opacity), --pulse-activity var(--duration-medium) ease-in-out,
     --pulse-reveal var(--duration-medium) var(--ease-out);
 }
-#cropper:not(.has-image) + .upload-pulse:not([data-pulse-ready]),
+:is(#cropper, #icon-preview):not(.has-image) + .upload-pulse:not([data-pulse-ready]),
 #initial-drop > .upload-pulse:not([data-pulse-ready]) {
   --pulse-reveal: 0;
 }
@@ -100,7 +114,8 @@
   mask: var(--pulse-outline) center / 100% 100%;
 }
 
-:is(#cropper:not(.has-image):is(:hover, :focus-within), #cropper.is-file-over) + .upload-pulse,
+:is(#cropper, #icon-preview):not(.has-image):is(:hover, :focus-within) + .upload-pulse,
+:is(#cropper, #icon-preview).is-file-over + .upload-pulse,
 #initial-drop:is(:hover, :focus-visible, .is-drag-target) > .upload-pulse,
 #workspace:has(.add-btn:is(:hover, :focus-visible)) #initial-drop > .upload-pulse,
 .add-btn.is-drag-target > .upload-pulse {

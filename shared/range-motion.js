@@ -1,30 +1,33 @@
 // Gooey Move on one axis. Only the painted bar follows the spring.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
+export function advanceSpring(spring, elapsed, stiffness = 380, damping = 18) {
+  while (elapsed > 0) {
+    const dt = Math.min(elapsed, 1 / 120);
+    spring.velocity += ((spring.target - spring.position) * stiffness - spring.velocity * damping) * dt;
+    spring.position += spring.velocity * dt;
+    elapsed -= dt;
+  }
+}
+
 export function setupRangeMotion(fill) {
-  let progress, position, width, halfHeight, lastTime;
-  let velocity = 0, frame = 0;
+  const spring = { velocity: 0 };
+  let width, halfHeight, lastTime, frame = 0;
 
   function rest() {
     cancelAnimationFrame(frame);
     frame = 0;
-    position = progress;
-    velocity = 0;
+    spring.position = spring.target;
+    spring.velocity = 0;
     fill.style.removeProperty("--move-offset");
     fill.style.removeProperty("--move-scale-y");
   }
 
   function paint(now) {
-    let elapsed = Math.min((now - lastTime) / 1000, .064);
+    advanceSpring(spring, Math.min((now - lastTime) / 1000, .064));
     lastTime = now;
-    while (elapsed > 0) {
-      const dt = Math.min(elapsed, 1 / 120);
-      velocity += ((progress - position) * 380 - velocity * 18) * dt;
-      position += velocity * dt;
-      elapsed -= dt;
-    }
-    const speed = Math.abs(velocity) * width;
-    const lag = (position - progress) * width;
+    const speed = Math.abs(spring.velocity) * width;
+    const lag = (spring.position - spring.target) * width;
     if (Math.abs(lag) < .05 && speed < 1) {
       rest();
       return;
@@ -39,9 +42,9 @@ export function setupRangeMotion(fill) {
 
   reducedMotion.addEventListener("change", rest);
   return value => {
-    if (progress === value) return;
-    progress = value;
-    if (position === undefined || reducedMotion.matches) {
+    if (spring.target === value) return;
+    spring.target = value;
+    if (spring.position === undefined || reducedMotion.matches) {
       rest();
       return;
     }
