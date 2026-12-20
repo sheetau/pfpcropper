@@ -355,13 +355,13 @@ function continueDrag(clientX, clientY, shiftKey) {
 const updateZoomSlider = setupRangeControl(zoomRange, "%");
 const updateRotationSlider = setupRangeControl(rotationRange, "°");
 const updateRadiusSlider = setupRangeControl(prevRange, "%");
-const filters = setupFilterControls(renderCurrentViewToCanvas, (lut, strength, edit) => {
+const filters = setupFilterControls(renderCurrentViewToCanvas, syncPreviews, (lut, strength, edit) => {
   if (activeLut !== lut || filterStrength !== strength) {
     activeLut = lut;
     filterStrength = strength;
-    syncPreviews();
     scheduleCropSizeUpdate();
   }
+  syncPreviews();
   if (edit) history.record(edit, edit !== "select");
 });
 const { setColors, snapshot: colorSnapshot } = setupColorControls(colorInputs, (settings, edit) => {
@@ -777,7 +777,8 @@ function syncPreviews() {
     const adjust = currentColorTransform();
     const lut = filterStrength ? activeLut : null;
     const size = adjust || lut ? getColorPreviewSize() : 0;
-    previews.render(size, adjust, lut, filterStrength);
+    const filterTile = filters.preparePreviews(adjust);
+    previews.render(size, adjust, lut, filterStrength, filterTile);
   });
 }
 

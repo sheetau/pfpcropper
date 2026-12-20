@@ -213,6 +213,7 @@ function createTooltip(hasGuide) {
 
   function render(switching) {
     if (!anchor) return;
+    if (anchor.matches(":disabled")) return hide();
     const label = anchor.dataset.tooltip || anchor.getAttribute("aria-label");
     if (!label) return hide();
     const labels = label.split("\n");
@@ -278,7 +279,7 @@ function createTooltip(hasGuide) {
     anchor.setAttribute("aria-describedby", [anchor.getAttribute("aria-describedby"), tip.id].filter(Boolean).join(" "));
     tip.classList.add("is-visible");
     observer.observe(anchor);
-    changes.observe(anchor, { attributes: true, attributeFilter: ["aria-label", "data-tooltip", "data-keys"] });
+    changes.observe(anchor, { attributes: true, attributeFilter: ["aria-label", "data-tooltip", "data-keys", "disabled"] });
   }
 
   function hover(event) {

@@ -2,6 +2,10 @@ import { applyFilter, blendFilter } from "./filter-lut.js";
 
 const PREVIEW_RENDER_SCALE = 2;
 
+export function previewPixels(length) {
+  return Math.max(1, Math.round(length * window.devicePixelRatio * PREVIEW_RENDER_SCALE));
+}
+
 export function createPreviewRenderer(colorPreview, previewImage, previewTargets, renderCurrentViewToCanvas) {
   const colorContext = colorPreview.getContext("2d", { willReadFrequently: true });
   const previewContexts = new Map();
@@ -19,9 +23,8 @@ export function createPreviewRenderer(colorPreview, previewImage, previewTargets
       ctx = canvas.getContext("2d");
       previewContexts.set(target, ctx);
     }
-    const scale = window.devicePixelRatio * PREVIEW_RENDER_SCALE;
-    const width = Math.max(1, Math.round(target.clientWidth * scale));
-    const height = Math.max(1, Math.round(target.clientHeight * scale));
+    const width = previewPixels(target.clientWidth);
+    const height = previewPixels(target.clientHeight);
     if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
       if (ctx.canvas.width !== width) ctx.canvas.width = width;
       if (ctx.canvas.height !== height) ctx.canvas.height = height;
@@ -64,7 +67,7 @@ export function createPreviewRenderer(colorPreview, previewImage, previewTargets
     colorContext.putImageData(output, 0, 0);
   }
 
-  function render(size, adjust, lut, filterStrength) {
+  function render(size, adjust, lut, filterStrength, filterTile) {
     const transform = adjust || lut;
     colorPreview.hidden = !transform;
     previewImage.style.visibility = transform ? "hidden" : "";
@@ -75,21 +78,22 @@ export function createPreviewRenderer(colorPreview, previewImage, previewTargets
       adjustedPixels = filteredPixels = mixedPixels = null;
     }
     const contexts = previewTargets.map(getPreviewContext);
+    if (filterTile) contexts.push(filterTile.getContext("2d"));
     const imageUrl = transform ? null : previewImage.src;
     // Draw a new image directly at each size first. Taking a canvas snapshot
     // earlier can change the browser's downsampling of small JPEG previews.
-    const crops = imageUrl && imageUrl === lastUnfilteredImageUrl ? [] : null;
+    const crops = transform || imageUrl === lastUnfilteredImageUrl ? [] : null;
     lastUnfilteredImageUrl = imageUrl;
     for (const ctx of contexts) {
       const { width, height } = ctx.canvas;
-      const source = transform ? colorPreview : crops?.find(canvas => canvas.width === width && canvas.height === height);
-      if (source) {
+      const crop = crops?.find(canvas => canvas.width === width && canvas.height === height);
+      if (crop || transform) {
         ctx.clearRect(0, 0, width, height);
-        ctx.drawImage(source, 0, 0, width, height);
+        ctx.drawImage(crop ?? colorPreview, 0, 0, width, height);
       } else {
         renderCurrentViewToCanvas(ctx, width, height);
-        crops?.push(ctx.canvas);
       }
+      if (!crop) crops?.push(ctx.canvas);
     }
   }
 

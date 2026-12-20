@@ -263,7 +263,7 @@
               </div>
               <div data-chords="G F Shift+G Shift+F">
                 <dt><kbd>G</kbd> / <kbd>F</kbd></dt>
-                <dd>Next filter / frame, then none</dd>
+                <dd>Next filter / frame</dd>
               </div>
               <div data-chords="← → Shift+← Shift+→">
                 <dt><kbd>←</kbd> / <kbd>→</kbd></dt>
@@ -652,11 +652,39 @@
 
             <div
               id="filter-panel"
+              class="control u-flex u-column"
               role="tabpanel"
               aria-labelledby="filter-tab"
               hidden
             >
-              <div class="filter-gallery" aria-label="Filter presets"></div>
+              <div class="filter-carousel u-relative">
+                <div
+                  class="filter-gallery u-fill u-relative"
+                  role="listbox"
+                  aria-label="Filter presets"
+                  data-tooltip="Next / previous filter"
+                  data-keys="G / Shift+G"
+                  aria-orientation="horizontal"
+                  tabindex="0"
+                ></div>
+              </div>
+              <div id="filter-name" class="u-flex u-center"></div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <input
+                  class="u-absolute u-fill u-clickable"
+                  type="range"
+                  id="filter-strength"
+                  aria-label="Strength"
+                  data-tooltip="Filter strength ±5% (Shift for 1%)"
+                  data-keys="← / →"
+                  min="0"
+                  max="100"
+                  value="100"
+                  disabled
+                />
+              </div>
               <button id="filter-retry" type="button" hidden>
                 Couldn’t load filters. Retry
               </button>
@@ -685,10 +713,10 @@
                 <button
                   type="button"
                   id="filter-tab"
-                  data-keys="2&#10;G / Shift+G"
+                  data-keys="2"
                   role="tab"
                   aria-label="Filters"
-                  data-tooltip="Filters&#10;Next / previous filter"
+                  data-tooltip="Filters"
                   aria-selected="false"
                   aria-controls="filter-panel"
                   tabindex="-1"
