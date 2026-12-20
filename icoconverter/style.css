@@ -1,0 +1,344 @@
+[hidden] {
+  display: none;
+}
+
+/* On desktop the hidden canvases reserve the upload prompt's rectangle. */
+.container {
+  display: grid;
+  grid-template-columns: var(--size-cropper) minmax(0, 1fr);
+  grid-template-areas: "preview side";
+}
+#icon-preview,
+.container > .upload-pulse {
+  grid-area: preview;
+}
+#icon-preview:not(.has-image) {
+  cursor: pointer;
+}
+#icon-preview:not(.has-image) #previews {
+  visibility: hidden;
+  opacity: 0;
+}
+#icon-preview.has-image:not(.is-file-over, .is-revealing) + .upload-pulse {
+  --pulse-paused: 1;
+  opacity: 0;
+}
+#upload-prompt {
+  inset: 0;
+}
+#upload-prompt[inert] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #upload-prompt {
+    transition: var(--transition-opacity);
+  }
+  #icon-preview.has-image #previews {
+    transition: opacity var(--duration-medium) var(--ease-out);
+  }
+  #icon-preview.is-revealing:not(.is-file-over) + .upload-pulse {
+    --corner-start: var(--space-3xl);
+    --corner-end: var(--radius-none);
+    animation:
+      crop-pulse-release var(--duration-medium) var(--duration-fast)
+        var(--ease-out) both,
+      upload-corner-morph var(--duration-medium) both;
+  }
+}
+
+/* The lower row spans both smaller columns, including their shared gap. */
+#previews {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  grid-template-rows: 1fr auto;
+  justify-content: space-between;
+  align-items: start;
+}
+#previews > figure:first-child {
+  grid-row: 1 / 3;
+}
+#small-previews {
+  grid-area: 2 / 2 / 3 / 4;
+  align-items: end;
+}
+#previews figure {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  color: var(--color-action);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  text-transform: uppercase;
+  transition: var(--transition-color);
+}
+.preview-tile {
+  position: relative;
+}
+.preview-tile canvas {
+  display: block;
+  background: repeating-conic-gradient(
+      var(--color-chip) 0 25%,
+      var(--color-panel) 0 50%
+    )
+    0 0 / var(--space-xl) var(--space-xl);
+}
+#previews .is-excluded {
+  color: var(--color-secondary);
+}
+#previews .is-excluded canvas {
+  opacity: 0.25;
+}
+#previews[aria-busy="true"] canvas {
+  opacity: 0;
+}
+.preview-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#previews[aria-busy="true"] .preview-tile::before {
+  background: var(--color-chip);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Freeze the pulse at its current brightness while the image fades in. */
+  .preview-tile::before {
+    animation: preview-pulse var(--duration-shine) cubic-bezier(0.4, 0, 0.6, 1)
+      infinite paused;
+  }
+  #previews[aria-busy="true"] .preview-tile::before {
+    animation-play-state: running;
+  }
+  #previews[aria-busy="false"] .preview-tile::before {
+    transition: background-color var(--duration-medium) var(--ease-out);
+  }
+  #previews[aria-busy="false"] canvas {
+    transition: opacity var(--duration-medium) var(--ease-out);
+  }
+}
+@keyframes preview-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Sidebar */
+.side {
+  grid-area: side;
+  gap: var(--space-2xl);
+}
+#file-name {
+  background: transparent;
+  color: inherit;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.controls {
+  gap: var(--space-md);
+  font-size: var(--text-sm);
+}
+.controls label {
+  position: relative;
+  cursor: pointer;
+}
+.controls input {
+  position: absolute;
+  inset: 0;
+  width: var(--size-full);
+  height: var(--size-full);
+  cursor: inherit;
+  opacity: 0;
+}
+.controls label:has(:focus-visible) {
+  outline: 1px solid var(--color-secondary);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
+}
+
+/* Only the surface expands. Labels and hit targets stay on fixed centers. */
+#sizes {
+  --size-gap: calc(var(--space-2xs) / 2);
+  display: grid;
+  grid-template-columns: repeat(var(--size-count), minmax(0, 1fr));
+  column-gap: var(--size-gap);
+  height: var(--size-control-height);
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#sizes label {
+  --size-right: calc(var(--right, 1) * var(--size-gap) / 2);
+  display: grid;
+  place-items: center;
+  margin-inline: calc(var(--size-gap) / -2);
+  color: var(--color-secondary);
+  transition: var(--transition-color);
+}
+#sizes label::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-block: var(--size-gap);
+  transform: scaleY(var(--move-scale-y, 1));
+  left: calc(var(--left, 1) * var(--size-gap) / 2);
+  right: var(--size-right);
+  border-radius: var(--radius-sm);
+  background: var(--color-white-10);
+}
+#sizes .joined-left {
+  --left: 0;
+}
+#sizes .joined-right {
+  --right: 0;
+}
+#sizes .joined-left::before {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+#sizes .joined-right::before {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+#sizes label.is-hovered::before {
+  background: var(--color-white-15);
+}
+#sizes label:has(:checked) {
+  color: var(--color-action);
+}
+#sizes label:has(:checked)::before {
+  inset-block: 0;
+  background: var(--color-white-25);
+}
+#sizes label.is-hovered:has(:checked)::before {
+  background: var(--color-white-35);
+}
+.size-warning {
+  position: absolute;
+  top: calc((1 - var(--move-scale-y, 1)) * var(--size-control-height) / 2);
+  right: var(--size-right);
+  width: var(--size-icon-xs);
+  height: var(--size-icon-xs);
+  border-radius: var(--radius-full);
+  background: var(--color-action);
+  color: var(--color-black);
+  pointer-events: none;
+  translate: 50% -50%;
+  scale: 0;
+}
+.is-upscaled .size-warning {
+  scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sizes label::before {
+    transition:
+      border-radius var(--duration-medium) var(--marker-spring),
+      var(--transition-background);
+  }
+  .size-warning {
+    transition: scale var(--duration-fast) ease-in;
+  }
+  .is-upscaled .size-warning {
+    transition: scale var(--duration-medium) var(--marker-spring);
+    /* Cropper's corner curve reaches the target at 36.91% and peaks at 57.28%. */
+    transition-timing-function: linear(
+      0, .2047 4.73%, .3834 9.42%, .5376 14.07%, .6691 18.68%,
+      .7795 23.26%, .8703 27.82%, .9433 32.37%, 1 36.91%,
+      1.0383 40.97%, 1.0661 45.03%, 1.0845 49.1%, 1.0947 53.18%,
+      1.0978 57.28%, 1.0876 65.53%, 1.0634 73.89%, 1.0344 82.4%,
+      1.0102 91.1%, 1
+    );
+  }
+}
+
+/* Image fit and download */
+.editor-toolbar {
+  align-items: center;
+}
+#fit {
+  border: none;
+}
+#fit svg {
+  width: 18px;
+  height: 18px;
+}
+#fit:disabled {
+  opacity: 0.35;
+}
+#fit:disabled label {
+  cursor: default;
+}
+#status {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.export-actions #download-btn {
+  border-radius: var(--radius-sm);
+}
+.export-actions #download-btn:disabled {
+  background: var(--color-inactive);
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "info" "preview" "controls" "shortcuts";
+  }
+  .container:has(.empty-guide[hidden]) {
+    grid-template-areas: "info" "preview" "controls";
+  }
+  .empty-guide:not([hidden]) {
+    display: contents;
+  }
+  /* Reserve the same info row as Cropper while the steps are visible. */
+  .info[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+  .empty-guide section {
+    grid-area: shortcuts;
+  }
+  #icon-preview,
+  .container > .upload-pulse {
+    margin-bottom: var(--space-2xl);
+  }
+  #icon-preview:not(.has-image) {
+    contain: size;
+    overflow: clip;
+  }
+  /* Keep the fading prompt and border square as the preview rows open. */
+  #icon-preview:not(.has-image),
+  #upload-prompt,
+  #icon-preview.is-revealing:not(.is-file-over) + .upload-pulse {
+    width: var(--size-full);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* The largest canvas sets the width and left edge of all three rows. */
+  #previews {
+    width: max-content;
+    margin-inline: auto;
+    grid-template-columns: max-content 1fr;
+    grid-template-rows: repeat(3, auto);
+    align-items: end;
+    gap: var(--space-3xl);
+  }
+  #previews > figure:first-child {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  #small-previews {
+    grid-area: 3 / 1 / 4 / -1;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: inherit;
+  }
+  /* Keep the gap measured from the canvas even for labels wider than it. */
+  #small-previews figcaption {
+    contain: inline-size;
+    justify-self: stretch;
+  }
+}

@@ -18,6 +18,18 @@ Join images side by side or stack them vertically, keeping each image’s propor
 
 Drag images into order, sort them by filename or modification date, or reverse the sequence. Download the combined image as a PNG or copy it to the clipboard.
 
-Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo additions, replacements, deletions, reordering, and view changes. Both tools keep history for the current page session, up to 80 steps. Older steps expire sooner if images held only for history exceed an estimated 128 MiB.
+Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo additions, replacements, deletions, reordering, and view changes. Cropper and Merger keep history for the current page session, up to 80 steps. Older steps expire sooner if images held only for history exceed an estimated 128 MiB.
 
 For comics and scans, switch to reading mode to browse one page at a time or view a spread. Choose the reading direction and set how many pages appear together.
+
+![ICO Converter preview](assets/previews/ico.png)
+
+## [ICO Converter](https://sheetau.github.io/pfpcropper/icoconverter/)
+
+Drop, open, or paste an image. Choose any combination of 16, 20, 24, 32, 48, 64, 128, and 256 pixels. Preview each size at actual resolution, then press **Ctrl+S** to download one 32-bit ICO file with transparency.
+
+Drag from an unselected size to select a range, or from a selected size to deselect it. Drag back to restore the previous state of any sizes outside the range.
+
+The highlighted sizes go into the file. Unselected sizes stay visible as dimmed previews. For rectangular images, **Contain** keeps the whole image with transparent padding and **Cover** crops the longer side around the center.
+
+An exclamation mark flags selected sizes that require enlarging the image. **Contain** compares each size with the longer side of the original. **Cover** uses the shorter side.

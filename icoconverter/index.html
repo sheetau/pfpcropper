@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
+    ></script>
+    <script defer src="../shared/analytics.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Convert an image to a multi-size ICO file. Preview each size at actual resolution and download a 32-bit icon with transparency."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="../assets/icons/ico-favicon.svg"
+    />
+    <link
+      rel="preload"
+      href="../assets/fonts/iosevka-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../shared/style.css" />
+    <link rel="stylesheet" href="../shared/upload-pulse.css" />
+    <link
+      rel="canonical"
+      href="https://sheetau.github.io/pfpcropper/icoconverter/"
+    />
+    <meta property="og:title" content="ICO Converter" />
+    <meta
+      property="og:description"
+      content="Preview and download multiple icon sizes in one 32-bit ICO file."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://sheetau.github.io/pfpcropper/icoconverter/"
+    />
+    <meta
+      property="og:image"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/ico.png?v=1"
+    />
+    <meta
+      property="og:image:secure_url"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/ico.png?v=1"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:image"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/ico.png?v=1"
+    />
+    <title>ICO Converter</title>
+    <link rel="stylesheet" href="../shared/tool-layout.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <div class="header-row u-flex u-between u-center u-wrap u-full">
+        <div class="page-title-group">
+          <a
+            id="cropper-link"
+            class="page-switcher"
+            href="../"
+            data-tooltip="PFP Cropper"
+          >
+            <span class="cropper-avatar" aria-hidden="true">
+              <img src="../assets/icons/cropper.svg" alt="" />
+            </span>
+            PFP Cropper
+          </a>
+          <a
+            id="image-merger-link"
+            class="page-switcher"
+            href="../imagemerger/"
+            data-tooltip="Image Merger"
+          >
+            <img
+              class="merger-avatar"
+              src="../assets/icons/merger-favicon.svg"
+              alt=""
+            />
+            Merger
+          </a>
+          <a
+            id="page-title"
+            class="page-title-link"
+            href="./"
+            aria-current="page"
+            aria-label="Reset ICO Converter"
+          >
+            <img
+              class="ico-avatar"
+              src="../assets/icons/ico-favicon.svg"
+              alt=""
+            />
+            ICO
+          </a>
+        </div>
+        <nav id="links" class="u-flex" aria-label="Related links">
+          <a
+            class="brand-link towavue"
+            href="https://sheetau.github.io/towavue/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tooltip="The fastest modern media viewer built in Rust for images, video, and audio."
+          >
+            <span class="metal-badge" aria-hidden="true"></span>
+            <img src="../assets/icons/towavue.ico" alt="" /><span>towavue</span>
+          </a>
+          <a
+            class="brand-link monapad"
+            href="https://sheetau.github.io/monapad/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tooltip="The text editor that thinks like a code editor"
+          >
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#monapad" />
+            </svg>
+            <span>Monapad</span>
+          </a>
+          <a
+            class="brand-link github"
+            href="https://github.com/sheetau/pfpcropper"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub"
+            data-tooltip="GitHub"
+          >
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#github" />
+            </svg>
+          </a>
+        </nav>
+      </div>
+
+      <div class="container">
+        <div id="icon-preview" class="u-relative">
+          <button
+            type="button"
+            id="upload-prompt"
+            class="upload-prompt u-absolute u-fill u-center"
+            data-tooltip="Open or paste an image"
+            data-keys="Ctrl+O / Ctrl+V"
+          >
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#arrow-up-from-line" />
+            </svg>
+            <span>Drop or click to upload image</span>
+            <small>PNG, JPEG, WebP &amp; more</small>
+          </button>
+          <div
+            id="previews"
+            role="region"
+            aria-label="Icon previews at actual size"
+          >
+            <div id="small-previews" class="u-flex u-between"></div>
+          </div>
+        </div>
+        <div class="upload-pulse" aria-hidden="true"></div>
+
+        <div class="side u-flex u-column u-between">
+          <aside class="empty-guide u-flex u-column" aria-label="ICO guide">
+            <ol class="crop-steps" aria-label="How to create an icon">
+              <li>Drop, open, or paste an image.</li>
+              <li>Choose sizes and check the previews.</li>
+              <li>Download one ICO with all selected sizes.</li>
+            </ol>
+            <section aria-labelledby="shortcut-heading">
+              <h2 id="shortcut-heading">Prefer the keyboard?</h2>
+              <dl class="shortcut-list">
+                <div data-chords="Ctrl+O Ctrl+S">
+                  <dt><kbd>Ctrl</kbd> +</dt>
+                  <dd><kbd>O</kbd> Open · <kbd>S</kbd> Save ICO</dd>
+                </div>
+                <div data-chords="Ctrl+V">
+                  <dt><kbd>Ctrl</kbd> + <kbd>V</kbd></dt>
+                  <dd>Paste image</dd>
+                </div>
+                <div data-chords="Delete">
+                  <dt><kbd>Delete</kbd></dt>
+                  <dd>Remove image</dd>
+                </div>
+              </dl>
+              <p class="shortcut-note">
+                Use <kbd>⌘</kbd> for <kbd>Ctrl</kbd> on Mac.
+              </p>
+            </section>
+          </aside>
+
+          <div class="info u-full" hidden>
+            <button
+              type="button"
+              id="file-name"
+              class="u-flex u-full"
+              data-keys="Delete"
+            >
+              <span id="file-stem">...</span><span id="file-extension"></span>
+            </button>
+            <div id="description">
+              <p class="u-flex u-between">
+                <span>Dimensions</span><span id="dimensions"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Source size</span><span id="size"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Icon sizes</span><span id="icon-count"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Color depth</span><span>32-bit RGBA</span>
+              </p>
+              <p class="u-flex u-between">
+                <span>ICO size</span><span id="ico-size"></span>
+              </p>
+            </div>
+          </div>
+
+          <div class="controls u-flex u-column">
+            <div
+              id="sizes"
+              class="u-relative"
+              role="group"
+              aria-label="Icon sizes (px)"
+            ></div>
+            <div class="editor-toolbar u-flex u-between">
+              <fieldset
+                id="fit"
+                class="edit-tabs u-flex"
+                aria-label="Image fit"
+              >
+                <label data-tooltip="Contain · Keep the entire image">
+                  <input
+                    type="radio"
+                    name="fit"
+                    value="contain"
+                    aria-label="Contain"
+                    checked
+                  />
+                  <svg aria-hidden="true">
+                    <use href="../assets/icons/controls.svg#fit-contain" />
+                  </svg>
+                </label>
+                <label data-tooltip="Cover · Crop from the center">
+                  <input
+                    type="radio"
+                    name="fit"
+                    value="cover"
+                    aria-label="Cover"
+                  />
+                  <svg aria-hidden="true">
+                    <use href="../assets/icons/controls.svg#fit-cover" />
+                  </svg>
+                </label>
+              </fieldset>
+              <span id="status" role="status"></span>
+              <div class="buttons u-flex">
+                <div class="export-actions">
+                  <button
+                    type="button"
+                    id="download-btn"
+                    data-keys="Ctrl+S"
+                    disabled
+                  >
+                    Download ICO
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  id="new-file-btn"
+                  data-keys="Ctrl+O"
+                  class="new-file-button"
+                  aria-label="New file"
+                  data-tooltip="New file"
+                >
+                  <svg aria-hidden="true">
+                    <use href="../assets/icons/controls.svg#new-file" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <template id="size-warning">
+      <svg class="size-warning" data-tooltip-anchor aria-hidden="true">
+        <use href="../assets/icons/controls.svg#exclamation-mark" />
+      </svg>
+    </template>
+    <input type="file" id="file-input" accept="image/*" />
+
+    <script type="module" src="./main.js"></script>
+    <script type="module" src="../cropper/header.min.js"></script>
+  </body>
+</html>

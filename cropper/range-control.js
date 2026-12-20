@@ -1,5 +1,5 @@
 import { setupOdometer } from "./odometer.js";
-import { setupRangeMotion } from "./range-motion.js";
+import { setupRangeMotion } from "../shared/range-motion.js";
 import { stepRange, valueStep, zoomStep } from "../shared/range-steps.js";
 
 export function setupRangeControl(input, unit = "") {

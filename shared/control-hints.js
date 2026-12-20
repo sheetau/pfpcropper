@@ -149,7 +149,9 @@ function createTooltip(hasGuide) {
 
   function position(switching = false) {
     if (!anchor || !content) return;
-    let bounds = anchor.getBoundingClientRect();
+    // A badge can position the hint while its control handles hover and focus.
+    const reference = anchor.querySelector("[data-tooltip-anchor]") ?? anchor;
+    let bounds = reference.getBoundingClientRect();
     if (!anchor.isConnected || !bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight) return hide();
     if (pointerPosition?.target === anchor) bounds = pointerPosition.bounds;
     const gap = parseFloat(getComputedStyle(content).columnGap);

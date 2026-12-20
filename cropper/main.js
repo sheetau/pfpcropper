@@ -5,7 +5,7 @@ import { setupCropShortcuts } from "./shortcuts.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { setupEditBackdrop } from "./edit-backdrop.js";
 import { createPreviewRenderer } from "./previews.js";
-import { setupImageInput } from "./image-input.js";
+import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
 import { setupRangeControl } from "./range-control.js";
 import { ZOOM_STEP } from "../shared/range-steps.js";
 import { setupImageCopy } from "../shared/image-copy.js";
@@ -46,9 +46,6 @@ const colorPreview = document.getElementById("color-preview");
 const colorInputs = [...document.querySelectorAll('#color-panel input[type="range"]')];
 const backdropSurface = document.getElementById("crop-backdrop");
 const uploadPrompt = document.getElementById("upload-prompt");
-const fileName = document.getElementById("file-name");
-const fileStem = document.getElementById("file-stem");
-const fileExtension = document.getElementById("file-extension");
 const zoomRange = document.getElementById("zoom-range");
 const rotationRange = document.getElementById("rotation-range");
 const prevRange = document.getElementById("prev-radius");
@@ -58,8 +55,6 @@ const centerBtn = document.getElementById("center-btn");
 const resetBtn = document.getElementById("reset-btn");
 const downloadBtn = document.getElementById("download-btn");
 const copyBtn = document.getElementById("copy-btn");
-const dimensions = document.getElementById("dimensions");
-const fileSize = document.getElementById("size");
 const cropDimensions = document.getElementById("c-dimensions");
 const cropPosition = document.getElementById("c-position");
 const cropFileSize = document.getElementById("c-size");
@@ -231,12 +226,6 @@ function renderCurrentViewToCanvas(ctx, width, height) {
     imageState.height,
   );
   ctx.restore();
-}
-
-function formatFileSize(bytes) {
-  return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-    : `${(bytes / 1024).toFixed(2)} KB`;
 }
 
 function updateCropInfo() {
@@ -726,19 +715,13 @@ function displayImage(img, file) {
   }
   currentImage = img;
   imageName = file.name;
-  const dot = imageName.lastIndexOf(".");
-  const split = dot > 0 && dot < imageName.length - 1 ? dot : imageName.length;
-  fileStem.textContent = imageName.slice(0, split);
-  fileExtension.textContent = imageName.slice(split);
-  fileName.dataset.tooltip = imageName + " · Remove image";
-  fileSize.textContent = formatFileSize(file.size);
+  updateSourceInfo(img, file);
   dismissHint(uploadPrompt);
   uploadPrompt.style.display = "none";
   panelReveal.show();
   initialFrameUrl = framePresets.getUrl();
   previewImage.style.display = "block";
   previewImage.src = img.src;
-  dimensions.textContent = `${img.width} x ${img.height}`;
 
   downloadBtn.disabled = false;
   copyBtn.disabled = false;
@@ -824,9 +807,9 @@ function clearCrop() {
   previews.clear();
   cachedExport = null;
   clearTimeout(cropSizeUpdateTimeout);
-  imageName = fileName.dataset.tooltip = fileExtension.textContent = "";
-  fileStem.textContent = "...";
-  for (const field of [fileSize, dimensions, cropFileSize, cropDimensions, cropPosition]) field.textContent = "";
+  imageName = "";
+  updateSourceInfo();
+  for (const field of [cropFileSize, cropDimensions, cropPosition]) field.textContent = "";
   for (const control of [downloadBtn, copyBtn, resetBtn, centerBtn, zoomRange, rotationRange, prevRange, ...colorInputs]) control.disabled = true;
   zoomRange.value = zoomRange.defaultValue;
   updateZoomSlider();
