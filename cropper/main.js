@@ -40,11 +40,12 @@ const cropperArea = document.getElementById("cropper");
 const cropperBorder = document.getElementById("cropper-border");
 const setUploadContour = setupUploadPulse(cropperBorder, cropperArea);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const panelReveal = setupPanelReveal(cropperArea, reducedMotion);
+const skipUploadEffects = matchMedia(`(max-width: 900px), (hover: none) and (pointer: coarse), ${reducedMotion.media}`);
+const panelReveal = setupPanelReveal(cropperArea, skipUploadEffects);
 const cornerLines = document.querySelectorAll("#placeholder line");
 const previewImage = document.getElementById("preview-image");
 const colorPreview = document.getElementById("color-preview");
-const imageMelt = setupImageMelt(cropperArea, reducedMotion, renderCurrentViewToCanvas, colorPreview);
+const imageMelt = setupImageMelt(cropperArea, skipUploadEffects, renderCurrentViewToCanvas, colorPreview);
 const colorInputs = [...document.querySelectorAll('#color-panel input[type="range"]')];
 const backdropSurface = document.getElementById("crop-backdrop");
 const uploadPrompt = document.getElementById("upload-prompt");
@@ -202,12 +203,15 @@ function renderPreviewImage() {
   }
   const transform = `translate(-50%, -50%) rotate(${getVisualRotation(imageState)}deg) scale(${imageState.flipX}, ${imageState.flipY})`;
   for (const surface of [previewImage, backdropSurface]) {
-    surface.style.width = `${imageState.width}px`;
-    surface.style.height = `${imageState.height}px`;
     surface.style.left = `${center.x}px`;
     surface.style.top = `${center.y}px`;
-    surface.style.transform = transform;
   }
+  // Keep the source at its intrinsic size. A fractional layout width can
+  // snap before centering, whereas the canvas scales about the exact centre.
+  previewImage.style.transform = `${transform} scale(${imageState.width / currentImage.width})`;
+  backdropSurface.style.width = `${imageState.width}px`;
+  backdropSurface.style.height = `${imageState.height}px`;
+  backdropSurface.style.transform = transform;
 }
 
 function renderCurrentViewToCanvas(ctx, width, height) {

@@ -1,5 +1,17 @@
+import { waveRecoil } from "./panel-reveal.js";
+
 const DURATION = 1260;
+const HANDOFF = 160;
 const MAX_SIDE = 1024;
+const FULL_RELEASE = 1 - waveRecoil(1);
+
+function meltProgress(t) {
+  // Keep the initial burst and bring the time slope to zero at rest.
+  const settled = t + (1 - t) * t ** 4;
+  const burst = settled + 0.25 * settled * (1 - settled) ** 4;
+  const released = (1 - waveRecoil(burst)) / FULL_RELEASE;
+  return settled + 0.78 * (released - settled);
+}
 
 const vertex = `#version 300 es
 out vec2 uv;
@@ -134,7 +146,7 @@ function canvas(size) {
   return image;
 }
 
-export function setupImageMelt(area, reducedMotion, drawCrop, colorPreview) {
+export function setupImageMelt(area, skipEffects, drawCrop, colorPreview) {
   let worker, sample, renderer, pending, current;
   let sequence = 0;
 
@@ -143,6 +155,7 @@ export function setupImageMelt(area, reducedMotion, drawCrop, colorPreview) {
     if (!current) return;
     cancelAnimationFrame(current.frame);
     area.classList.remove("is-melting");
+    area.style.removeProperty("--melt-handoff");
     current.surface?.remove();
     if (current.images) renderer.release(current.images);
     current = null;
@@ -152,13 +165,16 @@ export function setupImageMelt(area, reducedMotion, drawCrop, colorPreview) {
     const image = canvas(size);
     const ctx = image.getContext("2d");
     if (current) ctx.drawImage(current.surface, 0, 0, size, size);
-    else if (colorPreview.hidden) drawCrop(ctx, size, size);
-    else ctx.drawImage(colorPreview, 0, 0, size, size);
+    else if (colorPreview.hidden) {
+      // Match the browser's downsampling of the unfiltered preview.
+      ctx.imageSmoothingQuality = "medium";
+      drawCrop(ctx, size, size);
+    } else ctx.drawImage(colorPreview, 0, 0, size, size);
     return image;
   }
 
   function prepare() {
-    if (reducedMotion.matches || renderer === null || !area.clientWidth || pending) return;
+    if (skipEffects.matches || renderer === null || pending || !area.clientWidth) return;
     const size = Math.min(MAX_SIDE, Math.round(area.clientWidth * devicePixelRatio));
     const before = capture(size);
     finish();
@@ -187,9 +203,15 @@ export function setupImageMelt(area, reducedMotion, drawCrop, colorPreview) {
     show(renderer.surface);
     const start = performance.now();
     function tick(now) {
-      const t = Math.max(0, (now - start) / DURATION);
-      if (t >= 1) return finish();
-      renderer.draw(t + 0.023 * Math.sin(2 * Math.PI * t));
+      const elapsed = Math.max(0, now - start);
+      if (elapsed >= DURATION) return finish();
+      renderer.draw(meltProgress(elapsed / DURATION));
+      // Cover residual sampling differences at fractional display scales.
+      const remaining = DURATION - elapsed;
+      if (remaining < HANDOFF) {
+        const t = 1 - remaining / HANDOFF;
+        area.style.setProperty("--melt-handoff", t * t * (3 - 2 * t));
+      }
       current.frame = requestAnimationFrame(tick);
     }
     tick(start);
@@ -209,7 +231,8 @@ export function setupImageMelt(area, reducedMotion, drawCrop, colorPreview) {
   }
 
   function previewReady() {
-    if (!worker && renderer !== null && !reducedMotion.matches) {
+    if (skipEffects.matches || renderer === null) return finish();
+    if (!worker) {
       try {
         worker = new Worker(new URL("./ink-flow.js", import.meta.url), { type: "module" });
       } catch {
@@ -240,6 +263,6 @@ export function setupImageMelt(area, reducedMotion, drawCrop, colorPreview) {
     if (sample) analyse();
   }
 
-  reducedMotion.addEventListener("change", finish);
+  skipEffects.addEventListener("change", finish);
   return { prepare, previewReady, finish };
 }
