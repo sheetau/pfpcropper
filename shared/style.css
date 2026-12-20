@@ -116,6 +116,21 @@ kbd {
     transform calc(var(--duration-fast) / 4),
     box-shadow calc(var(--duration-fast) / 4);
 }
+/* Iosevka lacks the Command glyph. Keep the text and center its icon independently. */
+kbd.command-key {
+  width: var(--size-icon-md);
+  font-size: 0;
+}
+kbd.command-key::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--space-xl);
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url("../assets/icons/command.svg") center / contain no-repeat;
+}
 kbd.is-pressed {
   transform: translateY(var(--key-depth));
   box-shadow: 0 0 0 var(--color-inactive);
