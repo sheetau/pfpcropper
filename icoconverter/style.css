@@ -284,10 +284,6 @@
 #fit:disabled label {
   cursor: not-allowed;
 }
-#status {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
 .export-actions #download-btn {
   border-radius: var(--radius-sm);
 }

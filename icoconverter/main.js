@@ -16,7 +16,6 @@ const info = document.querySelector(".info");
 const fileName = document.getElementById("file-name");
 const sizeOptions = document.getElementById("sizes");
 const fit = document.getElementById("fit");
-const status = document.getElementById("status");
 const iconCount = document.getElementById("icon-count");
 const icoSize = document.getElementById("ico-size");
 const downloadBtn = document.getElementById("download-btn");
@@ -56,14 +55,12 @@ function updateSelection(selection) {
 }
 
 function updateOutput() {
-  const count = selected.filter(Boolean).length;
   const included = frames.filter((_, index) => selected[index]);
   previews.setAttribute("aria-busy", String(decoding || Boolean(worker)));
   output = !decoding && included.length ? createIco(included) : null;
   downloadBtn.disabled = !output;
-  iconCount.textContent = count;
+  iconCount.textContent = selected.filter(Boolean).length;
   icoSize.textContent = output ? formatFileSize(output.size) : "—";
-  status.textContent = count ? "" : "Select a size";
 }
 
 async function makeFrame(image, index) {
