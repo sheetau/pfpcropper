@@ -73,6 +73,11 @@
 .cropper-area.has-image {
   touch-action: none;
   cursor: move;
+  /* Keep the crop on the same pixel grid when the melt layer is removed. */
+  transform: translateZ(0);
+  animation:
+    var(--image-fade, none) var(--duration-medium) var(--ease-out) both,
+    var(--corner-morph, none) var(--duration-medium) both;
 }
 .crop-backdrop-origin,
 #placeholder,
@@ -108,11 +113,6 @@
   --pulse-paused: 1;
   opacity: 0;
 }
-.cropper-area.has-image {
-  animation:
-    var(--image-fade, none) var(--duration-medium) var(--ease-out) both,
-    var(--corner-morph, none) var(--duration-medium) both;
-}
 .cropper-area.is-revealing {
   --image-fade: crop-image-reveal;
 }
@@ -145,7 +145,12 @@
   pointer-events: none;
 }
 .cropper-area.is-melting :is(#preview-image, #color-preview) {
-  opacity: 0;
+  opacity: var(--melt-handoff, 0);
+}
+.image-melt {
+  /* Add the complementary weights to preserve translucent pixels. */
+  mix-blend-mode: plus-lighter;
+  opacity: calc(1 - var(--melt-handoff, 0));
 }
 .crop-backdrop-origin {
   z-index: -1;

@@ -3,12 +3,18 @@ const svgNS = "http://www.w3.org/2000/svg";
 // signed radial displacement about (128, 128): outward at the crest, inward
 // immediately behind it. B is the reveal and the upper half of A is the blur.
 const fieldImage = new Image();
-const mobileLayout = matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse)");
 const useOriginal = new URLSearchParams(location.search).get("wave") === "original";
 let original;
 const waveDuration = 960;
 const tailDuration = 640;
 const fieldExtent = 1.5;
+
+export function waveRecoil(t, tailFade = 1) {
+  const fast = t * 13;
+  const slow = t * 3;
+  return .58 * (1 + fast) * Math.exp(-fast)
+    + .42 * (1 + slow) * Math.exp(-slow) * tailFade;
+}
 
 function smoothStep(value) {
   const t = Math.min(1, Math.max(0, value));
@@ -124,7 +130,7 @@ function makeLens(definitions, element, box, wave, incoming) {
   return { resize, paint };
 }
 
-export function setupPanelReveal(cropper, reducedMotion) {
+export function setupPanelReveal(cropper, skipEffects) {
   const container = cropper.parentElement;
   const guide = container.querySelector(".empty-guide");
   const editor = container.querySelector(".side");
@@ -136,17 +142,16 @@ export function setupPanelReveal(cropper, reducedMotion) {
   }
 
   function prepareWave() {
-    if (mobileLayout.matches || reducedMotion.matches || fieldImage.src) return;
+    if (skipEffects.matches || fieldImage.src) return;
     fieldImage.src = new URL("../assets/effects/panel-wave.png", import.meta.url).href;
     if (useOriginal) import("./panel-wave-original.js").then(module => { original = module; });
   }
-  mobileLayout.addEventListener("change", prepareWave);
-  reducedMotion.addEventListener("change", prepareWave);
+  skipEffects.addEventListener("change", prepareWave);
   prepareWave();
 
   function show() {
     finish();
-    if (mobileLayout.matches || reducedMotion.matches || cropper.classList.contains("has-image")) {
+    if (skipEffects.matches || cropper.classList.contains("has-image")) {
       cropper.classList.add("has-image");
       return;
     }
@@ -163,11 +168,11 @@ export function setupPanelReveal(cropper, reducedMotion) {
       guide.style.removeProperty("height");
       guide.inert = false;
       window.removeEventListener("resize", finish);
-      reducedMotion.removeEventListener("change", finish);
+      skipEffects.removeEventListener("change", finish);
     }
 
     window.addEventListener("resize", finish);
-    reducedMotion.addEventListener("change", finish);
+    skipEffects.addEventListener("change", finish);
     const layers = [guide, editor];
     const rects = layers.map(layer => layer.getBoundingClientRect());
     if (!rects.every(box => box.width && box.height)) {
@@ -229,12 +234,8 @@ export function setupPanelReveal(cropper, reducedMotion) {
       // The radius stops at its original endpoint. The recoil in the field
       // then sits at the right edge and can decay independently of the crest.
       const sinceRelease = Math.max(0, elapsed / waveDuration - .40);
-      const fast = sinceRelease * 13;
-      const slow = sinceRelease * 3;
       const tail = (elapsed - waveDuration) / tailDuration;
-      const tailFade = 1 - smoothStep(tail);
-      const recoil = .58 * (1 + fast) * Math.exp(-fast)
-        + .42 * (1 + slow) * Math.exp(-slow) * tailFade;
+      const recoil = waveRecoil(sinceRelease, 1 - smoothStep(tail));
       const settle = smoothStep(tail / .60);
       const launch = smoothStep(t / .09);
       const energy = launch * recoil * (1 - settle);
