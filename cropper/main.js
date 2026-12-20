@@ -15,6 +15,7 @@ import { applyFilter, blendFilter } from "./filter-lut.js";
 import { setupEditTabs } from "./edit-tabs.js";
 import { setupColorControls } from "./color-controls.js";
 import { setupPanelReveal } from "./panel-reveal.js";
+import { setupImageMelt } from "./image-melt.js";
 import { encodeCrop } from "./image-export.js";
 import { setupFramePresets } from "./frame-presets.js";
 import { getSquirclePath } from "./preview-shape.js";
@@ -43,6 +44,7 @@ const panelReveal = setupPanelReveal(cropperArea, reducedMotion);
 const cornerLines = document.querySelectorAll("#placeholder line");
 const previewImage = document.getElementById("preview-image");
 const colorPreview = document.getElementById("color-preview");
+const imageMelt = setupImageMelt(cropperArea, reducedMotion, renderCurrentViewToCanvas, colorPreview);
 const colorInputs = [...document.querySelectorAll('#color-panel input[type="range"]')];
 const backdropSurface = document.getElementById("crop-backdrop");
 const uploadPrompt = document.getElementById("upload-prompt");
@@ -321,6 +323,7 @@ function toggleFlip(axis) {
 }
 
 function beginDrag(clientX, clientY, shiftKey) {
+  imageMelt.finish();
   drag = {
     startX: clientX, startY: clientY, clientX, clientY,
     offsetX: imageState.localOffsetX, offsetY: imageState.localOffsetY,
@@ -533,6 +536,7 @@ resetBtn.addEventListener("click", () => {
 
 window.addEventListener("resize", () => {
   if (!cropperArea.classList.contains("has-image")) return;
+  imageMelt.finish();
   const previousWidth = imageState.width;
   setEffectiveZoom(imageState.zoom, getBaseSize());
   const scale = imageState.width / previousWidth;
@@ -702,6 +706,7 @@ window.addEventListener("dragenter", event => {
 });
 
 function displayImage(img, file) {
+  if (currentImage && currentImage !== img) imageMelt.prepare();
   finishImageReveal();
   if (!currentImage && !reducedMotion.matches) {
     const { offsetWidth: width, offsetHeight: height } = cropperArea;
@@ -779,10 +784,12 @@ function syncPreviews() {
     const size = adjust || lut ? getColorPreviewSize() : 0;
     const filterTile = filters.preparePreviews(adjust);
     previews.render(size, adjust, lut, filterStrength, filterTile);
+    imageMelt.previewReady();
   });
 }
 
 function clearCrop() {
+  imageMelt.finish();
   panelReveal.finish();
   cancelImageLoad();
   currentAsset = currentImage = null;

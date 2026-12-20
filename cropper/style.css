@@ -139,9 +139,13 @@
   user-select: none;
   -webkit-user-drag: none;
 }
-#color-preview {
+#color-preview,
+.image-melt {
   inset: 0;
   pointer-events: none;
+}
+.cropper-area.is-melting :is(#preview-image, #color-preview) {
+  opacity: 0;
 }
 .crop-backdrop-origin {
   z-index: -1;
