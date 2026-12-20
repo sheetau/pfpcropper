@@ -2,13 +2,12 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const SPRING_SPEED = 26;
 const CARRY_DELAY_MS = 28;
 
-function createWheel(sign, place) {
+function createWheel(place, labels) {
   const element = document.createElement("span");
   element.className = "odometer-wheel";
   const faces = Array.from({ length: 3 }, () => document.createElement("span"));
   element.append(...faces);
-  sign.after(element);
-  return { element, faces, place, position: 0, target: 0, velocity: 0, startsAt: 0 };
+  return { element, faces, place, labels, position: 0, target: 0, velocity: 0, startsAt: 0 };
 }
 
 function paint(wheel) {
@@ -16,10 +15,12 @@ function paint(wheel) {
   wheel.faces.forEach((face, index) => {
     const number = center + index - 1;
     const offset = number - wheel.position;
-    const visible = Math.abs(offset) < 1 && (number > 0 || (number === 0 && wheel.place === 0));
-    const digit = visible ? String(number % 10) : "";
-    if (face.textContent !== digit) face.textContent = digit;
-    if (!visible) return;
+    let text = "";
+    if (Math.abs(offset) < 1 && (number > 0 || (number === 0 && wheel.place === 0))) {
+      text = wheel.labels ? wheel.labels[number] ?? "" : String(number % 10);
+    }
+    if (face.textContent !== text) face.textContent = text;
+    if (!text) return;
     const angle = offset * Math.PI / 2;
     const scale = Math.cos(angle);
     face.style.transform = `translateY(${85 * Math.sin(angle)}%) scaleY(${scale})`;
@@ -29,12 +30,8 @@ function paint(wheel) {
   wheel.element.style.filter = blur > 0.008 ? `blur(${blur.toFixed(3)}em)` : "";
 }
 
-export function setupOdometer(host, unit = "") {
-  host.classList.add("odometer");
-  const sign = document.createElement("span");
-  host.append(sign, unit);
-  const wheels = [];
-  let previous, frame, lastTime;
+function setupWheelMotion(host, wheels) {
+  let frame, lastTime;
 
   function tick(now) {
     frame = 0;
@@ -64,18 +61,11 @@ export function setupOdometer(host, unit = "") {
     if (moving) frame = requestAnimationFrame(tick);
   }
 
-  return function setReading(value) {
-    if (value === previous) return;
-    const instant = previous === undefined || reducedMotion.matches || !host.getClientRects().length;
-    previous = value;
-    sign.textContent = value < 0 ? "-" : "";
-    const magnitude = Math.abs(value);
-    const places = String(magnitude).length;
-    while (wheels.length < places) wheels.push(createWheel(sign, wheels.length));
+  return function move(value, initial) {
+    const instant = initial || reducedMotion.matches || !host.getClientRects().length;
     const now = performance.now();
     for (const wheel of wheels) {
-      const target = Math.floor(magnitude / 10 ** wheel.place);
-      wheel.element.classList.toggle("is-leading", wheel.place >= places);
+      const target = Math.floor(value / 10 ** wheel.place);
       if (instant) {
         wheel.position = wheel.target = target;
         wheel.velocity = 0;
@@ -83,7 +73,7 @@ export function setupOdometer(host, unit = "") {
       } else if (wheel.target !== target) {
         if (wheel.position === wheel.target && !wheel.velocity) wheel.startsAt = now + wheel.place * CARRY_DELAY_MS;
         // Skip complete turns on long jumps without changing the visible digit.
-        const turns = Math.trunc((target - wheel.position) / 10);
+        const turns = wheel.labels ? 0 : Math.trunc((target - wheel.position) / 10);
         if (Math.abs(turns) > 1) wheel.position += (turns - Math.sign(turns)) * 10;
         wheel.target = target;
       }
@@ -92,5 +82,58 @@ export function setupOdometer(host, unit = "") {
       lastTime = now;
       frame = requestAnimationFrame(tick);
     }
+  };
+}
+
+export function setupLabelWheel(host, labels) {
+  const wheels = [];
+  const move = setupWheelMotion(host, wheels);
+  let current = 0;
+  host.textContent = labels[current];
+  return index => {
+    if (index === current) return;
+    const from = labels[current], to = labels[index];
+    const forward = index > current;
+    current = index;
+    wheels.length = 0;
+    // Keep matching columns still. A change of length shifts the whole label.
+    const split = from.length === to.length;
+    const parts = split ? [...to] : [to];
+    host.replaceChildren(...parts.map((text, i) => {
+      const previous = split ? from[i] : from;
+      if (previous === text) {
+        const fixed = document.createElement("span");
+        fixed.textContent = text;
+        return fixed;
+      }
+      const wheel = createWheel(0, forward ? [previous, text] : [text, previous]);
+      wheels.push(wheel);
+      return wheel.element;
+    }));
+    move(forward ? 0 : 1, true);
+    move(forward ? 1 : 0);
+  };
+}
+
+export function setupOdometer(host, unit = "") {
+  host.classList.add("odometer");
+  const sign = document.createElement("span");
+  host.append(sign, unit);
+  const wheels = [];
+  const move = setupWheelMotion(host, wheels);
+  let previous;
+  return function setReading(value) {
+    if (value === previous) return;
+    sign.textContent = value < 0 ? "-" : "";
+    const magnitude = Math.abs(value);
+    const places = String(magnitude).length;
+    while (wheels.length < places) {
+      const wheel = createWheel(wheels.length);
+      sign.after(wheel.element);
+      wheels.push(wheel);
+    }
+    for (const wheel of wheels) wheel.element.classList.toggle("is-leading", wheel.place >= places);
+    move(magnitude, previous === undefined);
+    previous = value;
   };
 }

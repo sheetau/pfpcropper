@@ -443,7 +443,6 @@
 .control {
   gap: var(--space-md);
 }
-/* Two rows of square previews occupy exactly the four adjustment rows. */
 .filter-tab-icon {
   width: var(--size-icon-xs);
   height: var(--size-icon-xs);
@@ -465,100 +464,83 @@
   opacity: 1;
 }
 
-.filter-gallery {
-  --tile-size: calc(2 * var(--size-control-height) + var(--space-md));
-  display: grid;
-  grid-template-rows: repeat(2, var(--tile-size));
-  grid-auto-columns: var(--tile-size);
-  grid-auto-flow: column;
-  gap: var(--space-md);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  --fade-left: min(var(--overflow-left, 0px), var(--space-3xl));
-  --fade-right: min(var(--overflow-right, 0px), var(--space-3xl));
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    black var(--fade-left),
-    black calc(100% - var(--fade-right)),
-    transparent 100%
-  );
-}
-.filter-gallery::-webkit-scrollbar {
-  display: none;
-}
-.filter-gallery button {
-  position: relative;
-  overflow: hidden;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--color-panel);
-  color: var(--color-white);
-  font: var(--text-xs) var(--font-mono);
-  cursor: pointer;
-}
-.filter-gallery button:focus-visible {
-  outline: none;
-}
-.filter-tile {
-  touch-action: pan-x pan-y;
-  user-select: none;
-}
-.filter-tile[aria-pressed="true"] {
-  touch-action: pan-y;
-  cursor: ew-resize;
-}
-.filter-tile::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 2px solid var(--color-action);
-  opacity: 0;
-  transition: var(--transition-opacity);
-  pointer-events: none;
-}
-.filter-tile[aria-pressed="true"]::after {
-  opacity: 1;
-}
-.filter-tile canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.filter-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  opacity: 0;
-  transition: var(--transition-opacity), var(--transition-background);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-black-40);
-  pointer-events: none;
-}
-.filter-tile[aria-pressed="true"] .filter-overlay,
-.filter-tile:focus-visible:not([data-pointer-focus]) .filter-overlay {
-  opacity: 1;
-}
-@media (any-hover: hover) {
-  .filter-tile:hover .filter-overlay {
-    opacity: 1;
-  }
-}
-.filter-tile[aria-pressed="true"] .filter-overlay {
-  background: var(--color-black-60);
-}
-@media (prefers-reduced-motion: reduce) {
-  .filter-tile::after,
-  .filter-overlay {
-    transition: none;
-  }
+#filter-panel,
+#color-panel {
+  --panel-height: calc(4 * var(--size-control-height) + 3 * var(--space-md));
+  height: var(--panel-height);
 }
 #filter-panel {
   position: relative;
+}
+.filter-carousel {
+  --tile-size: calc(2 * var(--size-control-height) + var(--space-md));
+  --tile-gap: calc(var(--space-2xs) / 2);
+  --frame-width: 3px;
+  height: var(--tile-size);
+  height: round(nearest, var(--tile-size), 2px);
+}
+.filter-gallery {
+  --fade-width: calc(var(--space-2xl) + var(--space-md));
+  overflow: clip;
+  column-gap: var(--tile-gap);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-width),
+    black calc(100% - var(--fade-width)),
+    transparent
+  );
+}
+.filter-gallery:active {
+  cursor: grabbing;
+}
+.filter-gallery:focus-visible {
+  outline: none;
+}
+.filter-tile {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: var(--size-full);
+  aspect-ratio: 1;
+  background: var(--color-panel);
+}
+.filter-tile:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.filter-tile:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.filter-carousel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: var(--size-full);
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 var(--frame-width) var(--color-white);
+  filter: drop-shadow(0 var(--tile-gap) var(--space-xs) var(--color-black-75))
+    drop-shadow(0 1px var(--tile-gap) var(--color-black-40));
+  pointer-events: none;
+}
+.filter-carousel:has(:focus-visible:not([data-pointer-focus]))::after {
+  outline: 1px solid var(--color-secondary);
+  outline-offset: calc(var(--frame-width) + 1px);
+}
+#filter-name {
+  flex: 1;
+}
+#filter-name > span {
+  width: 1ch;
+  text-align: center;
+}
+#filter-name .odometer-wheel:only-child {
+  width: var(--size-full);
 }
 #filter-retry {
   position: absolute;
@@ -678,9 +660,13 @@
   --marker-room: 1;
   --range-marker-height: var(--size-half);
   --range-marker-long: calc(var(--size-half) + var(--space-xs));
+  transition: var(--transition-opacity);
 }
 .range-control:has(input:disabled) {
   opacity: 0.55;
+}
+.range-control input:disabled {
+  pointer-events: none;
 }
 .range-fill {
   inset: 0 auto 0 0;
@@ -733,13 +719,14 @@
   --settle-offset: var(--size-range-marker-width);
   bottom: 0;
 }
-.range-control:is(:hover, :has(input:active), .is-marker-split) {
+.range-control:has(input:enabled:is(:hover, :active)),
+.range-control.is-marker-split {
   --range-marker-height: var(--range-marker-long);
 }
-.range-control:is(:hover, :has(input:active)) .range-fill::before {
+.range-control:has(input:enabled:is(:hover, :active)) .range-fill::before {
   background: var(--color-white-25);
 }
-.range-control:is(:hover, :has(input:active)) .range-marker {
+.range-control:has(input:enabled:is(:hover, :active)) .range-marker {
   opacity: 0.5;
 }
 .range-control.is-marker-split .range-marker::before,
@@ -767,7 +754,6 @@
   padding: 0 var(--space-md);
   pointer-events: none;
 }
-.filter-strength,
 .range-value {
   opacity: 0.5;
 }
@@ -805,10 +791,8 @@
 }
 
 #color-panel:not([hidden]) {
-  --panel-height: calc(4 * var(--size-control-height) + 3 * var(--space-md));
   --vertical-width: max(var(--space-5xl), calc(4ch + 2 * var(--space-3xs)));
   display: grid;
-  height: var(--panel-height);
   grid-template-columns: repeat(2, var(--vertical-width)) minmax(0, 1fr);
 }
 .range-vertical {
@@ -902,6 +886,7 @@
   stroke-width: var(--space-md);
 }
 @media (prefers-reduced-motion: reduce) {
+  .range-control,
   .range-marker,
   .range-marker::before,
   .range-marker::after,
