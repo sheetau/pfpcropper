@@ -287,19 +287,38 @@
   position: absolute;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse var(--wave-rx) var(--wave-ry) at var(--wave-x) var(--wave-y),
-    transparent 35%, rgb(255 255 255 / .035) 50%, rgb(255 255 255 / .115) 65%,
-    rgb(255 255 255 / .17) 79%, rgb(255 255 255 / .20) 91%, rgb(255 255 255 / .19) 98%,
-    rgb(255 255 255 / .12) 108%, rgb(255 255 255 / .035) 119%, transparent 132%);
+  background: radial-gradient(
+    ellipse var(--wave-rx) var(--wave-ry) at var(--wave-x) var(--wave-y),
+    transparent 35%,
+    rgb(255 255 255 / 0.035) 50%,
+    rgb(255 255 255 / 0.115) 65%,
+    rgb(255 255 255 / 0.17) 79%,
+    rgb(255 255 255 / 0.2) 91%,
+    rgb(255 255 255 / 0.19) 98%,
+    rgb(255 255 255 / 0.12) 108%,
+    rgb(255 255 255 / 0.035) 119%,
+    transparent 132%
+  );
   /* Ease into the right fade so the passing crest doesn't pick up a straight ridge. */
   mask-image:
-    linear-gradient(to right, transparent, black var(--light-feather),
+    linear-gradient(
+      to right,
+      transparent,
+      black var(--light-feather),
       black calc(100% - 1.32 * var(--light-feather)),
-      rgb(0 0 0 / .98) calc(100% - 1.16 * var(--light-feather)),
-      rgb(0 0 0 / .92) calc(100% - var(--light-feather)),
-      rgb(0 0 0 / .82) calc(100% - .84 * var(--light-feather)),
-      rgb(0 0 0 / .68) calc(100% - .68 * var(--light-feather)), transparent),
-    linear-gradient(to bottom, transparent, black var(--light-feather), black calc(100% - var(--light-feather)), transparent);
+      rgb(0 0 0 / 0.98) calc(100% - 1.16 * var(--light-feather)),
+      rgb(0 0 0 / 0.92) calc(100% - var(--light-feather)),
+      rgb(0 0 0 / 0.82) calc(100% - 0.84 * var(--light-feather)),
+      rgb(0 0 0 / 0.68) calc(100% - 0.68 * var(--light-feather)),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      black var(--light-feather),
+      black calc(100% - var(--light-feather)),
+      transparent
+    );
   mask-composite: intersect;
 }
 .panel-wave-defs {
@@ -663,7 +682,8 @@
   transition: var(--transition-opacity);
 }
 .range-control:has(input:disabled) {
-  opacity: 0.55;
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 .range-control input:disabled {
   pointer-events: none;
@@ -838,7 +858,9 @@
   min-width: 0;
   border: var(--border-panel);
 }
-.curve-graph, .curve-grid, .curve-plot {
+.curve-graph,
+.curve-grid,
+.curve-plot {
   position: absolute;
   inset: 0;
 }
@@ -854,7 +876,8 @@
   overflow: visible;
   pointer-events: none;
 }
-.curve-grid, .curve-plot {
+.curve-grid,
+.curve-plot {
   width: 100%;
   height: 100%;
   fill: none;

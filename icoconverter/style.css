@@ -244,11 +244,25 @@
     transition: scale var(--duration-medium) var(--marker-spring);
     /* Cropper's corner curve reaches the target at 36.91% and peaks at 57.28%. */
     transition-timing-function: linear(
-      0, .2047 4.73%, .3834 9.42%, .5376 14.07%, .6691 18.68%,
-      .7795 23.26%, .8703 27.82%, .9433 32.37%, 1 36.91%,
-      1.0383 40.97%, 1.0661 45.03%, 1.0845 49.1%, 1.0947 53.18%,
-      1.0978 57.28%, 1.0876 65.53%, 1.0634 73.89%, 1.0344 82.4%,
-      1.0102 91.1%, 1
+      0,
+      0.2047 4.73%,
+      0.3834 9.42%,
+      0.5376 14.07%,
+      0.6691 18.68%,
+      0.7795 23.26%,
+      0.8703 27.82%,
+      0.9433 32.37%,
+      1 36.91%,
+      1.0383 40.97%,
+      1.0661 45.03%,
+      1.0845 49.1%,
+      1.0947 53.18%,
+      1.0978 57.28%,
+      1.0876 65.53%,
+      1.0634 73.89%,
+      1.0344 82.4%,
+      1.0102 91.1%,
+      1
     );
   }
 }
@@ -268,7 +282,7 @@
   opacity: 0.35;
 }
 #fit:disabled label {
-  cursor: default;
+  cursor: not-allowed;
 }
 #status {
   color: var(--color-text-muted);
@@ -279,7 +293,7 @@
 }
 .export-actions #download-btn:disabled {
   background: var(--color-inactive);
-  cursor: default;
+  cursor: not-allowed;
 }
 
 @media (max-width: 900px) {
