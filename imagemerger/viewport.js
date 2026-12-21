@@ -65,6 +65,11 @@ export function createViewport(state) {
     return Math.min(MIN_ZOOM, getSingleImageMarginZoom());
   }
 
+  function clampZoom(zoom, fitZoom = getFitZoom()) {
+    const maximum = Math.max(getDefaultZoom() * MAX_ZOOM, fitZoom);
+    return Math.max(getMinimumZoom(), Math.min(maximum, zoom));
+  }
+
   function getDefaultZoom() {
     if (!state.layout) return 1;
     if (state.readingMode) return getReadingFitZoom();
@@ -84,7 +89,7 @@ export function createViewport(state) {
   }
 
   function getScrollMetrics(zoom = state.zoom) {
-    if (!state.layout || state.images.length < 2) return null;
+    if (!state.layout) return null;
     const bounds = getActiveBounds();
     const horizontal = getLayoutOrientation(state) === "horizontal";
     const viewportStart = horizontal ? bounds.left : bounds.top;
@@ -98,6 +103,14 @@ export function createViewport(state) {
     const start = viewportStart + MIN_END_MARGIN;
     const end = viewportEnd - MIN_END_MARGIN - contentSize;
     return { axis: horizontal ? "x" : "y", start, end, distance: start - end };
+  }
+
+  // While the strip fits, both ends move equally. Split the drag at the point
+  // where it starts or stops scrolling so the grabbed edge follows the pointer.
+  function getResizeDistance(delta) {
+    const { start, distance } = getScrollMetrics();
+    const centeredDelta = distance ? Math.min(0, delta + distance) : Math.min(delta, start - MIN_END_MARGIN);
+    return delta + centeredDelta;
   }
 
   function getScrollProgress() {
@@ -114,14 +127,6 @@ export function createViewport(state) {
     const bounds = getActiveBounds();
     const centerX = (bounds.left + bounds.right) / 2;
     const centerY = (bounds.top + bounds.bottom) / 2;
-
-    if (!metrics) {
-      if (centerCrossAxis) {
-        state.translateX = centerX - (state.layout.width * state.zoom) / 2;
-        state.translateY = centerY - (state.layout.height * state.zoom) / 2;
-      }
-      return;
-    }
 
     const translation = metrics.start - safeProgress * metrics.distance;
     if (metrics.axis === "x") {
@@ -153,15 +158,12 @@ export function createViewport(state) {
     }
     const metrics = getScrollMetrics();
 
-    if (metrics?.axis === "x") {
+    if (metrics.axis === "x") {
       state.translateX = Math.max(metrics.end, Math.min(metrics.start, state.translateX));
       if (centerCrossAxis) state.translateY = centerY - (state.layout.height * state.zoom) / 2;
-    } else if (metrics?.axis === "y") {
+    } else {
       state.translateY = Math.max(metrics.end, Math.min(metrics.start, state.translateY));
       if (centerCrossAxis) state.translateX = centerX - (state.layout.width * state.zoom) / 2;
-    } else if (centerCrossAxis) {
-      state.translateX = centerX - (state.layout.width * state.zoom) / 2;
-      state.translateY = centerY - (state.layout.height * state.zoom) / 2;
     }
   }
 
@@ -198,12 +200,13 @@ export function createViewport(state) {
   return {
     centerContent,
     clampTranslation,
+    clampZoom,
     getDefaultDisplaySize,
     getDefaultZoom,
     getDisplayedItemRect,
     getFitZoom,
-    getMinimumZoom,
     getReadingFitZoom,
+    getResizeDistance,
     getScrollMetrics,
     getScrollProgress,
     getZoomPercentage,

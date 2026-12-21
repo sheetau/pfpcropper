@@ -18,7 +18,11 @@ The empty cropper shows the steps and keyboard shortcuts. Open an image with **C
 
 Join images side by side or stack them vertically, keeping each image’s proportions. Drop more files anywhere on the page. A white line shows where they’ll go between images, and a glowing frame marks either end. You can also use the **+** buttons to choose files.
 
-Drag images into order, sort them by filename or modification date, or reverse the sequence. Download the combined image as a PNG or copy it to the clipboard.
+Click an image to select it. Drag inside the white frame to pan, hold **Shift** to snap to the center or edges, and use the wheel or pinch to zoom. Drag the left or right edge in a row, or the top or bottom edge in a column, to crop without changing the image scale. Press **K** for preset ratios.
+
+With an image selected, use **R / L** to rotate clockwise or counterclockwise, **H / V** to flip, **Z / X** to zoom, **W A S D** to pan, and **C** to center. Press **0** to reset the image, **O** to replace it, **Ctrl+D** to duplicate it with its edits, or **Delete** to remove it. **Shift+R** changes the strip orientation and **Shift+V** fits the strip to the screen.
+
+Click outside or press **Esc** to clear the selection. Drag unselected images into order, use **M** to sort or reverse the sequence, then download the combined image as a PNG or copy it to the clipboard.
 
 Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo additions, replacements, deletions, reordering, and view changes. Cropper and Merger keep history for the current page session, up to 80 steps. Older steps expire sooner if images held only for history exceed an estimated 128 MiB.
 

@@ -2,7 +2,6 @@
   --size-main: 52rem;
   --size-cropper: 500px;
   --size-cropper-mobile: 300px;
-  --guide-width: 1px;
   --marker-spring: cubic-bezier(0.2, 1.65, 0.32, 1);
 }
 @supports (transition-timing-function: linear(0, 1)) {

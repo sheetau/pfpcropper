@@ -143,7 +143,6 @@ function createTooltip(hasGuide) {
   const selector = "[data-tooltip], [data-keys]";
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   let anchor, content, hoverTarget, timer;
-  let pointerPosition, moveFrame;
   const observer = new ResizeObserver(() => position());
   const changes = new MutationObserver(() => render(false));
 
@@ -151,14 +150,15 @@ function createTooltip(hasGuide) {
     if (!anchor || !content) return;
     // A badge can position the hint while its control handles hover and focus.
     const reference = anchor.querySelector("[data-tooltip-anchor]") ?? anchor;
-    let bounds = reference.getBoundingClientRect();
+    const bounds = reference.getBoundingClientRect();
     if (!anchor.isConnected || !bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight) return hide();
-    if (pointerPosition?.target === anchor) bounds = pointerPosition.bounds;
     const gap = parseFloat(getComputedStyle(content).columnGap);
     // Measure the natural content, independently of the bubble's animated size.
     const natural = content.getBoundingClientRect();
     const width = natural.width + 2 * motion.strokeWidth, height = natural.height + 2 * motion.strokeWidth;
     const center = bounds.left + bounds.width / 2;
+    if (anchor.hasAttribute("data-tooltip-above") &&
+        (bounds.top < height + 2 * gap || center < 0 || center > innerWidth)) return hide();
     const left = Math.max(gap, Math.min(center - width / 2, document.documentElement.clientWidth - width - gap));
     const roomBelow = innerHeight - bounds.bottom;
     const below = bounds.top < height + gap && roomBelow > bounds.top;
@@ -258,9 +258,6 @@ function createTooltip(hasGuide) {
 
   function hide() {
     clearTimeout(timer);
-    cancelAnimationFrame(moveFrame);
-    moveFrame = 0;
-    pointerPosition = null;
     hoverTarget = undefined;
     detachAnchor();
     motion.stop();
@@ -285,15 +282,6 @@ function createTooltip(hasGuide) {
   function hover(event) {
     if (event.pointerType === "touch" || event.buttons) return;
     const target = event.target.closest(selector);
-    if (target?.hasAttribute("data-tooltip-at-pointer")) {
-      pointerPosition = { target, bounds: new DOMRect(event.clientX, event.clientY, 0, 0) };
-      if (target === anchor && !moveFrame) {
-        moveFrame = requestAnimationFrame(() => {
-          moveFrame = 0;
-          position();
-        });
-      }
-    }
     if (target === hoverTarget) return;
     clearTimeout(timer);
     hoverTarget = target;

@@ -73,6 +73,16 @@ function getLayoutEntries(state, { allImages = false } = {}) {
   }));
 }
 
+// Derive adjacent rectangles from the same snapped edge, in device or output pixels.
+export function pixelRect(item, scale) {
+  const x = Math.round(item.x * scale), y = Math.round(item.y * scale);
+  return {
+    x, y,
+    width: Math.round((item.x + item.width) * scale) - x,
+    height: Math.round((item.y + item.height) * scale) - y,
+  };
+}
+
 export function buildLayout(state, options = {}) {
   if (!state.images.length) return null;
   const entries = getLayoutEntries(state, options);
@@ -82,9 +92,11 @@ export function buildLayout(state, options = {}) {
   const crossSize = horizontal ? referenceImage.height : referenceImage.width;
   let cursor = 0;
   const items = entries.map(({ image, sourceIndex }) => {
-    const width = horizontal ? (image.width * crossSize) / image.height : crossSize;
-    const height = horizontal ? crossSize : (image.height * crossSize) / image.width;
-    const item = { image, sourceIndex, x: horizontal ? cursor : 0, y: horizontal ? 0 : cursor, width, height };
+    const crop = state.crops.get(image);
+    const frame = crop ?? image;
+    const width = horizontal ? (frame.width * crossSize) / frame.height : crossSize;
+    const height = horizontal ? crossSize : (frame.height * crossSize) / frame.width;
+    const item = { image, crop, sourceIndex, x: horizontal ? cursor : 0, y: horizontal ? 0 : cursor, width, height };
     cursor += horizontal ? width : height;
     return item;
   });

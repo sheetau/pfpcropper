@@ -1,22 +1,13 @@
 import { setupOdometer } from "./odometer.js";
-
-const HOLD_AFTER_CHANGE_MS = 380;
+import { GUIDE_HOLD_MS, setupSnapGuides } from "../shared/snap-guides.js";
 
 export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
-  const snapLines = guides.querySelectorAll("[data-snap]");
+  const setSnaps = setupSnapGuides(guides);
   const dial = guides.querySelector(".rotation-guide");
   const arc = dial.querySelector(".rotation-arc");
   const setReading = setupOdometer(dial.querySelector(".rotation-value"), "°");
   const pointers = new Set();
   let timer;
-
-  function setSnaps(axes) {
-    for (const line of snapLines) {
-      const position = Number(line.dataset.snap);
-      line.classList.toggle("has-x", axes?.x === position);
-      line.classList.toggle("has-y", axes?.y === position);
-    }
-  }
 
   function setAngle(angle) {
     dial.classList.toggle("is-visible", angle !== 0);
@@ -45,7 +36,7 @@ export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
     timer = setTimeout(() => {
       timer = 0;
       updateVisibility();
-    }, HOLD_AFTER_CHANGE_MS);
+    }, GUIDE_HOLD_MS);
   }
 
   function reset() {

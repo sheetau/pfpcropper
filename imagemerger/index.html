@@ -187,6 +187,7 @@
             <button
               type="button"
               id="order-menu-btn"
+              data-keys="M"
               class="icon-btn"
               aria-label="Change image order"
               data-tooltip="Change image order"
@@ -287,7 +288,85 @@
         <g id="media-strip" role="group" aria-label="Merged image preview"></g>
       </svg>
       <div id="reorder-indicator" hidden></div>
-      <div id="delete-indicator" class="cross-lines" hidden></div>
+      <div id="image-editor" hidden>
+        <div id="image-selection" class="snap-guides" aria-hidden="true">
+          <span data-snap="-1"></span>
+          <span data-snap="0"></span>
+          <span data-snap="1"></span>
+          <div class="crop-handle" data-edge="-1"></div>
+          <div class="crop-handle" data-edge="1"></div>
+        </div>
+        <div id="image-actions">
+          <div class="icon-group" role="group" aria-label="Edit selected image">
+            <button
+              type="button"
+              class="icon-btn"
+              data-action="crop"
+              aria-label="Crop ratio"
+              data-tooltip="Crop ratio"
+              data-keys="K"
+              aria-controls="crop-ratios"
+              aria-expanded="false"
+            >
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#crop" /></svg>
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              data-action="center"
+              aria-label="Center image"
+              data-tooltip="Center image&#10;Pan 10px (Shift for 1px)&#10;Snap while dragging"
+              data-keys="C&#10;W A S D&#10;Shift"
+            >
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#center-image" /></svg>
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              data-action="rotate"
+              aria-label="Rotate 90° clockwise"
+              data-tooltip="Rotate 90° clockwise&#10;Rotate 90° counterclockwise"
+              data-keys="R&#10;L"
+            >
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#rotate-cw" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="flip-h" aria-label="Flip horizontally" data-tooltip="Flip horizontally" data-keys="H">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#triangles-centerline-dashed-vertical" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="flip-v" aria-label="Flip vertically" data-tooltip="Flip vertically" data-keys="V">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#triangles-centerline-dashed-horizontal" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="zoom-in" aria-label="Zoom in" data-tooltip="Zoom in · Shift for 5%" data-keys="Z">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#zoom-in" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="zoom-out" aria-label="Zoom out" data-tooltip="Zoom out · Shift for 5%" data-keys="X">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#zoom-out" /></svg>
+            </button>
+          </div>
+          <div class="icon-group" role="group" aria-label="Selected image actions">
+            <button type="button" class="icon-btn" data-action="reset" aria-label="Reset image" data-tooltip="Reset image" data-keys="0">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#refresh-ccw" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="duplicate" aria-label="Duplicate image" data-tooltip="Duplicate image" data-keys="Ctrl+D">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#layers-2" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="replace" aria-label="Replace image" data-tooltip="Replace image" data-keys="O">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#new-file" /></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="delete" aria-label="Delete image" data-tooltip="Delete image" data-keys="Delete">
+              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#trash" /></svg>
+            </button>
+          </div>
+          <div id="crop-ratios" class="popup-menu" role="group" aria-label="Crop ratio" inert>
+            <button type="button" class="popup-menu-option" data-ratio="Original">Original</button>
+            <button type="button" class="popup-menu-option" data-ratio="1:1">1:1</button>
+            <button type="button" class="popup-menu-option" data-ratio="4:3">4:3</button>
+            <button type="button" class="popup-menu-option" data-ratio="3:4">3:4</button>
+            <button type="button" class="popup-menu-option" data-ratio="16:9">16:9</button>
+            <button type="button" class="popup-menu-option" data-ratio="9:16">9:16</button>
+          </div>
+        </div>
+      </div>
       <button
         type="button"
         id="insert-btn"

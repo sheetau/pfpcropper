@@ -73,6 +73,7 @@
   --offset-shine-start: -50%;
   --offset-shine-end: 120%;
   --line-placeholder: 0.5px;
+  --guide-width: 1px;
   --position-center: 50%;
   --duration-fast: 0.2s;
   --duration-medium: 0.5s;
@@ -519,22 +520,47 @@ button.new-file-button {
   font-size: var(--text-sm);
 }
 
-.cross-lines {
-  background:
-    linear-gradient(
-      to top right,
-      transparent calc(var(--position-center) - var(--line-placeholder)),
-      var(--color-inactive) var(--position-center),
-      transparent calc(var(--position-center) + var(--line-placeholder))
-    ),
-    linear-gradient(
-      to bottom right,
-      transparent calc(var(--position-center) - var(--line-placeholder)),
-      var(--color-inactive) var(--position-center),
-      transparent calc(var(--position-center) + var(--line-placeholder))
-    );
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
+.snap-guides {
+  --guide-overhang: calc(-1 * var(--space-3xl));
+}
+.snap-guides [data-snap="-1"] {
+  --guide-position: 0%;
+}
+.snap-guides [data-snap="0"] {
+  --guide-position: 50%;
+}
+.snap-guides [data-snap="1"] {
+  --guide-position: calc(100% - var(--guide-width));
+}
+.snap-guides [data-snap]::before,
+.snap-guides [data-snap]::after {
+  content: "";
+  position: absolute;
+  background: var(--color-white);
+  opacity: 0;
+  transition: var(--transition-opacity);
+}
+.snap-guides [data-snap]::before {
+  top: var(--guide-overhang);
+  bottom: var(--guide-overhang);
+  left: var(--guide-position);
+  width: var(--guide-width);
+}
+.snap-guides [data-snap]::after {
+  left: var(--guide-overhang);
+  right: var(--guide-overhang);
+  top: var(--guide-position);
+  height: var(--guide-width);
+}
+.snap-guides .has-x::before,
+.snap-guides .has-y::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-guides [data-snap]::before,
+  .snap-guides [data-snap]::after {
+    transition: none;
+  }
 }
 
 @keyframes shine {
