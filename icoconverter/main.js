@@ -3,6 +3,7 @@ import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
 import { canvasToImageBlob, downloadBlob } from "../shared/image-export.js";
 import { setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
+import { receiveCrop } from "../shared/crop-transfer.js";
 import { setupSizeControls } from "./size-controls.js";
 import { createIco, encodeDib } from "./ico.js";
 
@@ -107,6 +108,10 @@ function convert() {
       if (worker !== job) return;
       job.terminate();
       try {
+        // A fast conversion can finish while the old pixels are still visible.
+        const fades = previewsBySize.flatMap(({ canvas }) => canvas.getAnimations());
+        await Promise.allSettled(fades.map(fade => fade.finished));
+        if (worker !== job) return;
         const result = await Promise.all(event.data.map(makeFrame));
         if (worker !== job) return;
         frames = result;
@@ -167,7 +172,7 @@ function removeImage() {
   updateOutput();
 }
 
-const cancelImageLoad = setupImageInput(area, (img, file) => {
+const { cancelImageLoad, loadInitialFile } = setupImageInput(area, (img, file) => {
   if (source) URL.revokeObjectURL(source.img.src);
   const stem = updateSourceInfo(img, file);
   source = { img, file, stem };
@@ -180,6 +185,7 @@ const cancelImageLoad = setupImageInput(area, (img, file) => {
 });
 
 const setSourceSize = setupSizeControls(sizeOptions, sizes, updateSelection);
+receiveCrop(loadInitialFile);
 fit.addEventListener("change", convert);
 fileName.addEventListener("click", removeImage);
 downloadBtn.addEventListener("click", () => {

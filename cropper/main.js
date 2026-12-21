@@ -9,6 +9,7 @@ import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/ima
 import { setupRangeControl } from "./range-control.js";
 import { ZOOM_STEP } from "../shared/range-steps.js";
 import { setupImageCopy } from "../shared/image-copy.js";
+import { openInIco } from "../shared/crop-transfer.js";
 import { createColorTransform } from "./color-adjustments.js";
 import { setupFilterControls } from "./filter-controls.js";
 import { applyFilter, blendFilter } from "./filter-lut.js";
@@ -58,6 +59,7 @@ const centerBtn = document.getElementById("center-btn");
 const resetBtn = document.getElementById("reset-btn");
 const downloadBtn = document.getElementById("download-btn");
 const copyBtn = document.getElementById("copy-btn");
+const sendToIcoBtn = document.getElementById("send-to-ico-btn");
 const cropDimensions = document.getElementById("c-dimensions");
 const cropPosition = document.getElementById("c-position");
 const cropFileSize = document.getElementById("c-size");
@@ -619,6 +621,16 @@ function currentCachedExport() {
   return cachedExport;
 }
 
+function encodeCurrentCrop(type, cancelled) {
+  return encodeCrop(
+    renderCurrentViewToCanvas,
+    getOutputResolution(currentImage, imageState, cropperArea.offsetWidth),
+    type,
+    exportTransform(),
+    cancelled,
+  );
+}
+
 function getCropExport(requested = false) {
   clearTimeout(cropSizeUpdateTimeout);
   cropSizeUpdateTimeout = null;
@@ -628,11 +640,8 @@ function getCropExport(requested = false) {
   }
   const job = { requested, inputs: getExportInputs() };
   cachedExport = job;
-  job.blob = encodeCrop(
-    renderCurrentViewToCanvas,
-    getOutputResolution(currentImage, imageState, cropperArea.offsetWidth),
+  job.blob = encodeCurrentCrop(
     currentAsset.file.type === "image/png" ? "image/png" : "image/jpeg",
-    exportTransform(),
     () => cachedExport !== job && !job.requested,
   );
   job.blob.then(blob => {
@@ -664,7 +673,16 @@ downloadBtn.addEventListener("click", async () => {
   }
 });
 
-const cancelImageLoad = setupImageInput(cropperArea, (img, file) => {
+sendToIcoBtn.addEventListener("click", () => {
+  const url = document.getElementById("ico-converter-link").href;
+  openInIco(url, getDownloadFileName("png"), () => {
+    // Reuse the PNG export when possible and avoid a JPEG round trip otherwise.
+    if (currentAsset.file.type === "image/png") return getCropExport(true).blob;
+    return encodeCurrentCrop("image/png");
+  });
+});
+
+const { cancelImageLoad } = setupImageInput(cropperArea, (img, file) => {
   currentAsset = { img, file };
   displayImage(img, file);
   history.record("file");
@@ -734,6 +752,7 @@ function displayImage(img, file) {
 
   downloadBtn.disabled = false;
   copyBtn.disabled = false;
+  sendToIcoBtn.disabled = false;
   zoomRange.disabled = false;
   rotationRange.disabled = false;
   prevRange.disabled = false;
@@ -822,7 +841,7 @@ function clearCrop() {
   imageName = "";
   updateSourceInfo();
   for (const field of [cropFileSize, cropDimensions, cropPosition]) field.textContent = "";
-  for (const control of [downloadBtn, copyBtn, resetBtn, centerBtn, zoomRange, rotationRange, prevRange, ...colorInputs]) control.disabled = true;
+  for (const control of [downloadBtn, copyBtn, sendToIcoBtn, resetBtn, centerBtn, zoomRange, rotationRange, prevRange, ...colorInputs]) control.disabled = true;
   zoomRange.value = zoomRange.defaultValue;
   updateZoomSlider();
   Object.assign(imageState, { width: 0, height: 0, zoom: 1, localOffsetX: 0, localOffsetY: 0 });

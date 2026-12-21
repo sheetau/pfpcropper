@@ -106,5 +106,11 @@ export function setupImageInput(area, onImageLoaded, onDecoding) {
     event.preventDefault();
     handleFile(file);
   });
-  return () => { imageLoadVersion++; };
+  return {
+    cancelImageLoad() { imageLoadVersion++; },
+    loadInitialFile(file) {
+      // A manual upload or removal takes priority over an incoming crop.
+      if (!imageLoadVersion) handleFile(file);
+    },
+  };
 }

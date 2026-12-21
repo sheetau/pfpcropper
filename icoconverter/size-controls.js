@@ -1,14 +1,27 @@
 import { setupSizeMotion } from "./size-motion.js";
 
+const storageKey = "icoSizes";
+
+function savedSizes(sizes) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved) && saved.every(size => sizes.includes(size))) return saved;
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  return sizes.filter(size => size !== 20 && size !== 24);
+}
+
 export function setupSizeControls(container, sizes, onChange) {
   const warning = document.getElementById("size-warning").content;
+  const initialSizes = savedSizes(sizes);
   container.style.setProperty("--size-count", sizes.length);
   const cells = sizes.map((size, index) => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "checkbox";
     input.value = size;
-    input.checked = size !== 20 && size !== 24;
+    input.checked = initialSizes.includes(size);
     input.setAttribute("aria-label", `${size} × ${size} pixels`);
     label.append(input, String(size), warning.cloneNode(true));
     container.append(label);
@@ -52,6 +65,14 @@ export function setupSizeControls(container, sizes, onChange) {
     onChange(selection);
   }
 
+  function saveSelection() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(sizes.filter((_, i) => selection[i])));
+    } catch {
+      // Keep the selection usable without storage.
+    }
+  }
+
   function extend(clientX) {
     const { start, initial } = drag;
     const index = cells.findIndex(cell => clientX < cell.label.getBoundingClientRect().right);
@@ -85,6 +106,7 @@ export function setupSizeControls(container, sizes, onChange) {
   container.addEventListener("pointerup", event => {
     if (drag?.id !== event.pointerId) return;
     extend(event.clientX);
+    if (dragged) saveSelection();
     const over = container.contains(document.elementFromPoint(event.clientX, event.clientY));
     highlight(over && event.pointerType !== "touch" ? drag.last : -1);
     drag = null;
@@ -105,7 +127,10 @@ export function setupSizeControls(container, sizes, onChange) {
     if (dragged && event.detail) event.preventDefault();
     dragged = false;
   });
-  container.addEventListener("change", render);
+  container.addEventListener("change", () => {
+    render();
+    saveSelection();
+  });
   render();
   return size => {
     sourceSize = size;

@@ -75,7 +75,6 @@
   position: relative;
 }
 .preview-tile canvas {
-  display: block;
   background: repeating-conic-gradient(
       var(--color-chip) 0 25%,
       var(--color-panel) 0 50%
@@ -85,41 +84,11 @@
 #previews .is-excluded {
   color: var(--color-secondary);
 }
-#previews .is-excluded canvas {
+:where(.is-excluded) .preview-tile canvas {
   opacity: 0.25;
 }
-#previews[aria-busy="true"] canvas {
+#icon-preview:not(.has-image) .preview-tile canvas {
   opacity: 0;
-}
-.preview-tile::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-#previews[aria-busy="true"] .preview-tile::before {
-  background: var(--color-chip);
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* Freeze the pulse at its current brightness while the image fades in. */
-  .preview-tile::before {
-    animation: preview-pulse var(--duration-shine) cubic-bezier(0.4, 0, 0.6, 1)
-      infinite paused;
-  }
-  #previews[aria-busy="true"] .preview-tile::before {
-    animation-play-state: running;
-  }
-  #previews[aria-busy="false"] .preview-tile::before {
-    transition: background-color var(--duration-medium) var(--ease-out);
-  }
-  #previews[aria-busy="false"] canvas {
-    transition: opacity var(--duration-medium) var(--ease-out);
-  }
-}
-@keyframes preview-pulse {
-  50% {
-    opacity: 0.5;
-  }
 }
 
 /* Sidebar */

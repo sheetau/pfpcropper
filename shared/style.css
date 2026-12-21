@@ -345,10 +345,12 @@ kbd.is-pressed {
   transform: skewX(-30deg);
   animation: shine var(--duration-shine) var(--ease-shine) infinite;
 }
-.export-actions #copy-btn {
+.export-actions button + button {
   flex: 0 0 var(--export-button-size);
   width: var(--export-button-size);
   padding: 0;
+}
+.export-actions button + button:last-child {
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .export-actions svg {

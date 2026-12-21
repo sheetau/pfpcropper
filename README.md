@@ -6,7 +6,9 @@ Crop a square profile picture and see how it looks as a Discord avatar, a server
 
 Drop an image anywhere on the page, choose a file, or paste one from your clipboard. Drag to position the crop, then zoom, rotate, or flip it. Try a Discord avatar frame or adjust the corner radius to see how the edges will look in the previews. [View the crop controls](assets/previews/cropper-controls.png).
 
-Shape shadows, midtones, and highlights with the RGB tone curve. Click to add a point, drag it to adjust the curve, or drag an interior point outside the graph to remove it. Adjust saturation and warmth with the two vertical sliders, then try one of the 16 filters. Drag or scroll the carousel to choose a filter, then adjust its strength with the slider. Return to Original to remove the filter. Download your finished crop or copy it to the clipboard.
+Shape shadows, midtones, and highlights with the RGB tone curve. Click to add a point, drag it to adjust the curve, or drag an interior point outside the graph to remove it. Adjust saturation and warmth with the two vertical sliders, then try one of the 16 filters. Drag or scroll the carousel to choose a filter, then adjust its strength with the slider. Return to Original to remove the filter.
+
+Download your finished crop, copy it to the clipboard, or use **Open in ICO Converter** next to Copy to open the edited image in a new tab.
 
 The empty cropper shows the steps and keyboard shortcuts. Open an image with **Ctrl+O** and save the crop with **Ctrl+S**. Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel. **1–3** switches tabs. Undo with **Ctrl+Z** and redo with **Ctrl+Shift+Z**, including image replacements and removals. Use **⌘** in place of **Ctrl** on Mac.
 
@@ -28,7 +30,7 @@ For comics and scans, switch to reading mode to browse one page at a time or vie
 
 Drop, open, or paste an image. Choose any combination of 16, 20, 24, 32, 48, 64, 128, and 256 pixels. Preview each size at actual resolution, then press **Ctrl+S** to download one 32-bit ICO file with transparency.
 
-Drag from an unselected size to select a range, or from a selected size to deselect it. Drag back to restore the previous state of any sizes outside the range.
+Drag from an unselected size to select a range, or from a selected size to deselect it. Drag back to restore the previous state of any sizes outside the range. The converter remembers your selected sizes in this browser.
 
 The highlighted sizes go into the file. Unselected sizes stay visible as dimmed previews. For rectangular images, **Contain** keeps the whole image with transparent padding and **Cover** crops the longer side around the center.
 

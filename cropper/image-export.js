@@ -15,7 +15,7 @@ export async function encodeCrop(drawCrop, size, mimeType, transform, cancelled)
       ctx.putImageData(pixels, 0, top);
       if (performance.now() - batchStart > 8 && top + rows < size) {
         await new Promise(resolve => setTimeout(resolve, 0));
-        if (cancelled()) return null;
+        if (cancelled?.()) return null;
         batchStart = performance.now();
       }
     }
