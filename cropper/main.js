@@ -4,6 +4,7 @@ import { createEditHistory } from "../shared/edit-history.js";
 import { setupCropShortcuts } from "./shortcuts.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { setupEditBackdrop } from "./edit-backdrop.js";
+import { DRAG_SNAP_DISTANCE } from "../shared/snap-guides.js";
 import { createPreviewRenderer } from "./previews.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
 import { setupRangeControl } from "./range-control.js";
@@ -71,7 +72,6 @@ const insta = document.querySelector(".insta");
 const previewTargets = [discord, discord2, discordServer, insta];
 const previews = createPreviewRenderer(colorPreview, previewImage, previewTargets, renderCurrentViewToCanvas);
 const MAX_COLOR_PREVIEW_SIZE = 1024;
-const DRAG_SNAP_DISTANCE = 8;
 const CROP_SIZE_DEBOUNCE_MS = 120;
 
 let savedRadius = localStorage.getItem("cropperRadius") || "50";

@@ -5,8 +5,10 @@ import { zoomStep } from "../shared/range-steps.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { createImageStrip } from "./image-strip.js";
-import { setupPlacementControls, setElementRect } from "./placement-controls.js";
-import { createViewport, isZoomClose, MAX_ZOOM } from "./viewport.js";
+import { setupImageEditor } from "./image-editor.js";
+import { fullCrop } from "./image-crop.js";
+import { setupPlacementControls } from "./placement-controls.js";
+import { createViewport, isZoomClose, MIN_END_MARGIN } from "./viewport.js";
 import { setupReadingControls } from "./reading-controls.js";
 import { setupImageCopy } from "../shared/image-copy.js";
 import { decodeFiles, getImageFiles } from "./image-files.js";
@@ -27,7 +29,6 @@ const initialDrop = document.getElementById("initial-drop");
 for (const frame of workspace.querySelectorAll(".upload-pulse")) setupUploadPulse(frame);
 const mediaStrip = document.getElementById("media-strip");
 const reorderIndicator = document.getElementById("reorder-indicator");
-const deleteIndicator = document.getElementById("delete-indicator");
 const fileInput = document.getElementById("file-input");
 const tools = document.getElementById("tools");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
@@ -70,6 +71,7 @@ const ORDER_ACTIONS = Object.freeze({
 
 const state = {
   images: [],
+  crops: new WeakMap(),
   referenceImage: null,
   orientation: "horizontal",
   zoom: 1,
@@ -110,15 +112,15 @@ const state = {
   panMomentum: null,
 };
 
-const { clearStrip, renderImages, positionImages, updateImageInteractions } = createImageStrip(workspace, mediaStrip, state);
+const { clearStrip, renderImages, positionImages, positionItem, updateImageInteractions } = createImageStrip(workspace, mediaStrip, state);
 const viewport = createViewport(state);
 const {
   centerContent,
   clampTranslation,
+  clampZoom,
   getDefaultZoom,
   getDisplayedItemRect,
   getFitZoom,
-  getMinimumZoom,
   getReadingFitZoom,
   getScrollMetrics,
   getScrollProgress,
@@ -137,6 +139,49 @@ const {
   updateTouchInsertButtons,
   usesTouchInsertion,
 } = setupPlacementControls({ state, initialDrop, viewport, openFilePicker });
+
+const editor = setupImageEditor({
+  state, workspace, mediaStrip, updateAutoScroll, stopAutoScroll,
+  getResizeDistance: viewport.getResizeDistance,
+  dismiss: dismissHintsWithin,
+  stopMotion: stopPanMomentum,
+  remove: removeImage,
+  duplicate: duplicateImage,
+  replace: index => openFilePicker("replace", index),
+  selectionChanged(selected) {
+    orientationBtn.dataset.keys = selected ? "Shift+R" : "R";
+    fitBtn.dataset.keys = selected ? "Shift+V" : "V";
+    zoomBtn.dataset.keys = selected ? "Control+= / Control+− / Control+0" : "Z / X / 0";
+    updateNavigator();
+  },
+  edit(image, crop, key, merge, anchor) {
+    const index = state.images.indexOf(image);
+    const item = state.layout.items[index];
+    const before = item.crop ?? fullCrop(image);
+    const after = crop ?? image;
+    if (!crop && !item.crop) return;
+    if (crop && Object.keys(crop).every(k => Math.abs(crop[k] - before[k]) < 1e-8)) return;
+    if (crop) state.crops.set(image, crop);
+    else state.crops.delete(image);
+    if (Math.abs(before.width / before.height - after.width / after.height) > 1e-9) {
+      const horizontal = state.orientation === "horizontal";
+      const axis = horizontal ? "width" : "height";
+      const translate = horizontal ? "translateX" : "translateY";
+      const fixed = anchor?.position ?? state[translate] + state.layout[axis] * state.zoom / 2;
+      state.layout = buildLayout(state);
+      const fraction = anchor ? Number(anchor.end) : 0.5;
+      state[translate] = fixed - state.layout[axis] * state.zoom * fraction;
+      clampTranslation({ centerCrossAxis: false });
+      updatePreservedZoomModes(state.fitted, state.defaultZoom);
+      applyTransform();
+      updateControls();
+    } else {
+      item.crop = crop;
+      positionItem(index);
+    }
+    history.record(`image-${index}-${key}`, merge);
+  },
+});
 
 function announce(message) {
   status.textContent = message;
@@ -251,7 +296,9 @@ function updateNavigator() {
   navigator.setAttribute("aria-valuenow", String(data.position));
   navigator.setAttribute("aria-valuetext", data.valueText);
   navigator.setAttribute("aria-label", state.readingMode ? "Reading page" : "Scroll position");
-  const keys = state.orientation === "horizontal" ? "A D ← →" : "W S ↑ ↓";
+  const keys = state.orientation === "horizontal"
+    ? (editor.selected ? "← →" : "A D ← →")
+    : (editor.selected ? "↑ ↓" : "W S ↑ ↓");
   if (navigator.dataset.keys !== keys) navigator.dataset.keys = keys;
 
   updateUiVisibility();
@@ -279,7 +326,7 @@ function setNavigatorFromClientX(clientX) {
     if (page.start === state.readingPage) return;
     state.readingPage = page.start;
     state.readingFocusIndex = page.focusIndex;
-    renderLayout({ recenter: false, animateImages: false });
+    renderLayout({ animateImages: false });
     resetReadingView();
     return;
   }
@@ -292,6 +339,7 @@ function applyTransform() {
   if (!state.layout) return;
   positionImages();
   workspace.dataset.orientation = getLayoutOrientation(state);
+  editor.position();
   workspace.dataset.zoom = state.zoom.toFixed(4);
   workspace.dataset.translateX = state.translateX.toFixed(2);
   workspace.dataset.translateY = state.translateY.toFixed(2);
@@ -301,23 +349,16 @@ function applyTransform() {
   if (state.autoScroll?.mode === "external") {
     previewFileDrop(state.autoScroll.clientX, state.autoScroll.clientY);
   }
-  if (state.reorder?.active) {
-    if (state.reorder.deleteReady) {
-      reorderIndicator.hidden = true;
-      positionDeleteIndicator();
-    } else {
-      updateReorderTarget(state.reorder.clientX, state.reorder.clientY);
-    }
-  }
+  if (state.reorder?.active) updateReorderTarget(state.reorder.clientX, state.reorder.clientY);
   updateNavigator();
   if (state.pan || state.reorder?.touchScrolling || state.navigatorPointerId !== null) history.record("pan", true);
   else if (state.zoomControl || state.pinch) history.record("zoom", true);
   else if (state.readingControl) history.record("spread", true);
 }
 
-function getEdgeScrollDelta(clientX, clientY) {
+function getEdgeScrollDelta({ clientX, clientY, edge }) {
   const metrics = getScrollMetrics();
-  if (!metrics || metrics.distance === 0) return 0;
+  if (!metrics) return 0;
   const coordinate = metrics.axis === "x" ? clientX : clientY;
   const viewportSize = metrics.axis === "x" ? window.innerWidth : window.innerHeight;
   let delta = 0;
@@ -326,6 +367,8 @@ function getEdgeScrollDelta(clientX, clientY) {
   } else if (coordinate > viewportSize - EDGE_SCROLL_ZONE) {
     delta = -EDGE_SCROLL_MAX_SPEED * (1 - Math.max(0, viewportSize - coordinate) / EDGE_SCROLL_ZONE);
   }
+  // Extending the crop creates additional scroll range, even at the end of the strip.
+  if (edge) return delta * edge < 0 ? delta : 0;
   const current = metrics.axis === "x" ? state.translateX : state.translateY;
   if ((delta > 0 && current >= metrics.start) || (delta < 0 && current <= metrics.end)) return 0;
   return delta;
@@ -341,22 +384,25 @@ function runAutoScroll() {
   const autoScroll = state.autoScroll;
   if (!autoScroll) return;
   autoScroll.frame = null;
-  const delta = getEdgeScrollDelta(autoScroll.clientX, autoScroll.clientY);
+  const delta = getEdgeScrollDelta(autoScroll);
   if (!delta) return;
-  const metrics = getScrollMetrics();
-  if (metrics.axis === "x") state.translateX += delta;
-  else state.translateY += delta;
-  clampTranslation();
-  applyTransform();
+  if (autoScroll.mode === "resize") {
+    if (!editor.extendResize(Math.abs(delta))) return stopAutoScroll("resize");
+  } else {
+    if (getLayoutOrientation(state) === "horizontal") state.translateX += delta;
+    else state.translateY += delta;
+    clampTranslation();
+    applyTransform();
+  }
   if (state.autoScroll === autoScroll) autoScroll.frame = requestAnimationFrame(runAutoScroll);
 }
 
-function updateAutoScroll(mode, clientX, clientY) {
+function updateAutoScroll(mode, clientX, clientY, edge = 0) {
   if (state.autoScroll?.mode !== mode) stopAutoScroll();
-  if (!state.autoScroll) state.autoScroll = { mode, clientX, clientY, frame: null };
+  if (!state.autoScroll) state.autoScroll = { mode, edge, frame: null };
   state.autoScroll.clientX = clientX;
   state.autoScroll.clientY = clientY;
-  if (!state.autoScroll.frame && getEdgeScrollDelta(clientX, clientY)) {
+  if (!state.autoScroll.frame && getEdgeScrollDelta(state.autoScroll)) {
     state.autoScroll.frame = requestAnimationFrame(runAutoScroll);
   }
 }
@@ -396,18 +442,16 @@ function setCursorHidden(hidden) {
   if (hidden) dismissHintsWithin(mediaStrip);
 }
 
-function renderLayout({ recenter = true, animateImages = true } = {}) {
+function rebuildStrip(animateImages) {
   stopPanMomentum();
   state.layout = buildLayout(state);
   clearStrip();
-  if (!state.layout) {
-    updateControls();
-    return;
-  }
+  if (state.layout) renderImages({ animateImages });
+}
 
-  renderImages(animateImages);
-  if (recenter) centerContent();
-  applyTransform();
+function renderLayout({ animateImages = true } = {}) {
+  rebuildStrip(animateImages);
+  if (state.layout) applyTransform();
   updateControls();
 }
 
@@ -450,7 +494,7 @@ function setReadingMode(enabled, direction = "left") {
     const firstPage = getReadingPages(state)[0];
     state.readingPage = firstPage.start;
     state.readingFocusIndex = firstPage.focusIndex;
-    renderLayout({ recenter: false });
+    renderLayout();
     resetReadingView();
     announce(`Reading mode enabled. Reading ${direction}.`);
     history.record("reading-mode");
@@ -463,7 +507,7 @@ function setReadingMode(enabled, direction = "left") {
   state.fullscreenCursorTimer = null;
   setCursorHidden(false);
   state.beforeReading = null;
-  renderLayout({ recenter: false });
+  renderLayout();
   if (previousView) {
     state.zoom = previousView.zoom;
     state.fitted = previousView.fitted;
@@ -489,7 +533,7 @@ function moveReadingPage(delta) {
   if (position < 0 || nextPosition === position) return;
   state.readingPage = pages[nextPosition].start;
   state.readingFocusIndex = pages[nextPosition].focusIndex;
-  renderLayout({ recenter: false, animateImages: false });
+  renderLayout({ animateImages: false });
   resetReadingView();
   const imageNumbers = getReadingPageIndices(state).map((index) => index + 1);
   history.record("navigate", true);
@@ -500,7 +544,7 @@ function refreshReadingLayout({ preserveZoom = false } = {}) {
   if (!state.readingMode) return;
   const wasFitted = isZoomClose(state.zoom, getReadingFitZoom());
   normalizeReadingPage(state);
-  renderLayout({ recenter: false });
+  renderLayout();
   if (!preserveZoom || wasFitted) {
     resetReadingView();
     return;
@@ -515,6 +559,7 @@ function refreshReadingLayout({ preserveZoom = false } = {}) {
 }
 
 function clearImages() {
+  editor.clear();
   cancelPan();
   clearStrip();
   state.images = [];
@@ -609,7 +654,7 @@ async function addFiles(fileList, direction = "initial", insertIndex = null) {
     else state.images.push(...decoded);
   }
 
-  renderLayout({ recenter: false });
+  renderLayout();
   if (!previousView) {
     resetToDefaultView();
   } else {
@@ -633,6 +678,26 @@ async function addFiles(fileList, direction = "initial", insertIndex = null) {
   announce(`${decoded.length} image${decoded.length === 1 ? "" : "s"} added.`);
 }
 
+function renderAnchoredChange(previous, nextIndex) {
+  // A new reference image changes the strip's units. Preserve its on-screen cross size.
+  const cross = state.orientation === "horizontal" ? "height" : "width";
+  const size = state.layout[cross] * state.zoom;
+  const anchor = previous && getDisplayedItemRect(previous);
+  rebuildStrip(false);
+  state.zoom = clampZoom(size / state.layout[cross]);
+  const next = state.layout.items[nextIndex];
+  if (state.images.length === 1 || !anchor || !next) {
+    centerContent();
+  } else {
+    state.translateX = anchor.left - next.x * state.zoom;
+    state.translateY = anchor.top - next.y * state.zoom;
+    clampTranslation();
+  }
+  updatePreservedZoomModes(state.fitted, state.defaultZoom);
+  applyTransform();
+  updateControls();
+}
+
 async function replaceImages(index, fileList) {
   const files = getImageFiles(fileList);
   if (!files.length || !state.images[index]) {
@@ -653,45 +718,49 @@ async function replaceImages(index, fileList) {
     return;
   }
 
-  const oldItem = state.layout?.items[index];
-  const zoom = state.zoom;
-  const wasFitted = state.fitted;
-  const wasDefaultZoom = state.defaultZoom;
-  const oldLeft = oldItem ? state.translateX + oldItem.x * zoom : null;
-  const oldTop = oldItem ? state.translateY + oldItem.y * zoom : null;
   const [removed] = state.images.splice(index, 1, ...replacements);
+  const selected = editor.selected === removed;
   if (state.referenceImage === removed) state.referenceImage = replacements[0];
-  renderLayout({ recenter: false });
-
-  state.zoom = zoom;
-  if (state.images.length === 1) {
-    centerContent();
-  } else {
-    const replacementItem = state.layout.items.find((item) => item.image === replacements[0]);
-    if (replacementItem && oldLeft !== null && oldTop !== null) {
-      state.translateX = oldLeft - replacementItem.x * state.zoom;
-      state.translateY = oldTop - replacementItem.y * state.zoom;
-    }
-    clampTranslation({ centerCrossAxis: false });
-  }
-  updatePreservedZoomModes(wasFitted, wasDefaultZoom);
-  applyTransform();
-  updateControls();
+  renderAnchoredChange(state.layout.items[index], index);
+  if (selected) editor.select(replacements[0]);
   recordFiles();
   announce(
     `${replacements.length} image${replacements.length === 1 ? "" : "s"} placed from position ${index + 1}.`,
   );
 }
 
+function duplicateImage(index) {
+  const original = state.images[index];
+  if (!original || state.readingMode || document.fullscreenElement) return;
+
+  // Share the file, but let history release each preview URL independently.
+  const copy = { ...original, url: URL.createObjectURL(original.file) };
+  const crop = state.crops.get(original);
+  if (crop) state.crops.set(copy, { ...crop });
+  const next = index + 1;
+  state.images.splice(next, 0, copy);
+  state.layout = buildLayout(state);
+  renderImages({ start: next, count: 1 });
+
+  // Reveal the copy without scrolling farther than one image.
+  const { left, right, top, bottom } = getDisplayedItemRect(state.layout.items[next]);
+  if (state.orientation === "horizontal") {
+    state.translateX -= Math.min(right - left, Math.max(0, right + MIN_END_MARGIN - innerWidth));
+  } else {
+    state.translateY -= Math.min(bottom - top, Math.max(0, bottom + MIN_END_MARGIN - innerHeight));
+  }
+  clampTranslation({ centerCrossAxis: false });
+  updatePreservedZoomModes(state.fitted, state.defaultZoom);
+  applyTransform();
+  updateControls();
+  editor.select(copy);
+  recordFiles();
+  announce(`Image duplicated at position ${next + 1}.`);
+}
+
 function removeImage(index) {
   if (document.fullscreenElement || state.readingMode || !state.images[index]) return;
-  const zoom = state.zoom;
-  const wasFitted = state.fitted;
-  const wasDefaultZoom = state.defaultZoom;
-  const anchorImage = state.images[index + 1] || state.images[index - 1] || null;
-  const anchorItem = state.layout?.items.find((item) => item.image === anchorImage);
-  const anchorLeft = anchorItem ? state.translateX + anchorItem.x * zoom : null;
-  const anchorTop = anchorItem ? state.translateY + anchorItem.y * zoom : null;
+  const anchor = state.layout.items[index + 1] ?? state.layout.items[index - 1];
   const [removed] = state.images.splice(index, 1);
   if (state.referenceImage === removed) state.referenceImage = state.images[0] || null;
 
@@ -702,21 +771,7 @@ function removeImage(index) {
     return;
   }
 
-  renderLayout({ recenter: false });
-  state.zoom = zoom;
-  if (state.images.length === 1) {
-    centerContent();
-  } else {
-    const nextAnchorItem = state.layout.items.find((item) => item.image === anchorImage);
-    if (nextAnchorItem && anchorLeft !== null && anchorTop !== null) {
-      state.translateX = anchorLeft - nextAnchorItem.x * state.zoom;
-      state.translateY = anchorTop - nextAnchorItem.y * state.zoom;
-    }
-    clampTranslation();
-  }
-  updatePreservedZoomModes(wasFitted, wasDefaultZoom);
-  applyTransform();
-  updateControls();
+  renderAnchoredChange(anchor, Math.min(index, state.images.length - 1));
   recordFiles();
   announce(`Image ${index + 1} removed.`);
 }
@@ -744,7 +799,7 @@ function reorderImage(fromIndex, targetIndex, placeAfter) {
   state.images.splice(insertionIndex, 0, moved);
 
   if (insertionIndex === fromIndex) return;
-  renderLayout({ recenter: false });
+  renderLayout();
   state.translateX = translateX;
   state.translateY = translateY;
   clampTranslation();
@@ -761,7 +816,7 @@ function reorderImages(reorder, message) {
     reorder();
     state.readingFocusIndex = state.images.indexOf(focusedImage);
     normalizeReadingPage(state);
-    renderLayout({ recenter: false });
+    renderLayout();
     resetReadingView();
     recordFiles();
     announce(`${message}.`);
@@ -782,7 +837,7 @@ function reorderImages(reorder, message) {
   const anchorImage = anchorItem.image;
 
   reorder();
-  renderLayout({ recenter: false });
+  renderLayout();
   const reorderedAnchorItem = state.layout.items.find((item) => item.image === anchorImage);
   state.translateX = anchorLeft - reorderedAnchorItem.x * state.zoom;
   state.translateY = anchorTop - reorderedAnchorItem.y * state.zoom;
@@ -854,7 +909,7 @@ async function replaceAllImages(fileList) {
   state.zoom = zoom;
   state.fitted = fitted;
   state.defaultZoom = defaultZoom;
-  renderLayout({ recenter: false });
+  renderLayout();
   updatePreservedZoomModes(fitted, defaultZoom);
   setScrollProgress(progress);
   applyTransform();
@@ -903,8 +958,7 @@ function setZoomAt(nextZoom, focus = null) {
   const currentZoom = state.zoom;
   const contentX = focus?.contentX ?? (focus ? (focus.clientX - state.translateX) / currentZoom : 0);
   const contentY = focus?.contentY ?? (focus ? (focus.clientY - state.translateY) / currentZoom : 0);
-  const maximumZoom = Math.max(getDefaultZoom() * MAX_ZOOM, fitZoom);
-  let zoom = Math.max(getMinimumZoom(), Math.min(maximumZoom, nextZoom));
+  let zoom = clampZoom(nextZoom, fitZoom);
   const atFit = isZoomClose(currentZoom, fitZoom);
   const reachesFit = isZoomClose(zoom, fitZoom);
   const crossesFit = (currentZoom < fitZoom && zoom > fitZoom) || (currentZoom > fitZoom && zoom < fitZoom);
@@ -1001,18 +1055,7 @@ window.addEventListener("paste", async (event) => {
   let insertIndex = null;
   const coordinate = horizontal ? state.pointerX : state.pointerY;
   if (state.images.length && Number.isFinite(coordinate)) {
-    let target = mediaStrip.children[mediaStrip.children.length - 1];
-    let placeAfter = true;
-    for (const image of mediaStrip.children) {
-      const rect = image.getBoundingClientRect();
-      const center = horizontal ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
-      if (coordinate < center) {
-        target = image;
-        placeAfter = false;
-        break;
-      }
-    }
-    const pointerInsertIndex = Number(target.dataset.index) + (placeAfter ? 1 : 0);
+    const pointerInsertIndex = getInsertionIndex(state.pointerX, state.pointerY);
     if (pointerInsertIndex <= 0) direction = horizontal ? "left" : "top";
     else if (pointerInsertIndex >= state.images.length) direction = horizontal ? "right" : "bottom";
     else {
@@ -1068,10 +1111,24 @@ orderMenu.addEventListener("click", (event) => {
 document.addEventListener("click", (event) => {
   if (!orderMenuControl.contains(event.target)) closeOrderMenu();
 });
+document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  const menu = document.querySelector(".popup-menu:not([inert])");
+  if (!menu) return;
+  event.preventDefault();
+  const current = menu.contains(document.activeElement) ? document.activeElement : null;
+  const next = event.key === "ArrowDown"
+    ? current?.nextElementSibling ?? menu.firstElementChild
+    : current?.previousElementSibling ?? menu.lastElementChild;
+  next.focus({ preventScroll: true });
+});
 function handleEscapeKey(event) {
   if (event.key !== "Escape" && event.key !== "Esc" && event.code !== "Escape") return;
-  closeOrderMenu();
-  if (!cancelImageReorder()) return;
+  if (!orderMenu.inert) {
+    closeOrderMenu();
+    orderMenuBtn.focus({ preventScroll: true });
+  } else if (!cancelImageReorder() && !(event.type === "keydown" && editor.escape())) return;
   event.preventDefault();
   event.stopImmediatePropagation();
 }
@@ -1114,7 +1171,7 @@ orientationBtn.addEventListener("click", () => {
   const zoomRatio = state.zoom / getDefaultZoom();
   const progress = getScrollProgress();
   state.orientation = state.orientation === "horizontal" ? "vertical" : "horizontal";
-  renderLayout({ recenter: false });
+  renderLayout();
   if (document.fullscreenElement) {
     state.zoom = getFitZoom();
     state.defaultZoom = false;
@@ -1130,10 +1187,7 @@ orientationBtn.addEventListener("click", () => {
       state.fitted = false;
       state.defaultZoom = true;
     } else {
-      state.zoom = Math.max(
-        getMinimumZoom(),
-        Math.min(Math.max(getDefaultZoom() * MAX_ZOOM, getFitZoom()), getDefaultZoom() * zoomRatio),
-      );
+      state.zoom = clampZoom(getDefaultZoom() * zoomRatio);
       state.fitted = false;
       state.defaultZoom = false;
     }
@@ -1166,6 +1220,7 @@ fullscreenBtn.addEventListener("click", async () => {
 
 document.addEventListener("fullscreenchange", () => {
   const fullscreen = Boolean(document.fullscreenElement);
+  if (fullscreen) editor.clear();
   fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit fullscreen" : "Open fullscreen");
   document.body.classList.toggle("is-fullscreen", fullscreen);
   updateImageInteractions();
@@ -1201,6 +1256,10 @@ window.addEventListener(
       return;
     }
     if (!state.layout || !event.composedPath().includes(workspace)) return;
+    if (editor.wheel(event)) {
+      event.stopImmediatePropagation();
+      return;
+    }
     if (event.ctrlKey) {
       event.preventDefault();
       const factor = Math.exp(-event.deltaY * 0.0015);
@@ -1215,7 +1274,7 @@ window.addEventListener(
       applyTransform();
       return;
     }
-    if (state.images.length < 2) return;
+    if (!getScrollMetrics().distance) return;
     event.preventDefault();
     if (state.orientation === "horizontal") {
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -1230,6 +1289,7 @@ window.addEventListener(
 );
 
 workspace.addEventListener("pointermove", (event) => {
+  if (editor.selected) return;
   updateInsertButton(event.clientX, event.clientY);
 });
 
@@ -1304,6 +1364,7 @@ window.addEventListener(
     const geometry = getPinchGeometry(pointerIds);
     if (!geometry) return;
     state.pinch = {
+      editImage: editor.startPinch(geometry),
       pointerIds,
       startDistance: geometry.distance,
       startZoom: state.zoom,
@@ -1324,6 +1385,7 @@ window.addEventListener(
     const geometry = getPinchGeometry(pinch.pointerIds);
     if (!geometry) return;
     event.preventDefault();
+    if (pinch.editImage) return pinch.editImage(geometry);
     setZoomAt(state.pinch.startZoom * (geometry.distance / pinch.startDistance), {
       clientX: geometry.clientX,
       clientY: geometry.clientY,
@@ -1343,7 +1405,7 @@ window.addEventListener("pointercancel", endTouchPointer, true);
 
 workspace.addEventListener("pointerdown", (event) => {
   if (!state.layout || state.pinch || state.pan) return;
-  if (event.target.closest(".add-btn, #insert-btn, .touch-insert-btn")) return;
+  if (event.target.closest(".add-btn, #insert-btn, .touch-insert-btn, #image-editor")) return;
   const middleButton = event.pointerType === "mouse" && event.button === 1;
   if (middleButton) {
     event.preventDefault();
@@ -1351,7 +1413,7 @@ workspace.addEventListener("pointerdown", (event) => {
     clearTimeout(state.fullscreenCursorTimer);
     setCursorHidden(false);
   } else {
-    if (event.button !== 0 || (!state.readingMode && state.images.length < 2)) return;
+    if (event.button !== 0 || (!state.readingMode && !getScrollMetrics().distance)) return;
     if (event.target.closest("#media-strip") && !document.fullscreenElement && !state.readingMode) return;
   }
   const readingMinimum = state.readingMode ? getReadingFitZoom() : 0;
@@ -1480,10 +1542,8 @@ function clearReorderVisuals() {
   mediaStrip.classList.remove("is-reordering");
   for (const image of mediaStrip.children) {
     image.classList.remove("is-drag-source");
-    image.style.removeProperty("--drag-opacity");
   }
   reorderIndicator.hidden = true;
-  deleteIndicator.hidden = true;
 }
 
 function restoreReorderStart(reorder) {
@@ -1516,30 +1576,20 @@ function cancelImageReorder() {
   return true;
 }
 
-function positionDeleteIndicator() {
-  if (!state.reorder) {
-    deleteIndicator.hidden = true;
-    return;
-  }
-  const rect = state.reorder.source.getBoundingClientRect();
-  setElementRect(deleteIndicator, rect);
-  deleteIndicator.hidden = rect.width < 1 || rect.height < 1;
-}
-
 function positionReorderIndicator(target, placeAfter) {
-  const rect = target.getBoundingClientRect();
+  const rect = getDisplayedItemRect(state.layout.items[Number(target.dataset.index)]);
   reorderIndicator.dataset.orientation = state.orientation;
   reorderIndicator.hidden = false;
   if (state.orientation === "horizontal") {
     reorderIndicator.style.left = `${placeAfter ? rect.right : rect.left}px`;
     reorderIndicator.style.top = `${rect.top}px`;
     reorderIndicator.style.width = "var(--size-reorder-indicator)";
-    reorderIndicator.style.height = `${rect.height}px`;
+    reorderIndicator.style.height = `${rect.bottom - rect.top}px`;
     reorderIndicator.style.transform = "translateX(-50%)";
   } else {
     reorderIndicator.style.left = `${rect.left}px`;
     reorderIndicator.style.top = `${placeAfter ? rect.bottom : rect.top}px`;
-    reorderIndicator.style.width = `${rect.width}px`;
+    reorderIndicator.style.width = `${rect.right - rect.left}px`;
     reorderIndicator.style.height = "var(--size-reorder-indicator)";
     reorderIndicator.style.transform = "translateY(-50%)";
   }
@@ -1567,7 +1617,8 @@ function updateReorderTarget(clientX, clientY) {
 mediaStrip.addEventListener("click", (event) => {
   const image = event.target.closest(".preview-image[data-index]");
   if (!image || state.suppressImageClick || document.fullscreenElement || state.readingMode) return;
-  openFilePicker("replace", Number(image.dataset.index));
+  hideInsertButton();
+  editor.select(state.images[Number(image.dataset.index)]);
 });
 
 mediaStrip.addEventListener("pointerdown", (event) => {
@@ -1582,7 +1633,6 @@ mediaStrip.addEventListener("pointerdown", (event) => {
   ) {
     return;
   }
-  const imageRect = image.getBoundingClientRect();
   const touch = event.pointerType === "touch";
   if (!touch) event.preventDefault();
   const reorder = {
@@ -1594,9 +1644,6 @@ mediaStrip.addEventListener("pointerdown", (event) => {
     placeAfter: false,
     active: false,
     source: image,
-    sourceRect: imageRect,
-    deleteDistance: Math.max(1, (state.orientation === "horizontal" ? imageRect.height : imageRect.width) / 2),
-    deleteReady: false,
     touch,
     touchScrolling: false,
     translateX: state.translateX,
@@ -1621,11 +1668,11 @@ mediaStrip.addEventListener("pointermove", (event) => {
         state.orientation === "horizontal"
           ? event.clientX - state.reorder.startX
           : event.clientY - state.reorder.startY;
-      const deleteDelta =
+      const crossDelta =
         state.orientation === "horizontal"
           ? state.reorder.startY - event.clientY
           : state.reorder.startX - event.clientX;
-      if (deleteDelta > 0 && deleteDelta >= Math.abs(mainDelta)) {
+      if (Math.abs(crossDelta) >= Math.abs(mainDelta)) {
         state.reorder.active = true;
         state.reorder.source.classList.add("is-drag-source");
         mediaStrip.classList.add("is-reordering");
@@ -1662,28 +1709,7 @@ mediaStrip.addEventListener("pointermove", (event) => {
   state.reorder.clientX = event.clientX;
   state.reorder.clientY = event.clientY;
   updateAutoScroll("reorder", event.clientX, event.clientY);
-  const inSourceLane =
-    state.orientation === "horizontal"
-      ? event.clientX >= state.reorder.sourceRect.left && event.clientX <= state.reorder.sourceRect.right
-      : event.clientY >= state.reorder.sourceRect.top && event.clientY <= state.reorder.sourceRect.bottom;
-  const deleteDragDistance = inSourceLane
-    ? Math.max(
-        0,
-        state.orientation === "horizontal"
-          ? state.reorder.startY - event.clientY
-          : state.reorder.startX - event.clientX,
-      )
-    : 0;
-  const remainingOpacity = Math.max(0, 1 - deleteDragDistance / state.reorder.deleteDistance);
-  state.reorder.source.style.setProperty("--drag-opacity", String(0.55 * remainingOpacity));
-  state.reorder.deleteReady = inSourceLane && remainingOpacity === 0;
-  if (state.reorder.deleteReady) {
-    reorderIndicator.hidden = true;
-    positionDeleteIndicator();
-  } else {
-    deleteIndicator.hidden = true;
-    updateReorderTarget(event.clientX, event.clientY);
-  }
+  updateReorderTarget(event.clientX, event.clientY);
 });
 
 function endImageReorder(event, commit) {
@@ -1711,14 +1737,16 @@ function endImageReorder(event, commit) {
     }
     return;
   }
-  if (!reorder.active) return;
+  if (!reorder.active) {
+    if (reorder.touch) editor.select(state.images[reorder.fromIndex]);
+    return;
+  }
   event.preventDefault();
   state.suppressImageClick = true;
   setTimeout(() => {
     state.suppressImageClick = false;
   });
-  if (reorder.deleteReady) removeImage(reorder.fromIndex);
-  else reorderImage(reorder.fromIndex, reorder.targetIndex, reorder.placeAfter);
+  reorderImage(reorder.fromIndex, reorder.targetIndex, reorder.placeAfter);
 }
 
 mediaStrip.addEventListener("pointerup", (event) => endImageReorder(event, true));
@@ -1780,8 +1808,26 @@ const shortcutButtons = {
   v: fitBtn,
 };
 window.addEventListener("keydown", (event) => {
-  if (!state.layout || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTyping(event)) return;
+  if (!state.layout || event.defaultPrevented || event.altKey || isTyping(event)) return;
   const key = event.key.toLowerCase();
+  if (editor.shortcut(event, key)) {
+    event.preventDefault();
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) return;
+  if (editor.selected && event.shiftKey && (key === "r" || key === "v")) {
+    event.preventDefault();
+    if (!event.repeat) shortcutButtons[key].click();
+    return;
+  }
+  if (key === "m" && !event.shiftKey && !document.fullscreenElement) {
+    event.preventDefault();
+    if (!event.repeat) {
+      orderMenuBtn.click();
+      if (!orderMenu.inert) orderMenu.firstElementChild.focus();
+    }
+    return;
+  }
   if (key === "b") {
     event.preventDefault();
     if (event.repeat || state.readingControl) return;
@@ -1828,7 +1874,7 @@ window.addEventListener("keydown", (event) => {
     moveReadingPage(pageDelta);
     return;
   }
-  if (state.images.length < 2) return;
+  if (!getScrollMetrics().distance) return;
   let delta = 0;
   if (state.orientation === "horizontal") {
     if (event.key === "ArrowLeft" || key === "a") delta = 80;
@@ -1889,7 +1935,7 @@ document.addEventListener(
 window.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.pointerType !== "touch" || event.target.closest("#reading-mode-btn")) return;
+    if (event.pointerType !== "touch" || event.target.closest("#reading-mode-btn, #image-editor") || editor.selected) return;
     state.mobileUiGesture = {
       pointerId: event.pointerId,
       x: event.clientX,
@@ -2033,6 +2079,7 @@ const history = createEditHistory({
     assets: documentImages,
     settings: {
       referenceIndex: documentImages.indexOf(state.referenceImage),
+      crops: documentImages.map(image => state.crops.get(image)),
       view: documentImages.length ? Object.fromEntries(viewFields.map(key => [key, state[key]])) : null,
     },
   }),
@@ -2040,6 +2087,7 @@ const history = createEditHistory({
   release: image => URL.revokeObjectURL(image.url),
   restore({ assets, settings }) {
     loadVersion++;
+    editor.cancelDrag();
     stopPanMomentum();
     cancelPan();
     stopAutoScroll();
@@ -2070,11 +2118,19 @@ const history = createEditHistory({
       ["orientation", "readingMode", "readingDirection", "readingPage", "readingPageCount", "readingFirstPageCount"]
         .some(key => state[key] !== settings.view[key]);
     if (documentImages !== assets) state.images = [...assets];
+    const cropsChanged = assets.some((image, i) => state.crops.get(image) !== settings.crops[i]);
+    if (cropsChanged) {
+      assets.forEach((image, i) => {
+        if (settings.crops[i]) state.crops.set(image, settings.crops[i]);
+        else state.crops.delete(image);
+      });
+    }
     documentImages = assets;
     state.referenceImage = assets[settings.referenceIndex] ?? assets[0];
     Object.assign(state, settings.view);
-    if (layoutChanged) renderLayout({ recenter: false, animateImages: false });
+    if (layoutChanged) renderLayout({ animateImages: false });
     else {
+      if (cropsChanged) state.layout = buildLayout(state);
       applyTransform();
       updateControls();
     }

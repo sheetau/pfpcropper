@@ -1,6 +1,7 @@
 import { canvasToImageBlob } from "../shared/image-export.js";
 import { loadImageElement } from "./image-files.js";
-import { buildLayout } from "./layout.js";
+import { buildLayout, pixelRect } from "./layout.js";
+import { cropMatrix } from "./image-crop.js";
 
 const MAX_CANVAS_DIMENSION = 16384;
 const MAX_CANVAS_AREA = 67_108_864;
@@ -26,17 +27,24 @@ export async function createMergedExport(state) {
   context.imageSmoothingQuality = "high";
 
   for (const item of outputLayout.items) {
+    const { x, y, width, height } = pixelRect(item, outputScale);
+    if (!width || !height) continue;
     // A later edit can retire the preview URL while this export is still running.
     const url = URL.createObjectURL(item.image.file);
     try {
       const source = await loadImageElement({ url });
-      context.drawImage(
-        source,
-        item.x * outputScale,
-        item.y * outputScale,
-        item.width * outputScale,
-        item.height * outputScale,
-      );
+      if (item.crop) {
+        context.save();
+        context.translate(x, y);
+        context.beginPath();
+        context.rect(0, 0, width, height);
+        context.clip();
+        context.transform(...cropMatrix(item.image, item.crop, width, height));
+        context.drawImage(source, 0, 0, item.image.width, item.image.height);
+        context.restore();
+      } else {
+        context.drawImage(source, x, y, width, height);
+      }
       source.removeAttribute("src");
     } finally {
       URL.revokeObjectURL(url);

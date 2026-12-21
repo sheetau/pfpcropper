@@ -128,6 +128,10 @@ function snapCropOffset(state, limitX, limitY, distance) {
 export function clampImageState(imageState, extent, snapDistance = 0) {
   const limitX = Math.max(0, imageState.width / 2 - extent);
   const limitY = Math.max(0, imageState.height / 2 - extent);
+  return clampCropOffset(imageState, limitX, limitY, snapDistance);
+}
+
+export function clampCropOffset(imageState, limitX, limitY, snapDistance = 0) {
   imageState.localOffsetX = Math.max(-limitX, Math.min(limitX, imageState.localOffsetX));
   imageState.localOffsetY = Math.max(-limitY, Math.min(limitY, imageState.localOffsetY));
   if (snapDistance) return snapCropOffset(imageState, limitX, limitY, snapDistance);

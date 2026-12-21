@@ -189,40 +189,6 @@
 }
 #crop-guides {
   z-index: 4;
-  --guide-overhang: calc(-1 * var(--space-3xl));
-}
-#crop-guides [data-snap="-1"] {
-  --guide-position: 0%;
-}
-#crop-guides [data-snap="0"] {
-  --guide-position: 50%;
-}
-#crop-guides [data-snap="1"] {
-  --guide-position: calc(100% - var(--guide-width));
-}
-#crop-guides [data-snap]::before,
-#crop-guides [data-snap]::after {
-  content: "";
-  position: absolute;
-  background: var(--color-white);
-  opacity: 0;
-  transition: var(--transition-opacity);
-}
-#crop-guides [data-snap]::before {
-  top: var(--guide-overhang);
-  bottom: var(--guide-overhang);
-  left: var(--guide-position);
-  width: var(--guide-width);
-}
-#crop-guides [data-snap]::after {
-  left: var(--guide-overhang);
-  right: var(--guide-overhang);
-  top: var(--guide-position);
-  height: var(--guide-width);
-}
-#crop-guides .has-x::before,
-#crop-guides .has-y::after {
-  opacity: 1;
 }
 .rotation-guide {
   --dial-size: calc(2 * var(--space-5xl));
@@ -272,9 +238,7 @@
   #placeholder line,
   .cropper-area.has-image::after,
   #crop-backdrop,
-  .rotation-guide,
-  #crop-guides [data-snap]::before,
-  #crop-guides [data-snap]::after {
+  .rotation-guide {
     transition: none;
   }
 }

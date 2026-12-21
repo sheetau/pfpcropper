@@ -1,5 +1,9 @@
+import { cropMatrix } from "./image-crop.js";
+import { pixelRect } from "./layout.js";
+
 export function createImageStrip(workspace, mediaStrip, state) {
   const imageElements = new WeakMap();
+  const positions = new WeakMap();
 
   function loadDisplayImage(element) {
     const image = imageElements.get(element);
@@ -28,13 +32,43 @@ export function createImageStrip(workspace, mediaStrip, state) {
         )
       : null;
 
-  function updateImageInteractions() {
-    const fullscreen = Boolean(document.fullscreenElement);
-    const reorderable = state.images.length > 0 && !fullscreen && !state.readingMode;
+  function updateImageInteractions(start = 0) {
+    const reorderable = state.images.length > 0 && !document.fullscreenElement && !state.readingMode;
     mediaStrip.dataset.reorderable = String(reorderable);
-    for (const image of mediaStrip.children) {
-      image.tabIndex = -1;
-      image.toggleAttribute("aria-disabled", fullscreen && !state.readingMode);
+    for (let i = start; i < mediaStrip.children.length; i++) {
+      const frame = mediaStrip.children[i];
+      const { image, sourceIndex } = state.layout.items[i];
+      frame.dataset.index = String(sourceIndex);
+      frame.setAttribute("role", reorderable ? "button" : "img");
+      frame.setAttribute("aria-label", `${reorderable ? "Select image" : "Image"} ${sourceIndex + 1}: ${image.name}`);
+      if (reorderable) frame.tabIndex = -1;
+      else frame.removeAttribute("tabindex");
+    }
+  }
+
+  function positionItem(index) {
+    const item = state.layout.items[index];
+    const frame = mediaStrip.children[index];
+    const image = frame.firstElementChild;
+    const box = pixelRect(item, state.layout.previewScale);
+    const previous = positions.get(frame);
+    const { x, y, width, height } = box;
+    if (x !== previous?.x) frame.setAttribute("x", x);
+    if (y !== previous?.y) frame.setAttribute("y", y);
+    positions.set(frame, { ...box, crop: item.crop });
+    if (width === previous?.width && height === previous.height && item.crop === previous.crop) return;
+    if (width !== previous?.width) frame.setAttribute("width", width);
+    if (height !== previous?.height) frame.setAttribute("height", height);
+    if (item.crop) {
+      if (!previous?.crop) {
+        image.setAttribute("width", item.image.width);
+        image.setAttribute("height", item.image.height);
+      }
+      image.setAttribute("transform", `matrix(${cropMatrix(item.image, item.crop, width, height).join(" ")})`);
+    } else {
+      image.removeAttribute("transform");
+      image.setAttribute("width", width);
+      image.setAttribute("height", height);
     }
   }
 
@@ -42,17 +76,8 @@ export function createImageStrip(workspace, mediaStrip, state) {
     const pixelRatio = window.devicePixelRatio || 1;
     const scale = state.zoom * pixelRatio;
     if (state.layout.previewScale !== scale) {
-      // Round shared edges in device pixels before deriving each image's size.
-      state.layout.items.forEach((item, index) => {
-        const image = mediaStrip.children[index];
-        const left = Math.round(item.x * scale);
-        const top = Math.round(item.y * scale);
-        image.setAttribute("x", left);
-        image.setAttribute("y", top);
-        image.setAttribute("width", Math.round((item.x + item.width) * scale) - left);
-        image.setAttribute("height", Math.round((item.y + item.height) * scale) - top);
-      });
       state.layout.previewScale = scale;
+      for (let i = 0; i < state.layout.items.length; i++) positionItem(i);
     }
     const x = Math.round(state.translateX * pixelRatio);
     const y = Math.round(state.translateY * pixelRatio);
@@ -64,34 +89,34 @@ export function createImageStrip(workspace, mediaStrip, state) {
     mediaStrip.replaceChildren();
   }
 
-  function renderImages(animateImages) {
+  function renderImages({ animateImages = true, start = 0, count = state.layout.items.length } = {}) {
     const fragment = document.createDocumentFragment();
-    for (const item of state.layout.items) {
+    for (let i = start; i < start + count; i++) {
+      const item = state.layout.items[i];
+      const frame = document.createElementNS(mediaStrip.namespaceURI, "svg");
+      frame.setAttribute("overflow", "hidden");
       const image = document.createElementNS(mediaStrip.namespaceURI, "image");
       image.setAttribute("preserveAspectRatio", "none");
-      image.classList.add("preview-image", "is-placeholder");
-      image.dataset.index = String(item.sourceIndex);
-      image.dataset.tooltip = item.image.name;
-      image.setAttribute("data-tooltip-at-pointer", "");
+      frame.classList.add("preview-image");
+      image.classList.add("is-placeholder");
+      frame.dataset.tooltip = item.image.name;
+      frame.setAttribute("data-tooltip-above", "");
       if (!animateImages) image.classList.add("no-page-transition");
       imageElements.set(image, item.image);
-      if (state.readingMode) {
-        image.setAttribute("role", "img");
-        image.setAttribute("aria-label", `Image ${item.sourceIndex + 1}: ${item.image.name}`);
-      } else {
-        image.setAttribute("role", "button");
-        image.setAttribute("aria-label", `Replace image ${item.sourceIndex + 1}: ${item.image.name}`);
-      }
-      fragment.append(image);
-    }
-    mediaStrip.append(fragment);
-    for (const image of mediaStrip.children) {
+      // The transformed image can extend well beyond its clipped viewport.
+      const bounds = document.createElementNS(mediaStrip.namespaceURI, "rect");
+      bounds.setAttribute("width", "100%");
+      bounds.setAttribute("height", "100%");
+      bounds.setAttribute("fill", "transparent");
+      bounds.setAttribute("data-tooltip-anchor", "");
+      frame.append(image, bounds);
+      fragment.append(frame);
       if (imageObserver) imageObserver.observe(image);
       else loadDisplayImage(image);
     }
-
-    updateImageInteractions();
+    mediaStrip.insertBefore(fragment, mediaStrip.children[start] ?? null);
+    updateImageInteractions(start);
   }
 
-  return { clearStrip, renderImages, positionImages, updateImageInteractions };
+  return { clearStrip, renderImages, positionImages, positionItem, updateImageInteractions };
 }
