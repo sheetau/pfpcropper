@@ -535,6 +535,10 @@
   margin: auto;
   height: var(--size-full);
   aspect-ratio: 1;
+}
+.filter-tile canvas {
+  width: var(--size-full);
+  height: var(--size-full);
   background: var(--color-panel);
 }
 .filter-tile:first-child {

@@ -25,8 +25,9 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
   let source, result;
 
   const tiles = filterOrder.map((name, index) => {
-    const tile = document.createElement("canvas");
-    tile.className = "filter-tile";
+    const tile = document.createElement("span");
+    tile.className = "filter-tile preview-tile";
+    tile.append(document.createElement("canvas"));
     tile.id = "filter-option-" + index;
     tile.setAttribute("role", "option");
     tile.setAttribute("aria-label", name ?? "Original");
@@ -42,16 +43,18 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
   // Cache the other presets, rendering them only as they come into view.
   function paintTile(tile, index) {
     if (!source || tile === active || painted.has(tile)) return;
-    if (tile.width !== source.width) tile.width = tile.height = source.width;
+    const canvas = tile.firstElementChild;
+    if (canvas.width !== source.width) canvas.width = canvas.height = source.width;
     if (index) applyFilter(source.data, result.data, library.get(filterOrder[index]));
-    tile.getContext("2d").putImageData(index ? result : source, 0, 0);
+    canvas.getContext("2d").putImageData(index ? result : source, 0, 0);
     painted.add(tile);
   }
 
   function preparePreviews(adjust) {
     if (!visible || !library || !gallery.clientHeight) return;
     const size = previewPixels(gallery.clientHeight);
-    if (active.width !== size) active.width = active.height = size;
+    const canvas = active.firstElementChild;
+    if (canvas.width !== size) canvas.width = canvas.height = size;
 
     if (source?.width !== size) {
       if (result?.width !== size) {
@@ -68,7 +71,8 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
     // A full-strength preview can stay in the strip after it leaves the center.
     if (!adjust && (strengths.get(selected) ?? 100) === 100) painted.add(active);
     else painted.delete(active);
-    return active;
+    gallery.removeAttribute("aria-busy");
+    return canvas;
   }
 
   function updateSelection(edit) {
@@ -128,10 +132,10 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
       gallery.inert = false;
       updateSelection();
     } catch {
+      gallery.removeAttribute("aria-busy");
       retry.hidden = false;
     } finally {
       loading = false;
-      gallery.removeAttribute("aria-busy");
     }
   }
 

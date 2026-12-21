@@ -239,6 +239,49 @@ main {
   border-bottom: var(--border-soft);
 }
 
+/* Preview skeletons */
+.preview-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.preview-tile canvas {
+  display: block;
+  border-radius: inherit;
+  pointer-events: none;
+}
+[aria-busy="true"] .preview-tile::before {
+  background: var(--color-chip);
+}
+[aria-busy="true"] .preview-tile canvas {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Freeze the pulse at its current brightness while the image fades in. */
+  .preview-tile::before {
+    animation: preview-pulse var(--duration-shine) cubic-bezier(0.4, 0, 0.6, 1)
+      infinite paused;
+    transition: background-color var(--duration-medium) var(--ease-out);
+  }
+  .preview-tile canvas {
+    transition: opacity var(--duration-medium) var(--ease-out);
+  }
+  [aria-busy="true"] .preview-tile::before {
+    animation-play-state: running;
+    transition-duration: var(--duration-fast);
+  }
+  [aria-busy="true"] .preview-tile canvas {
+    transition-duration: var(--duration-fast);
+  }
+}
+@keyframes preview-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 /* Editor toolbar */
 .edit-tabs :is(button, label) {
   display: grid;
