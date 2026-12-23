@@ -128,5 +128,5 @@ export function createEditHistory({ capture, restore, bytes, release }) {
       entries[cursor].settings = capture().settings;
     }
   }
-  return { record, amend };
+  return { record, amend, discardPending() { pending = null; } };
 }

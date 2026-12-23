@@ -17,20 +17,36 @@ export function updateSourceInfo(img, file) {
   return stem;
 }
 
-export function setupImageInput(area, onImageLoaded, onDecoding) {
+export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, prepareImage } = {}) {
   const fileInput = document.getElementById("file-input");
   const newFileBtn = document.getElementById("new-file-btn");
   let imageLoadVersion = 0;
 
-  function handleFile(file) {
+  async function handleFile(file) {
     if (!file.type.startsWith("image/")) {
       alert("Please select an image file.");
       return;
     }
 
     const version = ++imageLoadVersion;
+    onDecoding?.(true);
+    function failed() {
+      if (version !== imageLoadVersion) return;
+      onDecoding?.(false);
+      alert("The image could not be opened.");
+    }
+    let blob = file;
+    if (prepareImage) {
+      try {
+        blob = await prepareImage(file);
+      } catch {
+        failed();
+        return;
+      }
+      if (version !== imageLoadVersion) return;
+    }
     const img = new Image();
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(blob);
     img.onload = () => {
       if (version !== imageLoadVersion) {
         URL.revokeObjectURL(url);
@@ -41,12 +57,8 @@ export function setupImageInput(area, onImageLoaded, onDecoding) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      if (version === imageLoadVersion) {
-        onDecoding?.(false);
-        alert("The image could not be opened.");
-      }
+      failed();
     };
-    onDecoding?.(true);
     img.src = url;
   }
 
@@ -97,7 +109,9 @@ export function setupImageInput(area, onImageLoaded, onDecoding) {
   });
 
   window.addEventListener("paste", (event) => {
-    const file = Array.from(event.clipboardData?.items || [])
+    const data = event.clipboardData;
+    if (!data) return;
+    const file = pastedImage?.(data) ?? Array.from(data.items)
       .find(
         (item) => item.kind === "file" && item.type.startsWith("image/"),
       )

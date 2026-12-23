@@ -1,0 +1,276 @@
+/* Keep the SVG as the visible, pixel-aligned preview. The glass worker samples
+   a separate flattened canvas, behind the preview and outside its hit targets. */
+#glass-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#preview-viewport:has(.is-visible) {
+  background: var(--color-black);
+}
+
+:root {
+  --glass-control: 2rem;
+  --glass-height: calc(var(--glass-control) + 2 * var(--glass-inset));
+  --glass-gap: var(--space-md);
+  --glass-panel: 18px;
+  --glass-active: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.icon-group,
+.export-actions,
+#navigator,
+button.new-file-button,
+.add-lens,
+#insert-btn,
+.drop-insert-btn,
+.touch-insert-btn,
+.popup-menu,
+.control-hint {
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-white);
+}
+
+.icon-group,
+.export-actions,
+.popup-menu {
+  padding: var(--glass-inset);
+  gap: 0;
+}
+.export-actions,
+button.new-file-button {
+  height: var(--glass-height);
+}
+.export-actions {
+  --export-button-size: var(--glass-control);
+  align-items: center;
+}
+.icon-btn,
+.export-actions button,
+.export-actions #download-btn,
+.export-actions button + button:last-child,
+.popup-menu-option {
+  background: transparent;
+  border-radius: var(--radius-pill);
+  color: inherit;
+}
+.export-actions #download-btn {
+  padding-inline: var(--space-xl);
+}
+.export-actions button:enabled:hover,
+.popup-menu-option:is(:hover, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+}
+.export-actions #download-btn:enabled:hover::before {
+  content: none;
+}
+@media (hover: hover) {
+  :is(.icon-group, .export-actions, .popup-menu):not([data-lg-entered])
+    button:enabled:hover {
+    background: var(--glass-active);
+  }
+}
+.icon-group .icon-btn:is(.is-active, [aria-expanded="true"]) {
+  background: var(--glass-active);
+}
+.popup-menu,
+.control-hint {
+  border-radius: var(--glass-panel);
+}
+.popup-menu {
+  padding: var(--space-2xs);
+}
+.popup-menu-option {
+  border-radius: calc(var(--glass-panel) - var(--space-2xs));
+}
+.hint-shape {
+  display: none;
+}
+.hint-clip {
+  clip-path: none;
+  border-radius: inherit;
+}
+.hint-content {
+  padding: var(--space-md) var(--space-xl);
+}
+.hint-keys,
+.hint-keys [data-chords],
+.hint-keys kbd {
+  color: inherit;
+}
+.hint-keys kbd {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border: 0;
+  box-shadow: none;
+  top: 0;
+}
+
+.add-lens {
+  position: absolute;
+  top: var(--add-top);
+  left: var(--add-left);
+  width: var(--size-insert-control);
+  height: var(--size-insert-control);
+  transform: translate(-50%, -50%);
+}
+.add-lens,
+button.new-file-button {
+  transition: var(--transition-background);
+}
+.add-btn:is(:focus-visible, .is-drag-target) .add-lens,
+#insert-btn:focus-visible,
+.drop-insert-btn.is-drag-target,
+#new-file-btn:focus-visible {
+  background-color: var(--color-white-15);
+}
+@media (hover: hover) {
+  .add-btn:hover .add-lens,
+  #insert-btn:hover,
+  #new-file-btn:hover {
+    background-color: var(--color-white-15);
+  }
+}
+#new-file-btn svg {
+  transition: var(--transition-transform);
+}
+#new-file-btn:active svg {
+  transform: scale(0.9);
+}
+
+#navigator {
+  --lg-slider-height: var(--glass-height);
+  --lg-slider-fill: currentColor;
+  --lg-slider-track: color-mix(in srgb, currentColor 24%, transparent);
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-2xl);
+  touch-action: none;
+}
+body.is-reading #navigator {
+  --number-width: max(2ch, var(--navigator-digits));
+  /* Leave room for the lens to stretch past either end of the rail. */
+  --number-space: calc(2 * var(--space-2xl) + var(--space-md));
+  font-size: var(--text-sm);
+  gap: var(--space-2xl);
+  width: calc(
+    var(--navigator-width) + 2 * (var(--number-width) + var(--number-space))
+  );
+}
+#navigator [data-lg-slider] {
+  flex: 1;
+  min-width: 0;
+}
+/* Restore the library margins cleared by the shared reset. */
+#navigator [data-lg-slider-track],
+#navigator-thumb {
+  margin-block: auto;
+}
+#navigator-thumb {
+  margin-inline-start: calc(-1 * var(--_lg-half));
+}
+@property --lg-slider-fraction {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+body.is-reading [data-lg-slider]:not([data-dragging]) {
+  transition: --lg-slider-fraction var(--duration-fast) ease;
+}
+body:not(.is-reading) .navigator-value {
+  display: none;
+}
+.navigator-value {
+  width: var(--number-width);
+  text-align: center;
+}
+
+.is-lightweight
+  :is(.icon-group, .export-actions, .popup-menu)
+  button:enabled:active {
+  background-color: var(--color-white-25);
+}
+.is-lightweight .add-btn:is(:active, .is-drag-target) .add-lens,
+.is-lightweight :is(.touch-insert-btn:active, .drop-insert-btn.is-drag-target) {
+  background-color: rgb(64 64 64 / 75%);
+}
+
+/* Keep the same rail geometry as the desktop slider without its scene CSS. */
+.is-lightweight [data-lg-slider] {
+  --_lg-half: 18.5px;
+  --_lg-progress: var(--_lg-position, var(--lg-slider-fraction));
+  --_lg-pull: 0px;
+  position: relative;
+  height: 100%;
+}
+.is-lightweight [data-lg-slider-track] {
+  --stretch: calc(0.365 * max(var(--_lg-pull), -1 * var(--_lg-pull)));
+  position: absolute;
+  inset: 0 calc(-0.77 * var(--_lg-pull) - var(--stretch)) 0
+    calc(0.77 * var(--_lg-pull) - var(--stretch));
+  height: calc(6px * var(--_lg-thickness, 1));
+  border-radius: var(--radius-pill);
+  background: var(--lg-slider-track);
+  overflow: hidden;
+}
+.is-lightweight [data-lg-slider-fill] {
+  --end: calc(
+    var(--_lg-half) *
+      min(1, var(--_lg-progress) * 50, (1 - var(--_lg-progress)) * 50)
+  );
+  width: calc(var(--end) + (100% - 2 * var(--end)) * var(--_lg-progress));
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lg-slider-fill);
+}
+.is-lightweight [data-lg-slider-rail] {
+  position: absolute;
+  inset: 0 var(--_lg-half);
+  pointer-events: none;
+}
+.is-lightweight #navigator-thumb {
+  position: absolute;
+  inset-block: 0;
+  left: calc(100% * var(--_lg-progress) + 1.135 * var(--_lg-pull));
+  width: calc(2 * var(--_lg-half));
+  height: 24px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  background: linear-gradient(var(--color-white-25), var(--color-white-10));
+  box-shadow:
+    inset 0 0 0 1px var(--color-white-25),
+    0 2px 8px var(--color-black-40);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --glass-control: 2.375rem;
+  }
+}
+@media (max-width: 520px) {
+  :root {
+    --glass-gap: var(--space-sm);
+  }
+  .upload-prompt {
+    max-width: calc(100% - 1rem);
+  }
+}
+@container (max-width: 17rem) {
+  .upload-prompt {
+    display: inline-flex;
+    flex-direction: column;
+    max-width: calc(100% - var(--space-md));
+    padding: var(--space-lg) var(--space-xl);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .upload-prompt small {
+    font-size: var(--text-xs);
+  }
+}

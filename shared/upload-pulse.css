@@ -116,9 +116,7 @@
 
 :is(#cropper, #icon-preview):not(.has-image):is(:hover, :focus-within) + .upload-pulse,
 :is(#cropper, #icon-preview).is-file-over + .upload-pulse,
-#initial-drop:is(:hover, :focus-visible, .is-drag-target) > .upload-pulse,
-#workspace:has(.add-btn:is(:hover, :focus-visible)) #initial-drop > .upload-pulse,
-.add-btn.is-drag-target > .upload-pulse {
+#initial-drop:is(:hover, :focus-visible, .is-drag-target) > .upload-pulse {
   --pulse-activity: 1;
 }
 @media (prefers-reduced-motion: reduce) {

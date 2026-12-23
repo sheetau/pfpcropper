@@ -1,4 +1,5 @@
 import { setupControlHints } from "../shared/control-hints.js";
+import { setupToolTitle } from "../shared/tool-title.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
 import { canvasToImageBlob, downloadBlob } from "../shared/image-export.js";
@@ -6,6 +7,7 @@ import { setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
 import { receiveCrop } from "../shared/crop-transfer.js";
 import { setupSizeControls } from "./size-controls.js";
 import { createIco, encodeDib } from "./ico.js";
+import { isSvg, pastedImage, prepareImage, sampleSvg } from "./svg.js";
 
 const sizes = [16, 20, 24, 32, 48, 64, 128, 256];
 const area = document.getElementById("icon-preview");
@@ -45,6 +47,15 @@ const previewsBySize = sizes.map((size, index) => {
   return { size, figure, canvas };
 });
 
+const refreshTitle = setupToolTitle(area, ctx => {
+  if (!frames.length || decoding) return;
+  for (const { figure, canvas } of previewsBySize) {
+    if (figure.parentElement !== previews) continue;
+    ctx.globalAlpha = figure.classList.contains("is-excluded") ? 0.25 : 1;
+    ctx.drawImage(canvas, figure.offsetLeft, 0);
+  }
+});
+
 let selected;
 function updateSelection(selection) {
   selected = selection;
@@ -56,6 +67,7 @@ function updateSelection(selection) {
 }
 
 function updateOutput() {
+  refreshTitle?.();
   const included = frames.filter((_, index) => selected[index]);
   previews.setAttribute("aria-busy", String(decoding || Boolean(worker)));
   output = !decoding && included.length ? createIco(included) : null;
@@ -71,17 +83,13 @@ async function makeFrame(image, index) {
   return { size, blob };
 }
 
-function readPixels({ img, file }, width, height) {
+function readPixels(img, width, height) {
   const canvas = document.createElement("canvas");
-  // Rasterize vector inputs above the largest output resolution.
-  const scale = file.type === "image/svg+xml" ? 1024 / Math.max(width, height) : 1;
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const w = Math.max(1, Math.round(img.naturalWidth * scale));
-  const h = Math.max(1, Math.round(img.naturalHeight * scale));
-  ctx.drawImage(img, -Math.floor((w - canvas.width) / 2), -Math.floor((h - canvas.height) / 2), w, h);
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, -Math.floor((img.naturalWidth - width) / 2), -Math.floor((img.naturalHeight - height) / 2));
+  const pixels = ctx.getImageData(0, 0, width, height);
   canvas.width = 0;
   return pixels;
 }
@@ -90,13 +98,14 @@ function convert() {
   if (!source) return;
   worker?.terminate();
   frames = [];
-  // Compare against the part of the original used before SVG rasterization.
-  const { naturalWidth, naturalHeight } = source.img;
+  const { img, file } = source;
+  const vector = isSvg(file);
+  const { naturalWidth, naturalHeight } = img;
   const crop = fit.querySelector(":checked").value === "cover";
   const side = Math.min(naturalWidth, naturalHeight);
   const width = crop ? side : naturalWidth;
   const height = crop ? side : naturalHeight;
-  setSourceSize(Math.max(width, height));
+  setSourceSize(vector ? 0 : Math.max(width, height));
   try {
     const job = new Worker(new URL("./resize.js", import.meta.url), { type: "module" });
     worker = job;
@@ -121,8 +130,13 @@ function convert() {
         if (worker === job) fail(error);
       }
     };
-    const image = readPixels(source, width, height);
-    job.postMessage({ image, sizes }, [image.data.buffer]);
+    if (vector) {
+      const samples = sampleSvg(img, sizes, crop);
+      job.postMessage({ samples, sizes }, [...new Set(samples.map(image => image.data.buffer))]);
+    } else {
+      const image = readPixels(img, width, height);
+      job.postMessage({ image, sizes }, [image.data.buffer]);
+    }
   } catch (error) {
     fail(error);
   }
@@ -178,10 +192,14 @@ const { cancelImageLoad, loadInitialFile } = setupImageInput(area, (img, file) =
   source = { img, file, stem };
   fileName.setAttribute("aria-label", "Remove image " + file.name);
   convert();
-}, loading => {
-  decoding = loading;
-  updateUpload();
-  updateOutput();
+}, {
+  pastedImage,
+  prepareImage,
+  onDecoding(loading) {
+    decoding = loading;
+    updateUpload();
+    updateOutput();
+  },
 });
 
 const setSourceSize = setupSizeControls(sizeOptions, sizes, updateSelection);

@@ -1,4 +1,4 @@
-import face from "../assets/icons/cropper.svg";
+import face from "../assets/icons/cropper-mark.svg";
 
 export function setupEyeTracker(avatar) {
   avatar.innerHTML = face;
@@ -6,7 +6,7 @@ export function setupEyeTracker(avatar) {
   svg.classList.add("eye-tracker");
   const radius = svg.querySelector("path").getBBox().width / 2;
   const center = svg.viewBox.baseVal.width / 2;
-  const eyes = [...svg.querySelectorAll("rect")].map(rect => {
+  const eyes = [...svg.querySelectorAll("mask g rect")].map(rect => {
     const { x, y, width, height } = rect.getBBox();
     const offset = (x + width / 2 - center) / radius;
     return { rect, width, height, cx: x + width / 2, cy: y + height / 2, offset, depth: Math.sqrt(1 - offset ** 2) };

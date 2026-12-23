@@ -61,7 +61,7 @@
   <body>
     <main>
       <div class="header-row u-flex u-between u-center u-wrap u-full">
-        <div class="page-title-group">
+        <div class="page-title-group" data-lg-segmented>
           <a
             id="cropper-link"
             class="page-switcher"
@@ -69,7 +69,7 @@
             data-tooltip="PFP Cropper"
           >
             <span class="cropper-avatar" aria-hidden="true">
-              <img src="../assets/icons/cropper.svg" alt="" />
+              <img src="../assets/icons/cropper-mark.svg" alt="" />
             </span>
             PFP Cropper
           </a>
@@ -81,7 +81,7 @@
           >
             <img
               class="merger-avatar"
-              src="../assets/icons/merger-favicon.svg"
+              src="../assets/icons/merger-mark.svg"
               alt=""
             />
             Merger
@@ -95,13 +95,13 @@
           >
             <img
               class="ico-avatar"
-              src="../assets/icons/ico-favicon.svg"
+              src="../assets/icons/ico-mark.svg"
               alt=""
             />
             ICO
           </a>
         </div>
-        <nav id="links" class="u-flex" aria-label="Related links">
+        <nav data-lg-ignore id="links" class="u-flex" aria-label="Related links">
           <a
             class="brand-link towavue"
             href="https://sheetau.github.io/towavue/"
@@ -145,14 +145,14 @@
             type="button"
             id="upload-prompt"
             class="upload-prompt u-absolute u-fill u-center"
-            data-tooltip="Open or paste an image"
+            data-tooltip="Open or paste an image · SVG code supported"
             data-keys="Ctrl+O / Ctrl+V"
           >
             <svg aria-hidden="true">
               <use href="../assets/icons/controls.svg#arrow-up-from-line" />
             </svg>
             <span>Drop or click to upload image</span>
-            <small>PNG, JPEG, WebP &amp; more</small>
+            <small>SVG, PNG, JPEG, WebP &amp; more</small>
           </button>
           <div
             id="previews"
@@ -167,7 +167,7 @@
         <div class="side u-flex u-column u-between">
           <aside class="empty-guide u-flex u-column" aria-label="ICO guide">
             <ol class="crop-steps" aria-label="How to create an icon">
-              <li>Drop, open, or paste an image.</li>
+              <li>Drop, open, or paste an image or SVG.</li>
               <li>Choose sizes and check the previews.</li>
               <li>Download one ICO with all selected sizes.</li>
             </ol>
@@ -180,7 +180,7 @@
                 </div>
                 <div data-chords="Ctrl+V">
                   <dt><kbd>Ctrl</kbd> + <kbd>V</kbd></dt>
-                  <dd>Paste image</dd>
+                  <dd>Paste image or SVG code</dd>
                 </div>
                 <div data-chords="Delete">
                   <dt><kbd>Delete</kbd></dt>

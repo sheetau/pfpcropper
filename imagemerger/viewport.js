@@ -201,7 +201,6 @@ export function createViewport(state) {
     centerContent,
     clampTranslation,
     clampZoom,
-    getDefaultDisplaySize,
     getDefaultZoom,
     getDisplayedItemRect,
     getFitZoom,

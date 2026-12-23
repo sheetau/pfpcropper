@@ -10,7 +10,7 @@ const shortcuts = { k: "crop", c: "center", r: "rotate", h: "flip-h", v: "flip-v
 
 export function setupImageEditor({
   state, workspace, mediaStrip, edit, remove, replace, duplicate, dismiss,
-  stopMotion, updateAutoScroll, stopAutoScroll, getResizeDistance, selectionChanged,
+  stopMotion, updateAutoScroll, stopAutoScroll, getResizeDistance, selectionChanged, captureState,
 }) {
   const editor = document.getElementById("image-editor");
   const selection = document.getElementById("image-selection");
@@ -54,6 +54,7 @@ export function setupImageEditor({
     dismiss(editor);
     setMenu(false);
     frame?.removeAttribute("aria-pressed");
+    editor.inert = true;
     editor.hidden = true;
     image = frame = toolbar = null;
     selectionChanged(false);
@@ -87,6 +88,14 @@ export function setupImageEditor({
     const right = rect.left + rect.width;
     if (right <= 0 || rect.top + rect.height <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) return clear();
     if (!toolbar) {
+      // A second selection can arrive before the old toolbar has faded out.
+      // Finish the exit at its old position before placing the new one.
+      if (editor.hidden) {
+        for (const transition of actions.getAnimations()) {
+          if (transition.transitionProperty === "opacity") transition.finish();
+        }
+      }
+      editor.inert = false;
       editor.hidden = false;
       actions.style.maxHeight = "";
       const gap = parseFloat(getComputedStyle(editor).columnGap);
@@ -193,7 +202,7 @@ export function setupImageEditor({
     } else if (Object.hasOwn(shortcuts, key)) {
       if (!event.repeat) {
         button(shortcuts[key]).click();
-        if (key === "k" && !ratios.inert) ratios.firstElementChild.focus();
+        if (key === "k" && !ratios.inert) ratios.querySelector("button").focus();
       }
     } else return false;
     return true;
@@ -236,7 +245,7 @@ export function setupImageEditor({
     target.setPointerCapture(event.pointerId);
     drag = {
       pointerId: event.pointerId, target, edge: Number(handle?.dataset.edge) || 0,
-      x: event.clientX, y: event.clientY, dx: 0, dy: 0, start: crop(), rect,
+      x: event.clientX, y: event.clientY, dx: 0, dy: 0, start: crop(), rect, snapshot: captureState(),
     };
     if (event.shiftKey && !handle) pan(drag.start, rect, 0, 0, true);
   }, true);
@@ -306,6 +315,7 @@ export function setupImageEditor({
     select, clear, position, wheel, cancelDrag, startPinch, shortcut,
     extendResize: distance => resizeBy(distance, true),
     get selected() { return image; },
+    get dragSnapshot() { return drag?.snapshot; },
     escape() {
       if (!image) return false;
       if (!ratios.inert) {

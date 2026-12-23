@@ -67,6 +67,7 @@ main {
   max-width: var(--size-main);
 }
 .header-row {
+  position: relative;
   gap: var(--space-xl);
   margin-bottom: var(--space-6xl);
 }
@@ -77,6 +78,13 @@ main {
 }
 
 /* Header */
+/* Capture reads the canvas pixels without the CSS clip. Only the original
+   preview is visible on the page. */
+.title-light {
+  position: absolute;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
 #links {
   gap: var(--space-xs);
 }
@@ -325,10 +333,6 @@ main {
   }
   .header-row {
     margin-bottom: var(--space-5xl);
-  }
-  #page-title {
-    align-items: center;
-    flex-direction: row;
   }
   .header-row,
   .container {
