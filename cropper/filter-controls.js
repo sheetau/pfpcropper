@@ -2,9 +2,9 @@ import { setupFilterCarousel } from "./filter-carousel.js";
 import { applyFilter } from "./filter-lut.js";
 import { loadFilters } from "./filter-library.js";
 import { presets } from "./filter-presets.js";
-import { setupLabelWheel } from "./odometer.js";
+import { setupLabelWheel } from "../shared/odometer.js";
 import { previewPixels } from "./previews.js";
-import { setupRangeControl } from "./range-control.js";
+import { setupRangeControl } from "../shared/range-control.js";
 import { stepRange, valueStep } from "../shared/range-steps.js";
 import { isTyping } from "../shared/keyboard-shortcuts.js";
 

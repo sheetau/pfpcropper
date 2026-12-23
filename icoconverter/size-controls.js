@@ -12,7 +12,7 @@ function savedSizes(sizes) {
   return sizes.filter(size => size !== 20 && size !== 24);
 }
 
-export function setupSizeControls(container, sizes, onChange) {
+export function setupSizeControls(container, sizes, onChange, onCommit) {
   const warning = document.getElementById("size-warning").content;
   const initialSizes = savedSizes(sizes);
   container.style.setProperty("--size-count", sizes.length);
@@ -73,6 +73,11 @@ export function setupSizeControls(container, sizes, onChange) {
     }
   }
 
+  function commit() {
+    saveSelection();
+    onCommit();
+  }
+
   function extend(clientX) {
     const { start, initial } = drag;
     const index = cells.findIndex(cell => clientX < cell.label.getBoundingClientRect().right);
@@ -106,7 +111,7 @@ export function setupSizeControls(container, sizes, onChange) {
   container.addEventListener("pointerup", event => {
     if (drag?.id !== event.pointerId) return;
     extend(event.clientX);
-    if (dragged) saveSelection();
+    if (dragged) commit();
     const over = container.contains(document.elementFromPoint(event.clientX, event.clientY));
     highlight(over && event.pointerType !== "touch" ? drag.last : -1);
     drag = null;
@@ -129,11 +134,24 @@ export function setupSizeControls(container, sizes, onChange) {
   });
   container.addEventListener("change", () => {
     render();
-    saveSelection();
+    commit();
   });
   render();
-  return size => {
-    sourceSize = size;
-    updateWarnings();
+  return {
+    setSourceSize(size) {
+      sourceSize = size;
+      updateWarnings();
+    },
+    restoreSelection(saved) {
+      if (drag) {
+        dragged = true;
+        drag = null;
+        highlight(-1);
+      }
+      if (saved.every((checked, i) => checked === selection[i])) return;
+      cells.forEach(({ input }, i) => { input.checked = saved[i]; });
+      render();
+      saveSelection();
+    },
   };
 }

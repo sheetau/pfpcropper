@@ -1,4 +1,4 @@
-import { setupOdometer } from "./odometer.js";
+import { setupOdometer } from "../shared/odometer.js";
 import { GUIDE_HOLD_MS, setupSnapGuides } from "../shared/snap-guides.js";
 
 export function setupEditBackdrop({ surface, guides, controls, hasImage }) {

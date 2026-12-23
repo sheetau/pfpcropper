@@ -36,6 +36,8 @@ Drop, open, or paste an image. For vector logos, use an **SVG file** or paste **
 
 Choose any combination of 16, 20, 24, 32, 48, 64, 128, and 256 pixels. Preview each size at actual resolution, then press **Ctrl+S** to download one 32-bit ICO file with transparency.
 
-Drag across sizes to select or deselect a range. The converter remembers your selection in this browser.
+Drag across sizes to select or deselect a range. The converter remembers your selection in this browser. Use **Ctrl+Z** to undo edits or image replacements and **Ctrl+Shift+Z** to redo them.
 
-For rectangular images, **Contain** adds transparent padding and **Cover** crops around the center. An exclamation mark flags sizes that require enlarging a raster image.
+Adjust **Scale** to add padding or crop around the center. **Fit** shows the whole image, **Cover** fills the square, and **Fit to circle** scales the artwork to a circular guide. An exclamation mark flags sizes that require enlarging a raster image.
+
+The button next to **Download ICO** shows the current mode. The stepped line means **Detail** (default) and the curve means **Smooth**.

@@ -118,22 +118,25 @@ export function setupLabelWheel(host, labels) {
 export function setupOdometer(host, unit = "") {
   host.classList.add("odometer");
   const sign = document.createElement("span");
-  host.append(sign, unit);
+  const suffix = document.createTextNode(unit);
+  host.append(sign, suffix);
   const wheels = [];
   const move = setupWheelMotion(host, wheels);
   let previous;
   return function setReading(value) {
     if (value === previous) return;
     sign.textContent = value < 0 ? "-" : "";
-    const magnitude = Math.abs(value);
-    const places = String(magnitude).length;
+    const [whole, fraction] = String(Math.abs(value)).split(".");
+    const text = fraction ? "." + fraction + unit : unit;
+    if (suffix.data !== text) suffix.data = text;
+    const places = whole.length;
     while (wheels.length < places) {
       const wheel = createWheel(wheels.length);
       sign.after(wheel.element);
       wheels.push(wheel);
     }
     for (const wheel of wheels) wheel.element.classList.toggle("is-leading", wheel.place >= places);
-    move(magnitude, previous === undefined);
+    move(Number(whole), previous === undefined);
     previous = value;
   };
 }

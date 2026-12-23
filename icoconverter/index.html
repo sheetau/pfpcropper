@@ -56,6 +56,7 @@
     />
     <title>ICO Converter</title>
     <link rel="stylesheet" href="../shared/tool-layout.css" />
+    <link rel="stylesheet" href="../shared/editor-controls.css" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -154,6 +155,10 @@
             <span>Drop or click to upload image</span>
             <small>SVG, PNG, JPEG, WebP &amp; more</small>
           </button>
+          <div id="scale-guides" class="snap-guides u-absolute" aria-hidden="true">
+            <span data-snap="-1"></span>
+            <span data-snap="1"></span>
+          </div>
           <div
             id="previews"
             role="region"
@@ -181,6 +186,10 @@
                 <div data-chords="Ctrl+V">
                   <dt><kbd>Ctrl</kbd> + <kbd>V</kbd></dt>
                   <dd>Paste image or SVG code</dd>
+                </div>
+                <div data-chords="Ctrl+Z Ctrl+Shift+Z">
+                  <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt>
+                  <dd>Undo · add <kbd>Shift</kbd> to redo</dd>
                 </div>
                 <div data-chords="Delete">
                   <dt><kbd>Delete</kbd></dt>
@@ -223,6 +232,23 @@
 
           <div class="controls u-flex u-column">
             <div
+              class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              hidden
+            >
+              <input
+                class="u-absolute u-fill u-clickable"
+                type="range"
+                id="scale-range"
+                aria-label="Scale"
+                data-tooltip="Scale · Double-click to fit"
+                min="50"
+                max="100"
+                step="any"
+                value="100"
+                disabled
+              />
+            </div>
+            <div
               id="sizes"
               class="u-relative"
               role="group"
@@ -231,35 +257,58 @@
             <div class="editor-toolbar u-flex u-between">
               <fieldset
                 id="fit"
-                class="edit-tabs u-flex"
+                class="action-group u-flex u-control-bg u-radius-sm u-overflow-hidden"
                 aria-label="Image fit"
+                disabled
               >
-                <label data-tooltip="Contain · Keep the entire image">
-                  <input
-                    type="radio"
-                    name="fit"
-                    value="contain"
-                    aria-label="Contain"
-                    checked
-                  />
+                <button
+                  type="button"
+                  class="icon-btn u-icon-button u-transition-bg"
+                  data-fit="contain"
+                  aria-label="Fit"
+                  data-tooltip="Fit the whole image"
+                >
                   <svg aria-hidden="true">
                     <use href="../assets/icons/controls.svg#fit-contain" />
                   </svg>
-                </label>
-                <label data-tooltip="Cover · Crop from the center">
-                  <input
-                    type="radio"
-                    name="fit"
-                    value="cover"
-                    aria-label="Cover"
-                  />
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn u-icon-button u-transition-bg"
+                  data-fit="cover"
+                  aria-label="Cover"
+                  data-tooltip="Cover the square"
+                >
                   <svg aria-hidden="true">
                     <use href="../assets/icons/controls.svg#fit-cover" />
                   </svg>
-                </label>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn u-icon-button u-transition-bg"
+                  data-fit="circle"
+                  aria-label="Fit to circle"
+                  data-tooltip="Fit to circle"
+                >
+                  <svg aria-hidden="true">
+                    <use href="../assets/icons/controls.svg#fit-circle" />
+                  </svg>
+                </button>
               </fieldset>
               <div class="buttons u-flex">
                 <div class="export-actions">
+                  <button
+                    type="button"
+                    id="smooth-btn"
+                    aria-label="Smooth resampling"
+                    aria-pressed="false"
+                    data-tooltip="Detail · Switch to Smooth"
+                  >
+                    <svg aria-hidden="true">
+                      <use class="detail-icon" href="../assets/icons/controls.svg#resample-detail" />
+                      <use class="smooth-icon" href="../assets/icons/controls.svg#resample-smooth" />
+                    </svg>
+                  </button>
                   <button
                     type="button"
                     id="download-btn"

@@ -12,7 +12,8 @@ export function valueStep(fine) {
 
 export function stepRange(input, steps, source) {
   const previous = input.value;
-  input.stepUp(steps);
+  if (input.step === "any") input.valueAsNumber += steps;
+  else input.stepUp(steps);
   if (input.value !== previous) {
     input.dispatchEvent(new CustomEvent("input", { bubbles: true, detail: { source } }));
   }

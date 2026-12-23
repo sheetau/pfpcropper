@@ -1,4 +1,4 @@
-import { setupRangeControl } from "./range-control.js";
+import { setupRangeControl } from "../shared/range-control.js";
 import { setupCurveEditor } from "./curve-editor.js";
 import { IDENTITY_CURVE } from "./tone-curve.js";
 
@@ -11,7 +11,7 @@ export function setupColorControls(inputs, onChange) {
     onChange(settings, "curve");
   });
   const updates = inputs.map(input => {
-    const update = setupRangeControl(input);
+    const update = setupRangeControl(input, "", [0]);
     let usingKeyboard = false;
     input.addEventListener("keydown", () => { usingKeyboard = true; });
     input.addEventListener("pointerdown", () => { usingKeyboard = false; });

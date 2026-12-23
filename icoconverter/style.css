@@ -91,10 +91,34 @@
   opacity: 0;
 }
 
+#scale-guides {
+  inset: 0;
+  pointer-events: none;
+}
+#scale-guides::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--guide-width) solid var(--color-white);
+  border-radius: var(--radius-full);
+  opacity: 0;
+}
+#scale-guides.has-circle::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #scale-guides::after {
+    transition: var(--transition-opacity);
+  }
+}
+
 /* Sidebar */
 .side {
   grid-area: side;
-  gap: var(--space-2xl);
+  gap: var(--space-md);
+}
+.empty-guide {
+  gap: var(--space-xl);
 }
 #file-name {
   background: transparent;
@@ -107,11 +131,7 @@
   gap: var(--space-md);
   font-size: var(--text-sm);
 }
-.controls label {
-  position: relative;
-  cursor: pointer;
-}
-.controls input {
+#sizes input {
   position: absolute;
   inset: 0;
   width: var(--size-full);
@@ -119,7 +139,7 @@
   cursor: inherit;
   opacity: 0;
 }
-.controls label:has(:focus-visible) {
+#sizes label:has(:focus-visible) {
   outline: 1px solid var(--color-secondary);
   outline-offset: 1px;
   border-radius: var(--radius-sm);
@@ -139,8 +159,10 @@
 }
 #sizes label {
   --size-right: calc(var(--right, 1) * var(--size-gap) / 2);
+  position: relative;
   display: grid;
   place-items: center;
+  cursor: pointer;
   margin-inline: calc(var(--size-gap) / -2);
   color: var(--color-secondary);
   transition: var(--transition-color);
@@ -243,21 +265,24 @@
 #fit {
   border: none;
 }
-#fit svg {
-  width: 18px;
-  height: 18px;
+.export-actions #smooth-btn {
+  width: var(--export-button-size);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
-#fit:disabled {
-  opacity: 0.35;
-}
-#fit:disabled label {
-  cursor: not-allowed;
+#smooth-btn[aria-pressed="false"] .smooth-icon,
+#smooth-btn[aria-pressed="true"] .detail-icon {
+  display: none;
 }
 .export-actions #download-btn {
-  border-radius: var(--radius-sm);
+  width: auto;
+  white-space: nowrap;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
+.export-actions #smooth-btn:has(+ :disabled):not(:hover),
 .export-actions #download-btn:disabled {
   background: var(--color-inactive);
+}
+.export-actions #download-btn:disabled {
   cursor: not-allowed;
 }
 
