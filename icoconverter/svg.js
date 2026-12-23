@@ -59,11 +59,10 @@ export async function prepareImage(file) {
 
 // Rasterize each grid directly from the vector. Fractional offsets keep
 // rectangular artwork centered even when the padding is an odd pixel.
-export function sampleSvg(img, sizes, cover) {
+export function sampleSvg(img, sizes, extent) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const { naturalWidth: w, naturalHeight: h } = img;
-  const extent = cover ? Math.min(w, h) : Math.max(w, h);
   // The two largest icons share the same 1024px sampling grid.
   const grids = new Map();
   const samples = sizes.map(size => {

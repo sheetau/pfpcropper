@@ -8,7 +8,7 @@ import { setupEditBackdrop } from "./edit-backdrop.js";
 import { DRAG_SNAP_DISTANCE } from "../shared/snap-guides.js";
 import { createPreviewRenderer } from "./previews.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
-import { setupRangeControl } from "./range-control.js";
+import { setupRangeControl } from "../shared/range-control.js";
 import { ZOOM_STEP } from "../shared/range-steps.js";
 import { setupImageCopy } from "../shared/image-copy.js";
 import { openInIco } from "../shared/crop-transfer.js";
@@ -34,6 +34,7 @@ import {
   getRotationRadians,
   getVisualRotation,
   normalizeRotation,
+  ROTATION_STOPS,
   screenVectorToLocal,
   snapRotationForSlider,
 } from "./geometry.js";
@@ -370,7 +371,7 @@ function continueDrag(clientX, clientY, shiftKey) {
 }
 
 const updateZoomSlider = setupRangeControl(zoomRange, "%");
-const updateRotationSlider = setupRangeControl(rotationRange, "°");
+const updateRotationSlider = setupRangeControl(rotationRange, "°", ROTATION_STOPS);
 const updateRadiusSlider = setupRangeControl(prevRange, "%");
 const filters = setupFilterControls(renderCurrentViewToCanvas, syncPreviews, (lut, strength, edit) => {
   if (activeLut !== lut || filterStrength !== strength) {

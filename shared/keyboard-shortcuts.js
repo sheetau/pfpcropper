@@ -1,7 +1,7 @@
 export function isTyping(event) {
   return event.isComposing || event.target instanceof Element && (
     event.target.isContentEditable ||
-    event.target.closest('dialog[open], textarea, select, [role="textbox"], input:not([type=range]):not([type=button])')
+    event.target.closest('dialog[open], textarea, select, [role="textbox"], input:not([type=range], [type=button], [type=checkbox])')
   );
 }
 

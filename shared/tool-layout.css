@@ -290,7 +290,7 @@ main {
 }
 
 /* Editor toolbar */
-.edit-tabs :is(button, label) {
+.edit-tabs button {
   display: grid;
   place-items: center;
   width: var(--size-control-height);
@@ -302,12 +302,10 @@ main {
   cursor: pointer;
   transition: var(--transition-color);
 }
-.edit-tabs button[aria-selected="true"],
-.edit-tabs label:has(:checked) {
+.edit-tabs button[aria-selected="true"] {
   color: var(--color-action);
 }
-.edit-tabs button[aria-selected="false"]:hover,
-.edit-tabs:enabled label:has(input:not(:checked)):hover {
+.edit-tabs button[aria-selected="false"]:hover {
   color: var(--color-secondary);
 }
 

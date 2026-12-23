@@ -53,6 +53,7 @@
     <link rel="stylesheet" href="./shared/style.css" />
     <link rel="stylesheet" href="./shared/upload-pulse.css" />
     <link rel="stylesheet" href="./shared/tool-layout.css" />
+    <link rel="stylesheet" href="./shared/editor-controls.css" />
     <link rel="stylesheet" href="./cropper/style.css" />
   </head>
   <body>
@@ -455,7 +456,7 @@
                   ></div>
                 </div>
                 <div
-                  class="crop-action-pair u-flex u-control-bg u-radius-sm u-overflow-hidden"
+                  class="action-group u-flex u-control-bg u-radius-sm u-overflow-hidden"
                 >
                   <button
                     type="button"
@@ -495,7 +496,7 @@
                   </button>
                 </div>
                 <div
-                  class="crop-action-pair u-flex u-control-bg u-radius-sm u-overflow-hidden"
+                  class="action-group u-flex u-control-bg u-radius-sm u-overflow-hidden"
                 >
                   <button
                     type="button"
@@ -816,19 +817,6 @@
         </div>
       </div>
     </main>
-
-    <template id="range-visuals">
-      <div class="range-fill u-absolute u-radius-sm" aria-hidden="true">
-        <span class="range-marker"></span>
-      </div>
-      <div
-        class="range-text u-absolute u-flex u-between u-center"
-        aria-hidden="true"
-      >
-        <span class="range-label"><span></span></span>
-        <span class="range-label range-value"><span></span></span>
-      </div>
-    </template>
 
     <input type="file" id="file-input" accept="image/*" />
 

@@ -1,10 +1,21 @@
 import { setupOdometer } from "./odometer.js";
-import { setupRangeMotion } from "../shared/range-motion.js";
-import { stepRange, valueStep, zoomStep } from "../shared/range-steps.js";
+import { setupRangeMotion } from "./range-motion.js";
+import { stepRange, valueStep, zoomStep } from "./range-steps.js";
 
-export function setupRangeControl(input, unit = "") {
+const visuals = document.createElement("template");
+visuals.innerHTML = `
+  <div class="range-fill u-absolute u-radius-sm" aria-hidden="true">
+    <span class="range-marker"></span>
+  </div>
+  <div class="range-text u-absolute u-flex u-between u-center" aria-hidden="true">
+    <span class="range-label"><span></span></span>
+    <span class="range-label range-value"><span></span></span>
+  </div>
+`;
+
+export function setupRangeControl(input, unit = "", stops) {
   const control = input.parentElement;
-  control.prepend(document.getElementById("range-visuals").content.cloneNode(true));
+  control.prepend(visuals.content.cloneNode(true));
   const fill = control.querySelector(".range-fill");
   const marker = fill.querySelector(".range-marker");
   const vertical = control.classList.contains("range-vertical");
@@ -68,13 +79,32 @@ export function setupRangeControl(input, unit = "") {
     control.style.setProperty("--marker-room", String(room));
   }
 
-  function update() {
-    const text = input.value + unit;
-    setReading(input.valueAsNumber);
-    input.setAttribute("aria-valuetext", text);
-    const progress = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
-    control.style.setProperty("--range-progress", `${progress * 100}%`);
-    moveSurface(progress);
+  function progress(value) {
+    return (value - Number(input.min)) / (Number(input.max) - Number(input.min));
+  }
+
+  function updateStops(values) {
+    const axis = fill.parentElement;
+    for (const tick of axis.querySelectorAll(".range-stop")) tick.remove();
+    for (const value of new Set(values)) {
+      const position = progress(value);
+      if (position <= 0 || position >= 1) continue;
+      const tick = document.createElement("span");
+      tick.className = "range-stop";
+      tick.setAttribute("aria-hidden", "true");
+      tick.style.setProperty("--stop-position", position * 100 + "%");
+      fill.before(tick);
+    }
+  }
+
+  function update(nextStops) {
+    if (nextStops) updateStops(nextStops);
+    const reading = Number(input.valueAsNumber.toFixed(1));
+    setReading(reading);
+    input.setAttribute("aria-valuetext", reading + unit);
+    const position = progress(input.valueAsNumber);
+    control.style.setProperty("--range-progress", `${position * 100}%`);
+    moveSurface(position);
     updateLabels();
   }
 
@@ -97,6 +127,6 @@ export function setupRangeControl(input, unit = "") {
   for (const label of labels) {
     observer.observe(label);
   }
-  update();
+  update(stops);
   return update;
 }

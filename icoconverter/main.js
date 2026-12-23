@@ -1,4 +1,5 @@
 import { setupControlHints } from "../shared/control-hints.js";
+import { createEditHistory } from "../shared/edit-history.js";
 import { setupToolTitle } from "../shared/tool-title.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
@@ -6,6 +7,7 @@ import { canvasToImageBlob, downloadBlob } from "../shared/image-export.js";
 import { setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
 import { receiveCrop } from "../shared/crop-transfer.js";
 import { setupSizeControls } from "./size-controls.js";
+import { getScaleTargets, setupScale } from "./scale.js";
 import { createIco, encodeDib } from "./ico.js";
 import { isSvg, pastedImage, prepareImage, sampleSvg } from "./svg.js";
 
@@ -18,16 +20,19 @@ const guide = document.querySelector(".empty-guide");
 const info = document.querySelector(".info");
 const fileName = document.getElementById("file-name");
 const sizeOptions = document.getElementById("sizes");
-const fit = document.getElementById("fit");
 const iconCount = document.getElementById("icon-count");
 const icoSize = document.getElementById("ico-size");
+const smoothBtn = document.getElementById("smooth-btn");
 const downloadBtn = document.getElementById("download-btn");
 const dismissHint = setupControlHints();
 const border = document.querySelector(".upload-pulse");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 setupUploadPulse(border, area);
 
-let source, worker, output;
+let source, stem, worker, output;
+let draftFrame, settleTimer;
+let live = false;
+let smooth = false;
 let decoding = false;
 let frames = [];
 
@@ -44,11 +49,15 @@ const previewsBySize = sizes.map((size, index) => {
   figure.append(tile, caption);
   if (index < sizes.length - 3) smallPreviews.append(figure);
   else previews.prepend(figure);
-  return { size, figure, canvas };
+  return { size, figure, canvas, tile };
+});
+const scale = setupScale(previewsBySize.at(-1).tile, merge => {
+  renderIcons("scale");
+  history.record("scale", merge);
 });
 
 const refreshTitle = setupToolTitle(area, ctx => {
-  if (!frames.length || decoding) return;
+  if (!source || decoding || (!live && !frames.length)) return;
   for (const { figure, canvas } of previewsBySize) {
     if (figure.parentElement !== previews) continue;
     ctx.globalAlpha = figure.classList.contains("is-excluded") ? 0.25 : 1;
@@ -69,7 +78,7 @@ function updateSelection(selection) {
 function updateOutput() {
   refreshTitle?.();
   const included = frames.filter((_, index) => selected[index]);
-  previews.setAttribute("aria-busy", String(decoding || Boolean(worker)));
+  previews.setAttribute("aria-busy", String(decoding || Boolean(worker && !live)));
   output = !decoding && included.length ? createIco(included) : null;
   downloadBtn.disabled = !output;
   iconCount.textContent = selected.filter(Boolean).length;
@@ -83,31 +92,61 @@ async function makeFrame(image, index) {
   return { size, blob };
 }
 
-function readPixels(img, width, height) {
+function readPixels(img, extent) {
+  // Trim only whole pixels in symmetric pairs. The worker handles the
+  // fractional edges and transparent padding in the same pass as resizing.
+  const left = Math.max(0, Math.floor((img.naturalWidth - extent) / 2));
+  const top = Math.max(0, Math.floor((img.naturalHeight - extent) / 2));
+  const width = img.naturalWidth - 2 * left;
+  const height = img.naturalHeight - 2 * top;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(img, -Math.floor((img.naturalWidth - width) / 2), -Math.floor((img.naturalHeight - height) / 2));
+  ctx.drawImage(img, -left, -top);
   const pixels = ctx.getImageData(0, 0, width, height);
   canvas.width = 0;
   return pixels;
 }
 
-function convert() {
-  if (!source) return;
+function cancelConversion() {
+  cancelAnimationFrame(draftFrame);
+  clearTimeout(settleTimer);
   worker?.terminate();
+  worker = null;
   frames = [];
+}
+
+function renderIcons(reason) {
+  cancelConversion();
+  live = reason !== "file";
   const { img, file } = source;
-  const vector = isSvg(file);
-  const { naturalWidth, naturalHeight } = img;
-  const crop = fit.querySelector(":checked").value === "cover";
-  const side = Math.min(naturalWidth, naturalHeight);
-  const width = crop ? side : naturalWidth;
-  const height = crop ? side : naturalHeight;
-  setSourceSize(vector ? 0 : Math.max(width, height));
+  const extent = 100 * Math.min(img.naturalWidth, img.naturalHeight) / scale.value;
+  setSourceSize(isSvg(file) ? 0 : extent + 1e-8);
+  if (reason !== "scale") {
+    convert(extent);
+    return;
+  }
+
+  // Keep the slider responsive. Drafts are never used for export.
+  updateOutput();
+  draftFrame = requestAnimationFrame(() => {
+    for (const { size, canvas } of previewsBySize) {
+      const ctx = canvas.getContext("2d");
+      const w = img.naturalWidth * size / extent;
+      const h = img.naturalHeight * size / extent;
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    }
+  });
+  settleTimer = setTimeout(() => convert(extent), 100);
+}
+
+async function convert(extent) {
+  const { img, file } = source;
+  let job;
   try {
-    const job = new Worker(new URL("./resize.js", import.meta.url), { type: "module" });
+    job = new Worker(new URL("./resize.js", import.meta.url), { type: "module" });
     worker = job;
     updateOutput();
     job.onerror = event => {
@@ -117,10 +156,14 @@ function convert() {
       if (worker !== job) return;
       job.terminate();
       try {
-        // A fast conversion can finish while the old pixels are still visible.
-        const fades = previewsBySize.flatMap(({ canvas }) => canvas.getAnimations());
-        await Promise.allSettled(fades.map(fade => fade.finished));
-        if (worker !== job) return;
+        if (live) {
+          cancelAnimationFrame(draftFrame);
+        } else {
+          // A fast conversion can finish while the old pixels are still visible.
+          const fades = previewsBySize.flatMap(({ canvas }) => canvas.getAnimations());
+          await Promise.allSettled(fades.map(fade => fade.finished));
+          if (worker !== job) return;
+        }
         const result = await Promise.all(event.data.map(makeFrame));
         if (worker !== job) return;
         frames = result;
@@ -130,15 +173,22 @@ function convert() {
         if (worker === job) fail(error);
       }
     };
-    if (vector) {
-      const samples = sampleSvg(img, sizes, crop);
-      job.postMessage({ samples, sizes }, [...new Set(samples.map(image => image.data.buffer))]);
+    if (isSvg(file)) {
+      const samples = sampleSvg(img, sizes, extent);
+      job.postMessage({ samples, sizes, smooth }, [...new Set(samples.map(image => image.data.buffer))]);
     } else {
-      const image = readPixels(img, width, height);
-      job.postMessage({ image, sizes }, [image.data.buffer]);
+      // Canvas drops the distinction between RGB and fully opaque RGBA.
+      // The reference resizer treats alpha-bearing and indexed PNGs differently.
+      if (smooth && file.type === "image/png" && source.pngAlpha === undefined) {
+        const header = new Uint8Array(await file.slice(0, 26).arrayBuffer());
+        if (worker !== job) return;
+        source.pngAlpha = [3, 4, 6].includes(header[25]);
+      }
+      const image = readPixels(img, extent);
+      job.postMessage({ image, sizes, extent, smooth, alpha: source.pngAlpha }, [image.data.buffer]);
     }
   } catch (error) {
-    fail(error);
+    if (!job || worker === job) fail(error);
   }
 }
 
@@ -158,7 +208,6 @@ function updateUpload() {
   }
   area.classList.toggle("has-image", active);
   prompt.inert = active;
-  fit.disabled = loaded && source.img.naturalWidth === source.img.naturalHeight;
   info.hidden = !loaded;
   guide.hidden = loaded;
 }
@@ -172,26 +221,31 @@ reducedMotion.addEventListener("change", () => area.classList.remove("is-reveali
 
 function removeImage() {
   cancelImageLoad();
-  worker?.terminate();
-  worker = null;
-  if (source) URL.revokeObjectURL(source.img.src);
+  cancelConversion();
+  scale.reset();
   source = null;
   setSourceSize(0);
   decoding = false;
-  frames = [];
   for (const { canvas, size } of previewsBySize) canvas.getContext("2d").clearRect(0, 0, size, size);
   dismissHint(info);
   updateUpload();
   updateSourceInfo();
   updateOutput();
+  history.record("remove");
+}
+
+function displayImage(asset, savedScale) {
+  source = asset;
+  const { img, file } = asset;
+  stem = updateSourceInfo(img, file);
+  fileName.setAttribute("aria-label", "Remove image " + file.name);
+  scale.reset(asset.targets, savedScale);
+  history.record("file");
+  renderIcons("file");
 }
 
 const { cancelImageLoad, loadInitialFile } = setupImageInput(area, (img, file) => {
-  if (source) URL.revokeObjectURL(source.img.src);
-  const stem = updateSourceInfo(img, file);
-  source = { img, file, stem };
-  fileName.setAttribute("aria-label", "Remove image " + file.name);
-  convert();
+  displayImage({ img, file, targets: getScaleTargets(img) });
 }, {
   pastedImage,
   prepareImage,
@@ -202,12 +256,55 @@ const { cancelImageLoad, loadInitialFile } = setupImageInput(area, (img, file) =
   },
 });
 
-const setSourceSize = setupSizeControls(sizeOptions, sizes, updateSelection);
+const { setSourceSize, restoreSelection } = setupSizeControls(
+  sizeOptions, sizes, updateSelection, () => history.record("sizes"),
+);
+
+function setSmooth(enabled) {
+  smooth = enabled;
+  smoothBtn.setAttribute("aria-pressed", String(smooth));
+  smoothBtn.dataset.tooltip = smooth ? "Smooth · Switch to Detail" : "Detail · Switch to Smooth";
+}
+
+smoothBtn.addEventListener("click", () => {
+  setSmooth(!smooth);
+  if (source) renderIcons("resample");
+  history.record("resample");
+});
+
+const history = createEditHistory({
+  capture: () => ({
+    assets: source ? [source] : [],
+    settings: { selected, scale: scale.value, smooth },
+  }),
+  bytes: ({ img, file }) => file.size + (isSvg(file) ? 0 : img.naturalWidth * img.naturalHeight * 4),
+  release({ img }) {
+    URL.revokeObjectURL(img.src);
+    img.removeAttribute("src");
+  },
+  restore({ assets: [asset], settings }) {
+    const methodChanged = smooth !== settings.smooth;
+    if (methodChanged) setSmooth(settings.smooth);
+    restoreSelection(settings.selected);
+    if (!asset) {
+      removeImage();
+      return;
+    }
+    cancelImageLoad();
+    decoding = false;
+    // Size-only edits can reuse all eight rendered frames.
+    if (asset !== source) displayImage(asset, settings.scale);
+    else if (scale.value !== settings.scale) scale.restore(settings.scale);
+    else if (methodChanged) renderIcons("resample");
+    updateUpload();
+    updateOutput();
+  },
+});
+
 receiveCrop(loadInitialFile);
-fit.addEventListener("change", convert);
 fileName.addEventListener("click", removeImage);
 downloadBtn.addEventListener("click", () => {
-  if (output) downloadBlob(output, source.stem + ".ico");
+  if (output) downloadBlob(output, stem + ".ico");
 });
 setupFileShortcuts(() => document.getElementById("file-input").click(), downloadBtn);
 window.addEventListener("keydown", event => {

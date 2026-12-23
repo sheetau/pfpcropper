@@ -1,5 +1,7 @@
 const EVEN_ROTATION_STEP = 2;
 const ROTATION_SNAP_INTERVAL = 45;
+export const ROTATION_STOPS = Array.from({ length: 360 / ROTATION_SNAP_INTERVAL + 1 },
+  (_, i) => i * ROTATION_SNAP_INTERVAL - 180);
 const ROTATION_SNAP_THRESHOLD = 5;
 
 export function getBaseImageSize(img, width, height) {
