@@ -7,6 +7,7 @@ const MAX_READING_PAGE_COUNT = 5;
 
 export function setupReadingControls({
   state,
+  captureState,
   setReadingMode,
   refreshReadingLayout,
   updateUiVisibility,
@@ -14,6 +15,7 @@ export function setupReadingControls({
 }) {
   const readingModeBtn = document.getElementById("reading-mode-btn");
   const readingModeValue = readingModeBtn.querySelector(".reading-value");
+  let suppressClick = false;
 
   function updateReadingControls() {
     document.body.classList.toggle("is-reading", state.readingMode);
@@ -129,9 +131,11 @@ export function setupReadingControls({
   readingModeBtn.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    suppressClick = false;
     readingModeBtn.classList.remove("is-direction-preview");
     state.readingControl = {
       pointerId: event.pointerId,
+      snapshot: captureState(),
       entering: !state.readingMode,
       startX: event.clientX,
       startY: event.clientY,
@@ -207,23 +211,10 @@ export function setupReadingControls({
     readingModeBtn.classList.remove("is-direction-preview");
     document.body.classList.remove("is-adjusting-reading-horizontal", "is-adjusting-reading-vertical");
     updateUiVisibility();
-    if (control.entering) {
-      if (control.moved && event.type === "pointerup") {
-        state.suppressReadingModeClick = true;
-        setTimeout(() => {
-          state.suppressReadingModeClick = false;
-        }, 0);
-        if (control.direction) setReadingMode(true, control.direction);
-      }
-      updateReadingControls();
-      return;
-    }
+    suppressClick = control.moved || event.type !== "pointerup";
     if (control.moved && event.type === "pointerup") {
-      state.suppressReadingModeClick = true;
-      setTimeout(() => {
-        state.suppressReadingModeClick = false;
-      }, 0);
-      announceCount(control.axis);
+      if (!control.entering) announceCount(control.axis);
+      else if (control.direction) setReadingMode(true, control.direction);
     }
     updateReadingControls();
   };
@@ -231,8 +222,7 @@ export function setupReadingControls({
   readingModeBtn.addEventListener("pointercancel", endReadingAdjustment);
   readingModeBtn.addEventListener("lostpointercapture", endReadingAdjustment);
   readingModeBtn.addEventListener("click", (event) => {
-    if (state.suppressReadingModeClick) {
-      state.suppressReadingModeClick = false;
+    if (suppressClick && event.detail) {
       event.preventDefault();
       return;
     }
@@ -240,5 +230,5 @@ export function setupReadingControls({
     else setReadingMode(true, "left");
   });
 
-  return { updateReadingControls, adjustReadingCount };
+  return { updateReadingControls, adjustReadingCount, endReadingAdjustment };
 }

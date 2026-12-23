@@ -13,6 +13,6 @@ render(h(BotAvatar, {
   rim: 0,
   color: "#ffffff",
   ink: "#202020",
-  size: "var(--size-control-height)",
+  size: "var(--size-icon-md)",
   theme: "dark",
 }), avatar);

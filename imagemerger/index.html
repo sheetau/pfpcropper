@@ -56,10 +56,11 @@
     />
     <title>Image Merger</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./glass.css" />
   </head>
   <body>
     <header class="app-header">
-      <div class="page-title-group">
+      <div class="page-title-group" data-lg-segmented>
         <a
           id="cropper-link"
           class="page-switcher"
@@ -67,7 +68,7 @@
           data-tooltip="PFP Cropper"
         >
           <span class="cropper-avatar" aria-hidden="true">
-            <img src="../assets/icons/cropper.svg" alt="" />
+            <img src="../assets/icons/cropper-mark.svg" alt="" />
           </span>
           PFP Cropper
         </a>
@@ -80,7 +81,7 @@
         >
           <svg class="merger-avatar" viewBox="-32 -32 64 64" aria-hidden="true">
             <image
-              href="../assets/icons/merger-favicon.svg"
+              href="../assets/icons/merger-mark.svg"
               x="-32"
               y="-32"
               width="64"
@@ -97,7 +98,7 @@
         >
           <img
             class="ico-avatar"
-            src="../assets/icons/ico-favicon.svg"
+            src="../assets/icons/ico-mark.svg"
             alt=""
           />
           ICO
@@ -276,7 +277,7 @@
     <main id="workspace" aria-label="Image merger workspace">
       <button type="button" id="initial-drop" data-tooltip="Open or paste images" data-keys="Ctrl+O / Ctrl+V">
         <span class="upload-pulse" aria-hidden="true"></span>
-        <span class="upload-prompt">
+        <span class="upload-prompt" data-tooltip-anchor>
           <svg aria-hidden="true">
             <use href="../assets/icons/controls.svg#arrow-up-from-line" />
           </svg>
@@ -284,10 +285,9 @@
           <small>PNG, JPEG, WebP &amp; more</small>
         </span>
       </button>
-      <svg id="preview-viewport">
+      <svg id="preview-viewport" data-lg-ignore>
         <g id="media-strip" role="group" aria-label="Merged image preview"></g>
       </svg>
-      <div id="reorder-indicator" hidden></div>
       <div id="image-editor" hidden>
         <div id="image-selection" class="snap-guides" aria-hidden="true">
           <span data-snap="-1"></span>
@@ -378,15 +378,14 @@
         </svg>
       </button>
       <div id="touch-insert-controls"></div>
+      <div id="drop-insert-controls" inert></div>
       <button
         type="button"
         class="add-btn"
         data-direction="left"
-        data-axis="horizontal"
         aria-label="Add images to the left"
         data-tooltip
       >
-        <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
           <use href="../assets/icons/controls.svg#add" />
         </svg>
@@ -395,11 +394,9 @@
         type="button"
         class="add-btn"
         data-direction="right"
-        data-axis="horizontal"
         aria-label="Add images to the right"
         data-tooltip
       >
-        <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
           <use href="../assets/icons/controls.svg#add" />
         </svg>
@@ -408,11 +405,9 @@
         type="button"
         class="add-btn"
         data-direction="top"
-        data-axis="vertical"
         aria-label="Add images above"
         data-tooltip
       >
-        <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
           <use href="../assets/icons/controls.svg#add" />
         </svg>
@@ -421,11 +416,9 @@
         type="button"
         class="add-btn"
         data-direction="bottom"
-        data-axis="vertical"
         aria-label="Add images below"
         data-tooltip
       >
-        <span class="upload-pulse" aria-hidden="true"></span>
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
           <use href="../assets/icons/controls.svg#add" />
         </svg>
@@ -442,13 +435,14 @@
       aria-valuenow="0"
       hidden
     >
-      <div id="navigator-before" class="navigator-range">
-        <span id="navigator-before-value" class="navigator-value"></span>
+      <span id="navigator-before-value" class="navigator-value"></span>
+      <div data-lg-slider>
+        <div data-lg-slider-track><div data-lg-slider-fill></div></div>
+        <div data-lg-slider-rail>
+          <div id="navigator-thumb" data-lg-slider-thumb></div>
+        </div>
       </div>
-      <span id="navigator-thumb"></span>
-      <div id="navigator-after" class="navigator-range">
-        <span id="navigator-after-value" class="navigator-value"></span>
-      </div>
+      <span id="navigator-after-value" class="navigator-value"></span>
     </div>
 
     <input type="file" id="file-input" accept="image/*" multiple />

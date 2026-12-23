@@ -1,41 +1,41 @@
-![PFP Cropper preview](assets/previews/cropper.png)
-
 ## [PFP Cropper](https://sheetau.github.io/pfpcropper/)
+
+![PFP Cropper preview](assets/previews/cropper.png)
 
 Crop a square profile picture and see how it looks as a Discord avatar, a server icon, or an Instagram profile picture while you edit.
 
-Drop an image anywhere on the page, choose a file, or paste one from your clipboard. Drag to position the crop, then zoom, rotate, or flip it. Try a Discord avatar frame or adjust the corner radius to see how the edges will look in the previews. [View the crop controls](assets/previews/cropper-controls.png).
+Drop, open, or paste an image. Drag to position the crop, then zoom, rotate, or flip it. Try a Discord avatar frame or adjust the corner radius. [View the crop controls](assets/previews/cropper-controls.png).
 
-Shape shadows, midtones, and highlights with the RGB tone curve. Click to add a point, drag it to adjust the curve, or drag an interior point outside the graph to remove it. Adjust saturation and warmth with the two vertical sliders, then try one of the 16 filters. Drag or scroll the carousel to choose a filter, then adjust its strength with the slider. Return to Original to remove the filter.
+Shape shadows, midtones, and highlights with the RGB tone curve. Adjust saturation and warmth, or choose from 16 filters and fine-tune the strength.
 
-Download your finished crop, copy it to the clipboard, or use **Open in ICO Converter** next to Copy to open the edited image in a new tab.
+Download your crop, copy it to the clipboard, or use **Open in ICO Converter** to turn it into an icon.
 
-The empty cropper shows the steps and keyboard shortcuts. Open an image with **Ctrl+O** and save the crop with **Ctrl+S**. Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel. **1–3** switches tabs. Undo with **Ctrl+Z** and redo with **Ctrl+Shift+Z**, including image replacements and removals. Use **⌘** in place of **Ctrl** on Mac.
-
-![Image Merger preview](assets/previews/merger.png)
+Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel. **1–3** switches tabs. Undo with **Ctrl+Z** and redo with **Ctrl+Shift+Z**. Use **⌘** in place of **Ctrl** on Mac.
 
 ## [Image Merger](https://sheetau.github.io/pfpcropper/imagemerger/)
 
-Join images side by side or stack them vertically, keeping each image’s proportions. Drop more files anywhere on the page. A white line shows where they’ll go between images, and a glowing frame marks either end. You can also use the **+** buttons to choose files.
+![Image Merger preview](assets/previews/merger.png)
 
-Click an image to select it. Drag inside the white frame to pan, hold **Shift** to snap to the center or edges, and use the wheel or pinch to zoom. Drag the left or right edge in a row, or the top or bottom edge in a column, to crop without changing the image scale. Press **K** for preset ratios.
+Join images side by side or stack them vertically, keeping each image’s proportions. Drop files at the highlighted **+** or click **+** to choose files.
 
-With an image selected, use **R / L** to rotate clockwise or counterclockwise, **H / V** to flip, **Z / X** to zoom, **W A S D** to pan, and **C** to center. Press **0** to reset the image, **O** to replace it, **Ctrl+D** to duplicate it with its edits, or **Delete** to remove it. **Shift+R** changes the strip orientation and **Shift+V** fits the strip to the screen.
+Click an image to edit it. Drag inside the white frame to pan, hold **Shift** to snap to the center or edges, and scroll or pinch to zoom. Drag a frame edge to crop without changing the image scale, or press **K** for preset ratios.
 
-Click outside or press **Esc** to clear the selection. Drag unselected images into order, use **M** to sort or reverse the sequence, then download the combined image as a PNG or copy it to the clipboard.
+Use **R / L** to rotate, **H / V** to flip, **C** to center, or **Ctrl+D** to duplicate an image with its edits. **Shift+R** changes the strip orientation and **Shift+V** fits the strip to the screen.
 
-Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo additions, replacements, deletions, reordering, and view changes. Cropper and Merger keep history for the current page session, up to 80 steps. Older steps expire sooner if images held only for history exceed an estimated 128 MiB.
+Press **Esc** to cancel a drag or clear the selection. Drag unselected images into order or press **M** to sort or reverse the sequence. Download the result as a PNG or copy it to the clipboard.
 
-For comics and scans, switch to reading mode to browse one page at a time or view a spread. Choose the reading direction and set how many pages appear together.
+Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo edits, including changes to the image order.
 
-![ICO Converter preview](assets/previews/ico.png)
+For comics and scans, press **B** to read toward the left or **Shift+B** to read toward the right. Drag the book button vertically to change the number of images per spread, or horizontally to adjust the first spread.
 
 ## [ICO Converter](https://sheetau.github.io/pfpcropper/icoconverter/)
 
-Drop, open, or paste an image. Choose any combination of 16, 20, 24, 32, 48, 64, 128, and 256 pixels. Preview each size at actual resolution, then press **Ctrl+S** to download one 32-bit ICO file with transparency.
+![ICO Converter preview](assets/previews/ico.png)
 
-Drag from an unselected size to select a range, or from a selected size to deselect it. Drag back to restore the previous state of any sizes outside the range. The converter remembers your selected sizes in this browser.
+Drop, open, or paste an image. For vector logos, use an **SVG file** or paste **SVG code** directly.
 
-The highlighted sizes go into the file. Unselected sizes stay visible as dimmed previews. For rectangular images, **Contain** keeps the whole image with transparent padding and **Cover** crops the longer side around the center.
+Choose any combination of 16, 20, 24, 32, 48, 64, 128, and 256 pixels. Preview each size at actual resolution, then press **Ctrl+S** to download one 32-bit ICO file with transparency.
 
-An exclamation mark flags selected sizes that require enlarging the image. **Contain** compares each size with the longer side of the original. **Cover** uses the shorter side.
+Drag across sizes to select or deselect a range. The converter remembers your selection in this browser.
+
+For rectangular images, **Contain** adds transparent padding and **Cover** crops around the center. An exclamation mark flags sizes that require enlarging a raster image.

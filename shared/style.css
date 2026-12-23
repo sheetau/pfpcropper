@@ -12,6 +12,8 @@
 }
 
 :root {
+  --glass-inset: 3px;
+  --glass-blur: blur(1px);
   --font-mono: "Iosevka Web", "Courier New", monospace;
   --color-black: #000;
   --color-white: #fff;
@@ -86,12 +88,6 @@
   --transition-opacity: opacity var(--duration-fast);
   --transition-transform: transform var(--duration-fast);
   --transition-box-shadow: box-shadow var(--duration-fast);
-}
-
-.page-title-group {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-xs);
 }
 
 /* A raised key face sits above its darker lower edge. Pressing the key moves
@@ -231,41 +227,60 @@ kbd.is-pressed {
   }
 }
 
-.page-title-link,
-.page-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-lg);
-  padding: var(--space-sm) var(--space-xl);
+.page-title-group {
+  display: flex;
+  align-items: stretch;
+  color: var(--color-white);
+  padding: var(--glass-inset);
   border-radius: var(--radius-pill);
-  color: var(--color-action);
-  background: var(--color-chip);
-  font-size: var(--text-lg);
+  user-select: none;
+  touch-action: pan-y;
+}
+.page-title-group a {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 0 var(--space-xl);
+  min-height: 2rem;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  font-size: var(--text-base);
   line-height: var(--line-link);
   text-decoration: none;
   white-space: nowrap;
-  transition: var(--transition-background), var(--transition-color);
+  -webkit-user-drag: none;
 }
-
-.page-switcher {
-  color: var(--color-inactive);
-  background: var(--color-panel);
+.page-title-group:not([data-lg-surface]) a {
+  transition: var(--transition-opacity);
 }
-
-.page-title-link:hover {
-  background: var(--color-chip);
-  color: var(--color-white);
+.page-title-group:not([data-lg-entered], [data-lg-lifted], [data-tracking]) .page-switcher:not(:hover),
+.page-title-group:not([data-lg-surface])[data-tracking] a:not([data-tracked]) {
+  opacity: 0.5;
 }
-
-.page-switcher:hover {
+/* The renderer takes a full-alpha copy. Its selection shader relights the
+   portion of each glyph inside the moving lens. */
+.page-title-group[data-lg-lifted] a {
   color: var(--color-secondary);
-  background: var(--color-chip);
 }
-
-.page-title-group svg:not(.merger-avatar, .eye-tracker) {
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
-  flex-shrink: 0;
+/* Keep the active animated logo native between gestures. Revert only the
+   library's label hiding rules, preserving SVG fills and eye masks. */
+@layer liquid-glass {
+  [data-lg-labels] [data-live-logo]:not([data-in-glass]),
+  [data-lg-labels] [data-live-logo]:not([data-in-glass]) * {
+    fill: revert-layer !important;
+    stroke: revert-layer !important;
+    opacity: revert-layer !important;
+  }
+}
+[data-lg-labels] [data-live-logo][data-in-glass] {
+  visibility: hidden;
+}
+.page-title-group:not([data-lg-entered], [data-lg-lifted], [data-tracking]) [aria-current="page"] {
+  background: var(--color-white-15);
+}
+.page-title-group:not([data-lg-entered]) a[data-tracked] {
+  background-color: var(--color-white-25);
 }
 .merger-avatar {
   overflow: visible;
@@ -275,9 +290,8 @@ kbd.is-pressed {
 .cropper-avatar {
   display: inline-flex;
   flex: none;
-  width: var(--size-control-height);
-  height: var(--size-control-height);
-  align-self: center;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
   pointer-events: none;
 }
 .cropper-avatar img,
@@ -285,24 +299,56 @@ kbd.is-pressed {
   width: 100%;
   height: 100%;
 }
-.page-switcher :is(.merger-avatar, .cropper-avatar, .ico-avatar) {
-  opacity: 0.35;
-  transition: var(--transition-opacity);
+.lens-logo {
+  position: absolute;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
+  pointer-events: none;
+  visibility: hidden;
 }
-.page-switcher:hover :is(.merger-avatar, .cropper-avatar, .ico-avatar) {
-  opacity: 0.5;
+[data-lg-lifted] .lens-logo {
+  visibility: visible;
 }
 
 @media (max-width: 900px) {
-  .page-title-group {
-    flex-wrap: wrap;
-  }
-  .page-title-link,
-  .page-switcher {
+  .page-title-group a {
     gap: var(--space-sm);
     padding-inline: var(--space-md);
     font-size: var(--text-sm);
   }
+}
+
+/* Blur only the translucent control surfaces, never the full viewport. */
+.page-title-group:not([data-lg-entered]),
+body [data-lg-surface]:not([data-lg-entered], #navigator-thumb),
+body [data-lg-fallback]:not(#navigator-thumb),
+.is-lightweight
+  :is(
+    .icon-group,
+    .export-actions,
+    #navigator,
+    .new-file-button,
+    .add-lens,
+    #insert-btn,
+    .drop-insert-btn,
+    .touch-insert-btn,
+    .popup-menu,
+    .control-hint
+  ) {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  background-color: rgb(0 0 0 / 52%);
+  background-image: linear-gradient(
+    165deg,
+    rgb(255 255 255 / 7%),
+    transparent 48%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--color-white-25),
+    inset 0 -1px 0 var(--color-white-15),
+    inset 0 0 0 1px rgb(255 255 255 / 6%),
+    0 3px 12px var(--color-black-40);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .export-actions {
@@ -498,26 +544,34 @@ button.new-file-button {
 }
 
 .upload-prompt {
-  display: inline-flex;
-  flex-direction: column;
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, max-content);
+  place-content: center;
   align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-2xl);
+  gap: var(--space-3xs) var(--space-xl);
+  padding: var(--space-xl) var(--space-3xl);
   border: 0;
   background: transparent;
   color: var(--color-white);
   font: inherit;
-  text-align: center;
+  text-align: start;
   cursor: inherit;
 }
 .upload-prompt svg {
-  width: var(--space-5xl);
-  height: var(--space-5xl);
-  margin-bottom: var(--space-2xs);
+  grid-row: 1 / 3;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
 }
 .upload-prompt small {
-  color: var(--color-text-muted);
+  opacity: 0.68;
   font-size: var(--text-sm);
+}
+@media (max-width: 520px) {
+  .upload-prompt {
+    font-size: var(--text-sm);
+    padding-inline: var(--space-2xl);
+    column-gap: var(--space-md);
+  }
 }
 
 .snap-guides {

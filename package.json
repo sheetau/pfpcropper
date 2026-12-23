@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "build:glass": "node scripts/build-glass.mjs",
     "build:header": "node scripts/build-header.mjs",
     "build:avatar": "npm run build:header",
     "build:badge": "npm run build:header"

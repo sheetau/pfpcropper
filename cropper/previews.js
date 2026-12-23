@@ -104,5 +104,9 @@ export function createPreviewRenderer(colorPreview, previewImage, previewTargets
     colorPreview.width = colorPreview.height = 0;
     for (const ctx of previewContexts.values()) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   }
-  return { render, clear, invalidate() { previewSource = null; } };
+  return {
+    render, clear,
+    get thumbnail() { return previewContexts.get(previewTargets[0])?.canvas; },
+    invalidate() { previewSource = null; },
+  };
 }

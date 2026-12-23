@@ -114,11 +114,46 @@ function icon(source, size) {
   return image;
 }
 
-self.onmessage = ({ data: { image, sizes } }) => {
+// Integrate coverage over the exact footprint of each output pixel. Unlike
+// a wider reconstruction kernel, this leaves grid-aligned SVG edges intact.
+function resolveSvg({ data, width }, size) {
+  const step = width / size;
+  const image = new ImageData(size, size);
+  let dest = 0;
+  for (let y = 0; y < width; y += step) {
+    for (let x = 0; x < width; x += step, dest += 4) {
+      let r = 0, g = 0, b = 0, alpha = 0;
+      for (let j = 0; j < step; j++) {
+        let src = ((y + j) * width + x) * 4;
+        for (let i = 0; i < step; i++, src += 4) {
+          const a = data[src + 3];
+          alpha += a;
+          r += linear[data[src]] * a;
+          g += linear[data[src + 1]] * a;
+          b += linear[data[src + 2]] * a;
+        }
+      }
+      image.data[dest + 3] = alpha / (step * step);
+      if (!image.data[dest + 3]) continue;
+      image.data[dest] = srgb(r / alpha);
+      image.data[dest + 1] = srgb(g / alpha);
+      image.data[dest + 2] = srgb(b / alpha);
+    }
+  }
+  return image;
+}
+
+function rasterIcons(image, sizes) {
   // Share an oversampled linear-light master for large photos. Never
   // downsample a previously quantized icon to make the next smaller one.
   const limit = 4 * Math.max(...sizes);
   const source = Math.max(image.width, image.height) > limit ? resize(image, limit) : image;
-  const icons = sizes.map(size => icon(source, size));
+  return sizes.map(size => icon(source, size));
+}
+
+self.onmessage = ({ data: { image, samples, sizes } }) => {
+  const icons = samples
+    ? samples.map((sample, i) => resolveSvg(sample, sizes[i]))
+    : rasterIcons(image, sizes);
   self.postMessage(icons, icons.map(frame => frame.data.buffer));
 };

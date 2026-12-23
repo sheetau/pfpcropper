@@ -1,4 +1,5 @@
 import { setupControlHints } from "../shared/control-hints.js";
+import { setupToolTitle } from "../shared/tool-title.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { createEditHistory } from "../shared/edit-history.js";
 import { setupCropShortcuts } from "./shortcuts.js";
@@ -71,6 +72,12 @@ const discordServer = document.querySelector(".discord-server");
 const insta = document.querySelector(".insta");
 const previewTargets = [discord, discord2, discordServer, insta];
 const previews = createPreviewRenderer(colorPreview, previewImage, previewTargets, renderCurrentViewToCanvas);
+const refreshTitle = setupToolTitle(cropperArea, (ctx, width) => {
+  const crop = previews.thumbnail;
+  if (!currentImage || !crop) return;
+  if (previewPath) ctx.clip(new Path2D(previewPath));
+  ctx.drawImage(crop, 0, 0, width, width);
+});
 const MAX_COLOR_PREVIEW_SIZE = 1024;
 const CROP_SIZE_DEBOUNCE_MS = 120;
 
@@ -187,6 +194,7 @@ function applyPreviewRadius(radius) {
   }
   previewRadius = numericRadius;
   previewPath = path;
+  refreshTitle?.();
   cropperArea.style.clipPath = clipPath;
   if (!morph) finishCornerMorph();
 }
@@ -807,6 +815,7 @@ function syncPreviews() {
     const size = adjust || lut ? getColorPreviewSize() : 0;
     const filterTile = filters.preparePreviews(adjust);
     previews.render(size, adjust, lut, filterStrength, filterTile);
+    refreshTitle?.();
     imageMelt.previewReady();
   });
 }
@@ -836,6 +845,7 @@ function clearCrop() {
   previewImage.removeAttribute("src");
   previewImage.style.display = "none";
   previews.clear();
+  refreshTitle?.();
   cachedExport = null;
   clearTimeout(cropSizeUpdateTimeout);
   imageName = "";
