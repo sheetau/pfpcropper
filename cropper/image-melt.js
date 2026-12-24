@@ -1,3 +1,4 @@
+import { listen, onLeave } from "../shared/lifecycle.js";
 import { waveRecoil } from "./panel-reveal.js";
 
 const DURATION = 1260;
@@ -263,6 +264,11 @@ export function setupImageMelt(area, skipEffects, drawCrop, colorPreview) {
     if (sample) analyse();
   }
 
-  skipEffects.addEventListener("change", finish);
+  listen(skipEffects, "change", finish);
+  onLeave(() => {
+    finish();
+    worker?.terminate();
+    renderer?.surface.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+  });
   return { prepare, previewReady, finish };
 }

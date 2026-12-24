@@ -60,25 +60,62 @@ function facePainter(svg) {
   };
 }
 
+const logoFadeMs = 200;
+
+function logoProgress(now, start) {
+  const t = Math.min(1, Math.max(0, (now - start) / logoFadeMs));
+  return t * t * (3 - 2 * t);
+}
+
 // Static icons share the label texture. Leave live SVG animation to the
 // browser at rest, since serializing it would restart the Merger SMIL loop.
-function lensLogo(scene, link, muted) {
+function lensLogo(scene, link, muted, fade = false) {
   const logo = link.firstElementChild;
-  const canvas = document.createElement("canvas");
-  canvas.className = "lens-logo";
-  canvas.width = canvas.height = 64;
-  canvas.setAttribute("aria-hidden", "true");
-  const ctx = canvas.getContext("2d");
   logo.dataset.lgIgnore = "";
-  link.append(canvas);
-  let face;
-  function paint() {
+  let canvas = link.querySelector(".lens-logo");
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.className = "lens-logo";
+    canvas.width = canvas.height = 64;
+    canvas.setAttribute("aria-hidden", "true");
+    if (typeof OffscreenCanvas !== "undefined" && OffscreenCanvas.prototype.transferToImageBitmap) {
+      let buffer;
+      canvas.glassSnapshot = (width, height) => {
+        if (buffer?.width !== width || buffer.height !== height) buffer = new OffscreenCanvas(width, height);
+        const context = buffer.getContext("2d");
+        if (!context) return;
+        context.drawImage(canvas, 0, 0, width, height);
+        return buffer.transferToImageBitmap();
+      };
+    }
+    link.append(canvas);
+  }
+  const ctx = canvas.getContext("2d");
+  const live = link.hasAttribute("aria-current") && !logo.matches(".ico-avatar");
+  let face, previous, start;
+  const created = performance.now();
+  if (fade) {
+    previous = document.createElement("canvas");
+    previous.width = previous.height = canvas.width;
+    previous.getContext("2d").drawImage(canvas, 0, 0);
+  }
+  function paint(now, opacity = 1) {
+    if (logo !== link.firstElementChild) return;
     const image = logo.matches("img") ? logo : logo.querySelector("img, image, canvas");
-    if (image instanceof HTMLImageElement && !image.naturalWidth) return;
+    if (image instanceof HTMLImageElement && !image.naturalWidth) {
+      if (image.complete) previous = null;
+      return;
+    }
+    // Merger inserts its animated path on the first visible frame. The SVG
+    // poster can still be decoding then, so keep the existing texture.
+    const svg = !image && logo.querySelector(".eye-tracker");
+    if ((!image && !svg) || (image instanceof SVGImageElement && image.style.display !== "none" && previous)) {
+      // Fall back to the native poster if motion is disabled or unavailable.
+      if (scene.reducedMotion || now - created >= logoFadeMs) previous = null;
+      return;
+    }
     ctx.clearRect(0, 0, 64, 64);
-    if (!image) {
-      const svg = logo.querySelector(".eye-tracker");
-      if (!svg) return;
+    if (svg) {
       face ??= facePainter(svg);
       ctx.save();
       face(ctx);
@@ -99,25 +136,50 @@ function lensLogo(scene, link, muted) {
     }
     // Keep the original alpha so the shader can light just the refracted pixels.
     ctx.globalCompositeOperation = "source-in";
+    ctx.globalAlpha = opacity;
     ctx.fillStyle = muted;
     ctx.fillRect(0, 0, 64, 64);
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
+    if (previous) {
+      start ??= now;
+      const alpha = logoProgress(now, start);
+      if (alpha === 1 || scene.reducedMotion) previous = null;
+      else {
+        // Sum premultiplied pixels so overlapping strokes keep their opacity.
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 1 - alpha;
+        ctx.drawImage(previous, 0, 0);
+        ctx.restore();
+      }
+    }
     scene.invalidate(canvas);
   }
-  if (!link.hasAttribute("aria-current") || logo.matches(".ico-avatar")) {
+  if (live) logo.dataset.liveLogo = "";
+  else if (!fade) {
     const image = logo.matches("img") ? logo : logo.querySelector("img");
     if (image.complete) paint();
     else image.addEventListener("load", paint, { once: true });
-    return null;
   }
-  logo.dataset.liveLogo = "";
   return {
-    paint,
+    element: logo, live, paint,
+    get fading() { return Boolean(previous); },
     clear() {
       ctx.clearRect(0, 0, 64, 64);
       scene.invalidate(canvas);
     },
-    inGlass(active) { logo.toggleAttribute("data-in-glass", active); },
+    showNative(amount) {
+      logo.toggleAttribute("data-in-glass", amount === 0);
+      const blending = amount > 0 && amount < 1;
+      const state = blending ? "blending" : "";
+      if (logo.dataset.liveLogo !== state) logo.dataset.liveLogo = state;
+      if (blending) logo.style.setProperty("--logo-blend", amount);
+      else logo.style.removeProperty("--logo-blend");
+    },
   };
 }
 
@@ -130,50 +192,78 @@ function afterPresent(scene, bar, callback) {
   });
 }
 
-// Switch once the lens is down over its destination. The springs keep
-// settling by fractions of a pixel for several more tenths of a second.
-function landed(frame, target) {
-  const lens = frame.lens;
-  const offset = lens.x - target.x + (lens.width - target.width) / 2;
-  return frame.lift <= 0.18 && frame.expansion <= 0.06 &&
-    Math.abs(offset) <= 5 && Math.abs(lens.width - target.width) <= 8 &&
-    Math.abs(lens.height - target.height) <= 4;
+function measureTitle(bar, links) {
+  const rect = bar.getBoundingClientRect();
+  return { bar: box(bar, rect), segments: links.map(link => box(link, rect)), dpr: devicePixelRatio };
 }
 
 export function setupTitle(scene, bar) {
   const links = [...bar.querySelectorAll("a")];
   const muted = getComputedStyle(bar).getPropertyValue("--color-secondary");
-  const current = bar.querySelector("[aria-current]");
-  const live = links.map(link => lensLogo(scene, link, muted)).find(Boolean);
+  const current = () => links.findIndex(link => link.hasAttribute("aria-current"));
+  const logos = links.map(link => lensLogo(scene, link, muted));
+  let live = logos.find(logo => logo.live);
   const selectionColor = [1, 1, 1, 1];
   const pillTint = [1, 1, 1, 0.12];
-  let finish;
-  const measure = () => {
-    const rect = bar.getBoundingClientRect();
-    return {
-      bar: box(bar, rect), segments: links.map(link => box(link, rect)), dpr: devicePixelRatio,
-    };
-  };
-  let layout = measure();
-  const lens = engine.createLensMachine(layout, links.indexOf(current), {
+  let layout = measureTitle(bar, links);
+  const lens = engine.createLensMachine(layout, current(), {
     profile: "segmented", reducedMotion: () => scene.reducedMotion,
   });
   const surface = scene.addSurface(bar, { ...capsule, steady: true, ...engine.lensRoom(layout, "segmented") });
   // Keep the same rasterized glyphs and icons before, during and after a drag.
   surface.update({ labelsInGlass: true });
-  let lifted = false, lastPaint = 0;
+  // Label capture temporarily removes data-lg-labels, even on later frames.
+  // Latch the first presentation so those captures cannot restart the fade.
+  const labelObserver = new MutationObserver(() => {
+    if (!bar.hasAttribute("data-lg-labels")) return;
+    labelObserver.disconnect();
+    bar.dataset.titleReady = "";
+  });
+  labelObserver.observe(bar, { attributeFilter: ["data-lg-labels"] });
+  let lifted = false, lastPaint = 0, switching = false, handoffStart;
   const animation = motion(scene, surface, (now, dt) => {
     const frame = lens.advance(dt, now);
+    const paint = now - lastPaint >= 1000 / 30;
+    const fading = logos.some(logo => logo.fading);
+    if (paint && fading) {
+      for (const logo of logos) if (logo.fading && !logo.live) logo.paint(now);
+      lastPaint = now;
+    }
     if (live) {
-      const refracting = !scene.reducedMotion && (bar.dataset.tracking === "slide" || frame.lensAlpha > .001);
-      if (refracting && (!lifted || now - lastPaint >= 1000 / 30)) {
-        live.paint();
-        lastPaint = now;
-      }
-      if (lifted !== refracting) {
-        lifted = refracting;
-        if (!lifted) live.clear();
-        afterPresent(scene, bar, () => live.inGlass(refracting));
+      // After a held drag the lens can settle before the view transition.
+      // Keep the same rendering layer through the final composited frame.
+      const refracting = switching || live.fading || (!scene.reducedMotion &&
+        (document.activeViewTransition || bar.dataset.tracking === "slide" || frame.lensAlpha > .001));
+      const logo = live;
+      if (refracting) {
+        const entering = !lifted || handoffStart != null;
+        if (paint || entering) {
+          logo.paint(now);
+          lastPaint = now;
+        }
+        if (entering) {
+          handoffStart = null;
+          lifted = true;
+          afterPresent(scene, bar, () => {
+            if (live === logo && lifted && handoffStart == null) logo.showNative(0);
+          });
+        }
+      } else if (lifted) {
+        // Sample both layers on one clock. Waiting for the worker before
+        // updating the SVG would leave a gap on every frame of this fade.
+        handoffStart ??= now;
+        const alpha = scene.reducedMotion ? 1 : logoProgress(now, handoffStart);
+        if (alpha < 1) {
+          // The pill already contributes white to the additive blend. Keep a
+          // small overlap in the middle to absorb a frame of worker latency.
+          logo.showNative(alpha * (1 - pillTint[3]));
+          logo.paint(now, (1 - alpha) * (1 + .5 * alpha));
+        } else {
+          logo.showNative(1);
+          logo.clear();
+          lifted = false;
+          handoffStart = null;
+        }
       }
     }
     const shapes = engine.lensShapes(frame, {
@@ -181,23 +271,44 @@ export function setupTitle(scene, bar) {
     });
     // Preserve the light pill on our dark backdrop when selection ink is enabled.
     for (const shape of shapes) if (shape.role === "pill") shape.tint = pillTint;
-    if (finish && (!frame.moving || landed(frame, layout.segments[frame.selected]))) {
-      const done = finish;
-      finish = null;
-      afterPresent(scene, bar, done);
-    }
-    return { moving: frame.moving || lifted, shapes };
+    return { moving: frame.moving || fading || (lifted && !switching), shapes };
   });
   const observer = new ResizeObserver(() => {
-    layout = measure();
+    layout = measureTitle(bar, links);
     lens.layout(layout);
     surface.update(engine.lensRoom(layout, "segmented"));
     animation.wake();
   });
   observer.observe(bar);
   for (const link of links) observer.observe(link);
-  return setupTitleInput(bar, lens, animation.wake, () => {
-    if (scene.error || scene.reducedMotion || !bar.hasAttribute("data-lg-entered")) return;
-    return new Promise(resolve => { finish = resolve; });
-  });
+  const input = setupTitleInput(bar, lens, animation.wake);
+  return {
+    cancel: input.cancel,
+    prepare() {
+      // Put the outgoing animated logo in the existing label texture before
+      // replacing its SVG. This runs in parallel with the page fetch.
+      if (!live || scene.error || !bar.hasAttribute("data-title-ready")) return;
+      switching = true;
+      lastPaint = performance.now();
+      live.paint(lastPaint);
+      animation.wake();
+    },
+    update() {
+      switching = false;
+      const ready = bar.hasAttribute("data-title-ready");
+      for (const [i, logo] of logos.entries()) {
+        if (logo.element !== links[i].firstElementChild) {
+          logos[i] = lensLogo(scene, links[i], muted, ready && !scene.reducedMotion);
+        }
+      }
+      live = logos.find(logo => logo.live);
+      lifted = Boolean(live && ready);
+      handoffStart = null;
+      if (lifted) live.showNative(0);
+      layout = measureTitle(bar, links);
+      lens.layout(layout);
+      input.select(current());
+      animation.wake();
+    },
+  };
 }

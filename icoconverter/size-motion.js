@@ -1,3 +1,4 @@
+import { listen, onLeave } from "../shared/lifecycle.js";
 import { advanceSpring } from "../shared/range-motion.js";
 
 // Positions are measured in half-gaps. The labels never move.
@@ -94,7 +95,8 @@ export function setupSizeMotion(container, cells) {
     });
   }
 
-  reduced.addEventListener("change", rest);
+  onLeave(rest);
+  listen(reduced, "change", rest);
   return next => {
     runs = [];
     for (let start = 0; start < cells.length;) {

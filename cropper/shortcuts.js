@@ -1,3 +1,4 @@
+import { listen } from "../shared/lifecycle.js";
 import { isTyping, setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
 import { stepRange, VALUE_STEP, valueStep, zoomStep } from "../shared/range-steps.js";
 
@@ -9,7 +10,7 @@ export function setupCropShortcuts({ hasImage, move, rotate, zoom, cycleFilter, 
   const colors = { u: "saturation-range", t: "warmth-range" };
 
   setupFileShortcuts(() => byId("file-input").click(), byId("download-btn"));
-  window.addEventListener("keydown", event => {
+  listen(window, "keydown", event => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
     if (!hasImage() || isTyping(event)) return;

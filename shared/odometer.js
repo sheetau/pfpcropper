@@ -1,3 +1,5 @@
+import { onLeave } from "./lifecycle.js";
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const SPRING_SPEED = 26;
 const CARRY_DELAY_MS = 28;
@@ -32,6 +34,7 @@ function paint(wheel) {
 
 function setupWheelMotion(host, wheels) {
   let frame, lastTime;
+  onLeave(() => cancelAnimationFrame(frame));
 
   function tick(now) {
     frame = 0;

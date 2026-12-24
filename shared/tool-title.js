@@ -1,3 +1,4 @@
+import { onLeave, pageSignal } from "./lifecycle.js";
 import { setupTitleInput } from "./title-input.js";
 
 // Only the upper edge of the preview can light the title. The rim samples
@@ -12,7 +13,7 @@ function previewLight(scene, bar, preview, paint) {
   strip.setAttribute("aria-hidden", "true");
   scene.root.prepend(strip);
   const ctx = strip.getContext("2d");
-  let width, pending = false, last = 0;
+  let width, pending, last = 0;
 
   function update() {
     pending = false;
@@ -28,9 +29,8 @@ function previewLight(scene, bar, preview, paint) {
 
   function schedule() {
     if (pending || !width || scene.error) return;
-    pending = true;
     // Coalesce continuous pans and slider edits, including the final pose.
-    setTimeout(update, Math.max(0, last + 1000 / 15 - performance.now()));
+    pending = setTimeout(update, Math.max(0, last + 1000 / 15 - performance.now()));
   }
 
   const observer = new ResizeObserver(() => {
@@ -51,26 +51,52 @@ function previewLight(scene, bar, preview, paint) {
     schedule();
   });
   for (const element of [scene.root, bar, preview]) observer.observe(element);
+  onLeave(() => {
+    observer.disconnect();
+    clearTimeout(pending);
+    strip.remove();
+  });
   return schedule;
 }
 
-export function setupToolTitle(preview, paint) {
-  const bar = document.querySelector(".page-title-group");
-  let cancel, refresh;
-  window.addEventListener("keydown", event => {
-    if (event.key === "Escape" && cancel?.()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
-  if (matchMedia("(hover: none), (pointer: coarse)").matches) {
-    cancel = setupTitleInput(bar);
-    return;
+const lightweight = matchMedia("(hover: none), (pointer: coarse)").matches;
+let title;
+export const glassScene = lightweight ? null : import("./glass.js").then(({ createScene, setupTitle }) => {
+  const scene = createScene(document.getElementById("glass-root"));
+  title = setupTitle(scene, document.querySelector(".page-title-group"));
+  return scene;
+});
+
+if (lightweight) {
+  const input = setupTitleInput(document.querySelector(".page-title-group"));
+  title = {
+    cancel: input.cancel,
+    update: () => input.select([...document.querySelectorAll(".page-title-group a")]
+      .findIndex(link => link.hasAttribute("aria-current"))),
+  };
+}
+
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && title?.cancel()) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }
-  import("./glass.js").then(({ createScene, setupTitle }) => {
-    const scene = createScene(document.querySelector(".header-row"));
-    cancel = setupTitle(scene, bar);
-    refresh = previewLight(scene, bar, preview, paint);
+}, true);
+
+export function prepareTitle() {
+  title?.prepare?.();
+}
+
+export function updateTitle() {
+  title?.update();
+}
+
+export function setupToolTitle(preview, paint) {
+  if (!glassScene) return;
+  const signal = pageSignal();
+  let refresh;
+  glassScene.then(scene => {
+    if (!signal.aborted) refresh = previewLight(scene, document.querySelector(".page-title-group"), preview, paint);
   });
   return () => refresh?.();
 }

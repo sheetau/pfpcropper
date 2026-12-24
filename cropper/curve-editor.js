@@ -1,3 +1,4 @@
+import { onLeave } from "../shared/lifecycle.js";
 import { IDENTITY_CURVE, MAX_CURVE_POINTS, sampleCurve } from "./tone-curve.js";
 import { valueStep } from "../shared/range-steps.js";
 
@@ -10,6 +11,8 @@ export function setupCurveEditor(editor, onChange) {
   const dots = plot.querySelector(".curve-points");
   let points = IDENTITY_CURVE, selected = 0, drag = null, frame = 0;
   let paintedCurve;
+
+  onLeave(() => cancelAnimationFrame(frame));
 
   function limits() {
     return [selected ? points[selected - 1][0] + 1 : 0,

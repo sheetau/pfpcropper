@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,42 +7,61 @@
       name="google-site-verification"
       content="CbYcYiYRBtqbBzRcFrgow4wD0aZR5AceysXb3puyV5M"
     />
+    <title>Free Square Image Cropper for Profile Pictures &amp; Icons</title>
     <meta
       name="description"
-      content="The website lets you crop images into a square while previewing how your icon will look as a social media profile picture."
+      content="Crop a square profile picture and preview it on Discord and Instagram. Adjust colors, filters and rounded corners, then download a PNG or copy it."
     />
-    <meta
-      property="og:title"
-      content="Free Square Image Cropper for Profile Pictures & Icons"
-    />
-    <meta
-      property="og:description"
-      content="The website lets you crop images into a square while previewing how your icon will look as a social media profile picture."
-    />
+    <link rel="canonical" href="https://sheetau.github.io/pfpcropper/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/cropper.svg" />
+
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sheetau.github.io/pfpcropper/" />
+    <meta property="og:title" content="Free Square Image Cropper for Profile Pictures &amp; Icons" />
     <meta
-      property="og:image"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper.png?v=2"
+      property="og:description"
+      content="Crop a square profile picture and preview it on Discord and Instagram. Adjust colors, filters and rounded corners, then download a PNG or copy it."
     />
-    <meta
-      property="og:image:secure_url"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper.png?v=2"
-    />
+    <meta property="og:image" content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png" />
+    <meta property="og:image:secure_url" content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
-      name="twitter:image"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper.png?v=2"
+      property="og:image:alt"
+      content="A circular crop of an illustrated portrait alongside Discord and Instagram profile previews."
     />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Free Square Image Cropper for Profile Pictures &amp; Icons" />
+    <meta
+      name="twitter:description"
+      content="Crop a square profile picture and preview it on Discord and Instagram. Adjust colors, filters and rounded corners, then download a PNG or copy it."
+    />
+    <meta name="twitter:image" content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="A circular crop of an illustrated portrait alongside Discord and Instagram profile previews."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "PFP Cropper",
+        "url": "https://sheetau.github.io/pfpcropper/",
+        "description": "Crop a square profile picture and preview it on Discord and Instagram. Adjust colors, filters and rounded corners, then download a PNG or copy it.",
+        "image": "https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" }
+      }
+    </script>
+
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
     ></script>
     <script defer src="./shared/analytics.js"></script>
-
-    <title>Free Square Image Cropper for Profile Pictures &amp; Icons</title>
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/cropper.svg" />
     <link
       rel="preload"
       href="./assets/fonts/iosevka-regular.woff2"
@@ -50,15 +69,16 @@
       type="font/woff2"
       crossorigin
     />
+    <link rel="preload" as="script" crossorigin media="(hover: hover) and (pointer: fine)" href="./shared/liquid-glass.min.js" />
     <link rel="stylesheet" href="./shared/style.css" />
     <link rel="stylesheet" href="./shared/upload-pulse.css" />
-    <link rel="stylesheet" href="./shared/tool-layout.css" />
-    <link rel="stylesheet" href="./shared/editor-controls.css" />
-    <link rel="stylesheet" href="./cropper/style.css" />
+    <link rel="stylesheet" data-tool-style href="./shared/tool-layout.css" />
+    <link rel="stylesheet" data-tool-style href="./shared/editor-controls.css" />
+    <link rel="stylesheet" data-tool-style href="./cropper/style.css" />
   </head>
   <body>
     <main>
-      <div class="header-row u-flex u-between u-center u-wrap u-full">
+      <div id="glass-root" class="header-row u-flex u-between u-center u-wrap u-full">
         <div class="page-title-group" data-lg-segmented>
           <a
             id="page-title"
@@ -70,12 +90,13 @@
             <span class="cropper-avatar" aria-hidden="true">
               <img src="./assets/icons/cropper-mark.svg" alt="" />
             </span>
-            PFP Cropper
+            <h1 class="tool-name">PFP Cropper</h1>
           </a>
           <a
             id="image-merger-link"
             class="page-switcher"
             href="./imagemerger/"
+            aria-label="Image Merger"
             data-tooltip="Image Merger"
           >
             <img
@@ -83,12 +104,13 @@
               src="./assets/icons/merger-mark.svg"
               alt=""
             />
-            Merger
+            <span class="tool-name">Merger</span>
           </a>
           <a
             id="ico-converter-link"
             class="page-switcher"
             href="./icoconverter/"
+            aria-label="ICO Converter"
             data-tooltip="ICO Converter"
           >
             <img
@@ -96,7 +118,7 @@
               src="./assets/icons/ico-mark.svg"
               alt=""
             />
-            ICO
+            <span class="tool-name">ICO</span>
           </a>
         </div>
         <nav data-lg-ignore id="links" class="u-flex" aria-label="Related links">
@@ -180,13 +202,15 @@
             <span>Drop or click to upload image</span>
             <small>PNG, JPEG, WebP &amp; more</small>
           </button>
-          <img id="preview-image" class="u-absolute" alt="Preview" />
-          <canvas
-            id="color-preview"
-            class="u-absolute u-fill"
-            hidden
-            aria-label="Color-adjusted preview"
-          ></canvas>
+          <div class="crop-surface">
+            <img id="preview-image" class="u-absolute" alt="Preview" />
+            <canvas
+              id="color-preview"
+              class="u-absolute u-fill"
+              hidden
+              aria-label="Color-adjusted preview"
+            ></canvas>
+          </div>
         </div>
         <div id="cropper-border" class="upload-pulse" aria-hidden="true"></div>
         <div id="crop-guides" class="snap-guides u-absolute" aria-hidden="true">
@@ -823,7 +847,6 @@
 
     <input type="file" id="file-input" accept="image/*" />
 
-    <script type="module" src="./cropper/main.js"></script>
-    <script type="module" src="./cropper/header.min.js"></script>
+    <script type="module" src="./shared/app.js"></script>
   </body>
 </html>

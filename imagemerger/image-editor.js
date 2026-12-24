@@ -1,3 +1,4 @@
+import { listen, onLeave } from "../shared/lifecycle.js";
 import { zoomStep } from "../shared/range-steps.js";
 import { DRAG_SNAP_DISTANCE, GUIDE_HOLD_MS, setupSnapGuides } from "../shared/snap-guides.js";
 import { pixelRect } from "./layout.js";
@@ -27,9 +28,11 @@ export function setupImageEditor({
     cropButton.setAttribute("aria-expanded", String(open));
   }
 
-  document.addEventListener("click", event => {
+  listen(document, "click", event => {
     if (!ratios.inert && !actions.contains(event.target)) setMenu(false);
   });
+
+  onLeave(clearCenterGuides);
 
   function clearCenterGuides() {
     if (!centerTimer) return;
@@ -260,8 +263,8 @@ export function setupImageEditor({
     if (!drag || drag.edge || event.key !== "Shift" || event.repeat) return;
     pan(drag.start, drag.rect, drag.dx, drag.dy, event.shiftKey);
   }
-  window.addEventListener("keydown", updateModifier);
-  window.addEventListener("keyup", updateModifier);
+  listen(window, "keydown", updateModifier);
+  listen(window, "keyup", updateModifier);
 
   function resizeBy(distance, scrolling = false) {
     if (!drag?.edge || !distance) return false;
@@ -305,8 +308,8 @@ export function setupImageEditor({
       if (drag?.pointerId === event.pointerId) cancelDrag();
     });
   }
-  window.addEventListener("blur", cancelDrag);
-  window.addEventListener("resize", () => {
+  listen(window, "blur", cancelDrag);
+  listen(window, "resize", () => {
     cancelDrag();
     toolbar = null;
   });

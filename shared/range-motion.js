@@ -1,3 +1,5 @@
+import { listen, onLeave } from "./lifecycle.js";
+
 // Gooey Move on one axis. Only the painted bar follows the spring.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -40,7 +42,8 @@ export function setupRangeMotion(fill) {
     frame = requestAnimationFrame(paint);
   }
 
-  reducedMotion.addEventListener("change", rest);
+  onLeave(rest);
+  listen(reducedMotion, "change", rest);
   return value => {
     if (spring.target === value) return;
     spring.target = value;

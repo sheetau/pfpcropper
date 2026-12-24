@@ -1,4 +1,5 @@
-import { setupTitleInput } from "../shared/title-input.js";
+import { glassScene } from "../shared/tool-title.js";
+import { pageSignal, watch } from "../shared/lifecycle.js";
 
 function lightweightThumb(thumb, size, advance, thumbLensRect) {
   let last, pending = false;
@@ -30,7 +31,7 @@ function slider(bar, change, engine, animateThumb) {
   const size = {};
   const fraction = () => Number(track.style.getPropertyValue("--lg-slider-fraction"));
   let grab, excess = 0, width = 0;
-  new ResizeObserver(([entry]) => { width = entry.contentRect.width; }).observe(rail);
+  watch(new ResizeObserver(([entry]) => { width = entry.contentRect.width; })).observe(rail);
 
   // The value can snap to a page. Keep the moving fill and lens on the same
   // spring, separately from that target and from keyboard navigation.
@@ -102,7 +103,8 @@ function slider(bar, change, engine, animateThumb) {
   return { press, drag, release };
 }
 
-export async function setupGlass(setNavigatorProgress, lightweight) {
+export async function setupGlass(setNavigatorProgress) {
+  const signal = pageSignal();
   for (const control of document.querySelectorAll(".add-btn")) {
     const lens = document.createElement("span");
     lens.className = "add-lens";
@@ -114,14 +116,15 @@ export async function setupGlass(setNavigatorProgress, lightweight) {
   // Keep the controls usable while the desktop renderer loads. Touch devices
   // stay on this CSS treatment and only load the slider physics.
   document.body.classList.add("is-lightweight");
-  if (lightweight) {
-    const cancelTitleDrag = setupTitleInput(document.querySelector(".page-title-group"));
+  if (!glassScene) {
     const engine = await import("./slider-motion.min.js");
-    return { cancelTitleDrag, slider: slider(bar, setNavigatorProgress, engine) };
+    if (!signal.aborted) return { slider: slider(bar, setNavigatorProgress, engine) };
+    return;
   }
 
-  const { engine, setupScene } = await import("./glass-scene.js");
+  const [scene, { engine, setupScene }] = await Promise.all([glassScene, import("./glass-scene.js")]);
+  if (signal.aborted) return;
   document.body.classList.remove("is-lightweight");
-  const { animateThumb, cancelTitleDrag } = setupScene(bar);
-  return { cancelTitleDrag, slider: slider(bar, setNavigatorProgress, engine, animateThumb) };
+  const animateThumb = setupScene(scene, bar);
+  return { slider: slider(bar, setNavigatorProgress, engine, animateThumb) };
 }

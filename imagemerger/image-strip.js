@@ -1,3 +1,4 @@
+import { watch } from "../shared/lifecycle.js";
 import { cropMatrix } from "./image-crop.js";
 import { pixelRect } from "./layout.js";
 
@@ -31,6 +32,8 @@ export function createImageStrip(workspace, mediaStrip, state) {
           { root: workspace, rootMargin: "50%" },
         )
       : null;
+
+  if (imageObserver) watch(imageObserver);
 
   function updateImageInteractions(start = 0) {
     const reorderable = state.images.length > 0 && !document.fullscreenElement && !state.readingMode;

@@ -1,3 +1,5 @@
+import { listen, onLeave, watch } from "./lifecycle.js";
+
 // Pulse Inner / Glow from Libraries.dev's border-beam (MIT). Each row uses
 // the source motion region, quadrant and relative sizes of its three layers.
 const lights = [
@@ -217,14 +219,18 @@ export function setupUploadPulse(host, source = host.parentElement) {
       }
     }
   }
-  new ResizeObserver(() => { dirty = true; sync(); }).observe(host);
-  new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync(); }).observe(host);
-  new MutationObserver(sync).observe(source, { attributes: true, attributeFilter: ["class", "hidden"] });
-  document.addEventListener("visibilitychange", sync);
-  reduced.addEventListener("change", sync);
+  watch(new ResizeObserver(() => { dirty = true; sync(); })).observe(host);
+  watch(new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync(); })).observe(host);
+  watch(new MutationObserver(sync)).observe(source, { attributes: true, attributeFilter: ["class", "hidden"] });
+  listen(document, "visibilitychange", sync);
+  listen(reduced, "change", sync);
   for (const type of ["pointerover", "pointerout", "focusin", "focusout"]) {
-    document.addEventListener(type, () => { if (reduced.matches) sync(); });
+    listen(document, type, () => { if (reduced.matches) sync(); });
   }
+  onLeave(() => {
+    inView = false;
+    sync();
+  });
   return path => {
     if (path === contour) return;
     contour = path;

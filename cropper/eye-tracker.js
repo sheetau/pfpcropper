@@ -153,7 +153,15 @@ export function setupEyeTracker(avatar) {
     }
   }
 
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(avatar);
+  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+  observer.observe(avatar);
   reduced.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
+  return () => {
+    observer.disconnect();
+    reduced.removeEventListener("change", sync);
+    document.removeEventListener("visibilitychange", sync);
+    visible = false;
+    sync();
+  };
 }

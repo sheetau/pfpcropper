@@ -1,3 +1,4 @@
+import { listen } from "../shared/lifecycle.js";
 import { setupOdometer } from "../shared/odometer.js";
 import { GUIDE_HOLD_MS, setupSnapGuides } from "../shared/snap-guides.js";
 
@@ -58,9 +59,9 @@ export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
     if (pointers.delete(event.pointerId)) setSnaps();
     updateVisibility();
   }
-  window.addEventListener("pointerup", release, true);
-  window.addEventListener("pointercancel", release, true);
-  window.addEventListener("blur", reset);
+  listen(window, "pointerup", release, true);
+  listen(window, "pointercancel", release, true);
+  listen(window, "blur", reset);
 
   return { changed, reset, setSnaps, setAngle };
 }

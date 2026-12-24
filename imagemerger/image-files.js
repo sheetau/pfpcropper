@@ -21,7 +21,6 @@ async function decodeFile(file) {
       height: element.naturalHeight,
       name: file.name,
     };
-    element.removeAttribute("src");
     return image;
   } catch (error) {
     URL.revokeObjectURL(url);
@@ -34,9 +33,10 @@ export function getImageFiles(fileList) {
   return Array.from(fileList).filter((file) => file.type.startsWith("image/"));
 }
 
-export async function decodeFiles(files) {
+export async function decodeFiles(files, signal) {
   const decoded = [];
   for (const file of files) {
+    if (signal.aborted) break;
     const image = await decodeFile(file);
     if (image) decoded.push(image);
   }

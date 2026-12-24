@@ -3,7 +3,7 @@ import { setupHintMotion } from "./hint-motion.js";
 
 const aliases = { Control: "Ctrl", Meta: "⌘", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", "-": "−" };
 
-function setupKeycaps(signal) {
+function setupKeycaps() {
   const presses = new Map();
 
   function hold(source, cap) {
@@ -27,13 +27,14 @@ function setupKeycaps(signal) {
     event.preventDefault();
     cap.setPointerCapture(event.pointerId);
     hold(event.pointerId, cap);
-  }, { signal });
+  });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    window.addEventListener(type, event => release(event.pointerId), { capture: true, signal });
+    window.addEventListener(type, event => release(event.pointerId), true);
   }
-  window.addEventListener("blur", () => {
+  function reset() {
     for (const source of presses.keys()) release(source);
-  }, { signal });
+  }
+  window.addEventListener("blur", reset);
   window.addEventListener("keyup", event => {
     release(event.code || event.key);
     if (!event.shiftKey) release("Shift");
@@ -46,7 +47,7 @@ function setupKeycaps(signal) {
       }
     }
     release("Meta+" + (event.code || event.key));
-  }, { capture: true, signal });
+  }, true);
   window.addEventListener("keydown", event => {
     if (event.repeat) return;
     if (event.isComposing || event.altKey || (event.ctrlKey && event.metaKey)) return;
@@ -77,17 +78,23 @@ function setupKeycaps(signal) {
         hold(source, cap);
       }
     }
-  }, { capture: true, signal });
+  }, true);
+  return reset;
 }
 
+let controls;
+
 export function setupControlHints() {
+  if (controls) {
+    controls.attach();
+    return controls.dismiss;
+  }
   const hover = matchMedia("(any-hover: hover)");
-  const hasGuide = Boolean(document.querySelector(".shortcut-list"));
-  if (hasGuide) setupKeycaps();
+  const resetKeycaps = setupKeycaps();
   let hints, pointerFocus, fromPointer = false;
 
   function syncHover() {
-    if (hover.matches) hints ??= createTooltip(hasGuide);
+    if (hover.matches) hints ??= createTooltip();
     else if (hints) {
       hints.destroy();
       hints = undefined;
@@ -123,13 +130,25 @@ export function setupControlHints() {
       hints?.showFocused(event.target);
     }
   });
-  return container => hints?.dismissWithin(container);
+  controls = {
+    attach: () => hints?.attach(),
+    dismiss: container => hints?.dismissWithin(container),
+    reset() {
+      resetKeycaps();
+      clearPointerFocus();
+      hints?.hide();
+    },
+  };
+  return controls.dismiss;
 }
 
-function createTooltip(hasGuide) {
+export function resetControlHints() {
+  controls?.reset();
+}
+
+function createTooltip() {
   const controller = new AbortController();
   const { signal } = controller;
-  if (!hasGuide) setupKeycaps(signal);
   const tip = document.createElement("div");
   tip.className = "control-hint";
   tip.id = "control-hint";
@@ -137,7 +156,11 @@ function createTooltip(hasGuide) {
   const clip = document.createElement("div");
   clip.className = "hint-clip";
   tip.append(clip);
-  document.body.append(tip);
+  function attach() {
+    const host = document.querySelector("#glass-root:has(> #workspace)") ?? document.body;
+    if (tip.parentElement !== host) host.append(tip);
+  }
+  attach();
   const motion = setupHintMotion(tip, signal);
 
   const selector = "[data-tooltip], [data-keys]";
@@ -280,7 +303,7 @@ function createTooltip(hasGuide) {
   }
 
   function hover(event) {
-    if (event.pointerType === "touch" || event.buttons) return;
+    if (document.activeViewTransition || event.pointerType === "touch" || event.buttons) return;
     const target = event.target.closest(selector);
     if (target === hoverTarget) return;
     clearTimeout(timer);
@@ -303,6 +326,7 @@ function createTooltip(hasGuide) {
   window.addEventListener("blur", hide, { signal });
   window.addEventListener("resize", position, { signal });
   return {
+    attach,
     hide,
     showFocused(element) {
       const target = element.closest(selector);

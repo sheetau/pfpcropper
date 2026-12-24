@@ -1,3 +1,4 @@
+import { watch } from "./lifecycle.js";
 import { setupOdometer } from "./odometer.js";
 import { setupRangeMotion } from "./range-motion.js";
 import { stepRange, valueStep, zoomStep } from "./range-steps.js";
@@ -122,7 +123,7 @@ export function setupRangeControl(input, unit = "", stops) {
     stepRange(input, event.deltaY < 0 ? 1 : -1, "wheel");
   }, { passive: false });
 
-  const observer = new ResizeObserver(updateLabels);
+  const observer = watch(new ResizeObserver(updateLabels));
   observer.observe(control);
   for (const label of labels) {
     observer.observe(label);

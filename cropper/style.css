@@ -36,6 +36,34 @@
   width: var(--size-cropper);
   height: var(--size-cropper);
 }
+.crop-surface {
+  display: contents;
+}
+/* Capture a bounded square instead of the transformed full-size image.
+   The transition can then open the corners of the crop as it fades. */
+@supports selector(::view-transition-group-children(upload)) {
+  :root:active-view-transition #cropper.has-image {
+    clip-path: none !important;
+    border-radius: calc(var(--preview-radius) * 1%);
+
+    /* Approximate the smoothed path with a native corner, tapering to
+       an exact circle as the available smoothing budget runs out. */
+    @supports (corner-shape: superellipse(1)) {
+      --smoothing: clamp(0, 50 / max(1, var(--preview-radius)) - 1, .6);
+      --curve: calc(var(--smoothing) * var(--smoothing));
+      border-radius: calc(var(--preview-radius) * (1% + .42% * var(--curve)));
+      corner-shape: superellipse(calc(1 + .67 * var(--curve)));
+    }
+    .crop-surface {
+      display: block;
+      position: absolute;
+      inset: 0;
+      overflow: clip;
+      view-transition-name: upload-content;
+      view-transition-group: upload;
+    }
+  }
+}
 .cropper-area.has-image {
   touch-action: none;
   cursor: move;
@@ -71,6 +99,10 @@
 }
 .container:has(.cropper-area.has-image) #placeholder {
   opacity: 1;
+}
+/* Keep the corner guides from showing through a fading photo. */
+:root:active-view-transition #placeholder {
+  mask-image: radial-gradient(closest-side, transparent 100%, black 100%);
 }
 .container:has(#crop-backdrop.is-visible) #placeholder line.is-touching {
   stroke: var(--color-white);

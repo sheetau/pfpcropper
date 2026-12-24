@@ -1,3 +1,5 @@
+import { listen, watch } from "../shared/lifecycle.js";
+
 const duration = 8200;
 const framesPerLoop = 192;
 const stepsPerFrame = 8;
@@ -140,7 +142,7 @@ function outlines() {
   return [...frames, frames[0]];
 }
 
-function setupMark(mark) {
+export function setupMark(mark) {
   const poster = mark.firstElementChild;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let visible = false, path;
@@ -166,19 +168,15 @@ function setupMark(mark) {
       morph.setAttribute("repeatCount", "indefinite");
       path.append(morph);
       mark.append(path);
-      mark.setCurrentTime(0);
+      // Enter on the closed, perforated pose used by the other titles.
+      const phase = document.activeViewTransition ? .3 : 0;
+      mark.setCurrentTime(duration * phase / 1000);
     }
     path.style.display = "";
     poster.style.display = "none";
     mark.unpauseAnimations();
   }
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(mark);
-  reduced.addEventListener("change", update);
-  document.addEventListener("visibilitychange", update);
-}
-
-if (new URLSearchParams(location.search).get("avatar") === "3d") {
-  await import("./book-mark-3d.js");
-} else {
-  setupMark(document.querySelector('[aria-current="page"] .merger-avatar'));
+  watch(new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); })).observe(mark);
+  listen(reduced, "change", update);
+  listen(document, "visibilitychange", update);
 }
