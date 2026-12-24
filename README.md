@@ -22,7 +22,7 @@ Click an image to edit it. Drag inside the white frame to pan, hold **Shift** to
 
 Use **R / L** to rotate, **H / V** to flip, **C** to center, or **Ctrl+D** to duplicate an image with its edits. **Shift+R** changes the strip orientation and **Shift+V** fits the strip to the screen.
 
-Press **Esc** to cancel a drag or clear the selection. Drag unselected images into order or press **M** to sort or reverse the sequence. Download the result as a PNG or copy it to the clipboard.
+Right-drag to move the entire strip freely. Press **Esc** to cancel a drag or clear the selection. Drag unselected images into order or press **M** to sort or reverse the sequence. Download the result as a PNG or copy it to the clipboard.
 
 Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo edits, including changes to the image order.
 

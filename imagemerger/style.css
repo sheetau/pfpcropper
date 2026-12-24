@@ -343,10 +343,6 @@ body.is-adjusting-reading-vertical * {
 
 #image-selection {
   position: absolute;
-  box-shadow:
-    inset 0 0 0 2px var(--color-white),
-    inset 0 0 var(--space-sm) 2px var(--color-black-40),
-    0 0 var(--space-sm) var(--color-black-40);
 }
 
 .crop-handle {

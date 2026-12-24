@@ -83,6 +83,7 @@ const state = {
   dragDirection: null,
   layout: null,
   pan: null,
+  suppressPanMenu: false,
   beforeFullscreen: null,
   fullscreenAutoFit: false,
   pendingDirection: "initial",
@@ -1243,7 +1244,7 @@ downloadBtn.addEventListener("click", downloadMergedImage);
 window.addEventListener(
   "wheel",
   (event) => {
-    if (state.pan?.middleButton) {
+    if (state.pan?.freePan) {
       event.preventDefault();
       return;
     }
@@ -1399,8 +1400,8 @@ window.addEventListener("pointercancel", endTouchPointer, true);
 workspace.addEventListener("pointerdown", (event) => {
   if (!state.layout || state.pinch || state.pan) return;
   if (event.target.closest(".add-btn, #insert-btn, .touch-insert-btn, #image-editor")) return;
-  const middleButton = event.pointerType === "mouse" && event.button === 1;
-  if (middleButton) {
+  const freePan = event.pointerType === "mouse" && event.button === 2;
+  if (freePan) {
     event.preventDefault();
     stopPanMomentum();
     clearTimeout(state.fullscreenCursorTimer);
@@ -1413,7 +1414,7 @@ workspace.addEventListener("pointerdown", (event) => {
   state.pan = {
     pointerId: event.pointerId,
     snapshot: captureState(),
-    middleButton,
+    freePan,
     x: event.clientX,
     y: event.clientY,
     translateX: state.translateX,
@@ -1429,16 +1430,17 @@ workspace.addEventListener("pointerdown", (event) => {
     velocityY: 0,
   };
   workspace.setPointerCapture(event.pointerId);
-  if (middleButton || !state.readingMode) workspace.classList.add("is-panning");
+  if (freePan || !state.readingMode) workspace.classList.add("is-panning");
 });
 
 workspace.addEventListener("pointermove", (event) => {
   if (!state.pan || state.pan.pointerId !== event.pointerId) return;
-  if (state.pan.middleButton) {
-    if (!(event.buttons & 4)) {
+  if (state.pan.freePan) {
+    if (!(event.buttons & 2)) {
       cancelPan();
       return;
     }
+    if (event.clientX !== state.pan.x || event.clientY !== state.pan.y) state.suppressPanMenu = true;
     state.translateX = state.pan.translateX + event.clientX - state.pan.x;
     state.translateY = state.pan.translateY + event.clientY - state.pan.y;
     if (state.readingMode) clampTranslation();
@@ -1474,7 +1476,7 @@ function endPan(event) {
   if (!state.pan || state.pan.pointerId !== event.pointerId) return;
   const pan = state.pan;
   cancelPan();
-  if (event.type !== "pointerup" || pan.middleButton) return;
+  if (event.type !== "pointerup" || pan.freePan) return;
 
   const releaseIsFresh = event.timeStamp - pan.lastTime < 80;
   const velocityX = releaseIsFresh ? pan.velocityX : 0;
@@ -1528,8 +1530,10 @@ workspace.addEventListener("lostpointercapture", (event) => {
   if (event.target === workspace) endPan(event);
 });
 window.addEventListener("blur", cancelPan);
-workspace.addEventListener("auxclick", (event) => {
-  if (state.layout && event.button === 1) event.preventDefault();
+// Some platforms open the menu on press, others after pointer capture ends.
+window.addEventListener("contextmenu", (event) => {
+  if (event.button === 2 && (state.pan?.freePan || state.suppressPanMenu)) event.preventDefault();
+  state.suppressPanMenu = false;
 });
 
 function clearReorderVisuals() {
@@ -1895,6 +1899,7 @@ window.addEventListener("pointermove", (event) => {
 document.addEventListener(
   "pointerdown",
   (event) => {
+    state.suppressPanMenu = false;
     if (event.target.closest(".app-header, #navigator")) scheduleMobileUiHide();
   },
   true,
