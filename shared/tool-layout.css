@@ -113,7 +113,7 @@ main {
 .brand-link:hover {
   color: var(--color-action);
 }
-.brand-link :is(svg, img) {
+.brand-link > svg {
   width: var(--size-icon-xs);
   height: var(--size-icon-xs);
 }
