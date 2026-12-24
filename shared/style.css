@@ -574,6 +574,19 @@ button.new-file-button {
   }
 }
 
+.selection-frame::after {
+  --frame-width: 3px;
+  --frame-shadow-offset: calc(var(--space-2xs) / 2);
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 var(--frame-width) var(--color-white);
+  filter: drop-shadow(0 var(--frame-shadow-offset) var(--space-xs) var(--color-black-75))
+    drop-shadow(0 1px var(--frame-shadow-offset) var(--color-black-40));
+  pointer-events: none;
+}
+
 .snap-guides {
   --guide-overhang: calc(-1 * var(--space-3xl));
 }

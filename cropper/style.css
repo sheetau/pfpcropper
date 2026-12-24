@@ -433,7 +433,6 @@
 .filter-carousel {
   --tile-size: calc(2 * var(--size-control-height) + var(--space-md));
   --tile-gap: calc(var(--space-2xs) / 2);
-  --frame-width: 3px;
   height: var(--tile-size);
   height: round(nearest, var(--tile-size), 2px);
 }
@@ -478,17 +477,9 @@
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .filter-carousel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
   margin: auto;
   height: var(--size-full);
   aspect-ratio: 1;
-  border-radius: var(--radius-sm);
-  box-shadow: 0 0 0 var(--frame-width) var(--color-white);
-  filter: drop-shadow(0 var(--tile-gap) var(--space-xs) var(--color-black-75))
-    drop-shadow(0 1px var(--tile-gap) var(--color-black-40));
-  pointer-events: none;
 }
 .filter-carousel:has(:focus-visible:not([data-pointer-focus]))::after {
   outline: 1px solid var(--color-secondary);

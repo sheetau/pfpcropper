@@ -13,6 +13,8 @@ function captureStrip(scene) {
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
   const strip = document.getElementById("media-strip");
+  const selection = document.getElementById("image-selection");
+  const frameStyle = getComputedStyle(selection, "::after");
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return;
   let pending;
@@ -67,6 +69,19 @@ function captureStrip(scene) {
         }
       }
     }
+    // Draw the outer stroke last so adjacent images cannot cover it.
+    const [rect] = selection.getClientRects();
+    if (rect) {
+      const stroke = parseFloat(frameStyle.getPropertyValue("--frame-width"));
+      const offset = stroke / 2;
+      ctx.scale(width / innerWidth, height / innerHeight);
+      ctx.beginPath();
+      ctx.roundRect(rect.left - offset, rect.top - offset, rect.width + stroke, rect.height + stroke,
+        parseFloat(frameStyle.borderTopLeftRadius) + offset);
+      ctx.lineWidth = stroke;
+      ctx.strokeStyle = frameStyle.getPropertyValue("--color-white");
+      ctx.stroke();
+    }
     scene.invalidate(canvas);
   }
 
@@ -77,7 +92,7 @@ function captureStrip(scene) {
   }
   new MutationObserver(schedule).observe(strip, {
     childList: true, subtree: true, attributes: true,
-    attributeFilter: ["href", "class", "transform", "width", "height", "x", "y"],
+    attributeFilter: ["href", "class", "transform", "width", "height", "x", "y", "aria-pressed"],
   });
   window.addEventListener("resize", schedule);
   document.addEventListener("fullscreenchange", schedule);

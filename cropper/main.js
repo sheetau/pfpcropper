@@ -81,6 +81,7 @@ const refreshTitle = setupToolTitle(cropperArea, (ctx, width) => {
 });
 const MAX_COLOR_PREVIEW_SIZE = 1024;
 const CROP_SIZE_DEBOUNCE_MS = 120;
+const DISCORD_SERVER_RADIUS = 27;
 
 let savedRadius = localStorage.getItem("cropperRadius") || "50";
 let previewRadius;
@@ -372,7 +373,7 @@ function continueDrag(clientX, clientY, shiftKey) {
 
 const updateZoomSlider = setupRangeControl(zoomRange, "%");
 const updateRotationSlider = setupRangeControl(rotationRange, "°", ROTATION_STOPS);
-const updateRadiusSlider = setupRangeControl(prevRange, "%");
+const updateRadiusSlider = setupRangeControl(prevRange, "%", [DISCORD_SERVER_RADIUS]);
 const filters = setupFilterControls(renderCurrentViewToCanvas, syncPreviews, (lut, strength, edit) => {
   if (activeLut !== lut || filterStrength !== strength) {
     activeLut = lut;
@@ -571,13 +572,17 @@ function savePreviewRadius(radius) {
   updateRadiusSlider();
 }
 
-prevRange.addEventListener("input", () => {
+prevRange.addEventListener("input", event => {
+  if (!event.detail?.source && Math.abs(prevRange.valueAsNumber - DISCORD_SERVER_RADIUS) <= 1) {
+    prevRange.value = DISCORD_SERVER_RADIUS;
+  }
+  if (prevRange.value === savedRadius) return;
   savePreviewRadius(prevRange.value);
   history.record("radius", true);
 });
 for (const target of previewTargets) {
   target.addEventListener("click", () => {
-    savePreviewRadius(target === discordServer ? 27 : 50);
+    savePreviewRadius(target === discordServer ? DISCORD_SERVER_RADIUS : 50);
     history.record("radius", true);
   });
 }
