@@ -14,6 +14,7 @@
 :root {
   --glass-inset: 3px;
   --glass-blur: blur(1px);
+  --glass-reveal: var(--duration-medium) var(--ease-out);
   --font-mono: "Iosevka Web", "Courier New", monospace;
   --color-black: #000;
   --color-white: #fff;
@@ -227,6 +228,11 @@ kbd.is-pressed {
   }
 }
 
+@property --title-preview {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
 .page-title-group {
   display: flex;
   align-items: stretch;
@@ -235,6 +241,9 @@ kbd.is-pressed {
   border-radius: var(--radius-pill);
   user-select: none;
   touch-action: pan-y;
+}
+.page-title-group[data-lg-entered] {
+  --title-preview: 0;
 }
 .page-title-group a {
   display: inline-flex;
@@ -254,7 +263,7 @@ kbd.is-pressed {
 .page-title-group:not([data-lg-surface]) a {
   transition: var(--transition-opacity);
 }
-.page-title-group:not([data-lg-entered], [data-lg-lifted], [data-tracking]) .page-switcher:not(:hover),
+.page-title-group:not([data-lg-lifted], [data-tracking]) .page-switcher:not(:hover),
 .page-title-group:not([data-lg-surface])[data-tracking] a:not([data-tracked]) {
   opacity: 0.5;
 }
@@ -263,9 +272,16 @@ kbd.is-pressed {
 .page-title-group[data-lg-lifted] a {
   color: var(--color-secondary);
 }
-/* Keep the active animated logo native between gestures. Revert only the
-   library's label hiding rules, preserving SVG fills and eye masks. */
+/* The renderer temporarily lifts its label mask on each capture. Drive the
+   fade from the bar so recapturing text cannot restart the transition. */
 @layer liquid-glass {
+  .page-title-group[data-lg-labels] a {
+    -webkit-text-fill-color: rgb(from var(--color-white) r g b / var(--title-preview)) !important;
+  }
+  .page-title-group[data-lg-labels] a img:not([data-live-logo], [data-live-logo] *) {
+    opacity: var(--title-preview) !important;
+  }
+  /* Keep the active animated logo native between gestures. */
   [data-lg-labels] [data-live-logo]:not([data-in-glass]),
   [data-lg-labels] [data-live-logo]:not([data-in-glass]) * {
     fill: revert-layer !important;
@@ -276,8 +292,8 @@ kbd.is-pressed {
 [data-lg-labels] [data-live-logo][data-in-glass] {
   visibility: hidden;
 }
-.page-title-group:not([data-lg-entered], [data-lg-lifted], [data-tracking]) [aria-current="page"] {
-  background: var(--color-white-15);
+.page-title-group:not([data-lg-lifted], [data-tracking]) [aria-current="page"] {
+  background: rgb(from var(--color-white-15) r g b / calc(alpha * var(--title-preview)));
 }
 .page-title-group:not([data-lg-entered]) a[data-tracked] {
   background-color: var(--color-white-25);
@@ -318,10 +334,23 @@ kbd.is-pressed {
   }
 }
 
-/* Blur only the translucent control surfaces, never the full viewport. */
-.page-title-group:not([data-lg-entered]),
-body [data-lg-surface]:not([data-lg-entered], #navigator-thumb),
-body [data-lg-fallback]:not(#navigator-thumb),
+/* Keep the lightweight material behind each canvas until its first frame. */
+[data-lg-surface][data-lg-fallback] {
+  background-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-lg-surface]:not(#navigator-thumb)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.page-title-group:not([data-lg-surface]),
+[data-lg-surface]:not(#navigator-thumb)::before,
 .is-lightweight
   :is(
     .icon-group,
@@ -349,6 +378,34 @@ body [data-lg-fallback]:not(#navigator-thumb),
     inset 0 0 0 1px rgb(255 255 255 / 6%),
     0 3px 12px var(--color-black-40);
   -webkit-tap-highlight-color: transparent;
+}
+
+[data-lg-surface]:not([data-lg-entered], #navigator-thumb) > [data-lg-canvas] {
+  opacity: 0;
+}
+[data-lg-entered]:not(#navigator-thumb)::before {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Add the two fading layers only during the handoff, so matching strokes
+   do not dim halfway through. Each surface is its own isolated group. */
+@keyframes glass-blend {
+  from, to { mix-blend-mode: plus-lighter; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lg-entered]:not(#navigator-thumb)::before {
+    transition: opacity var(--glass-reveal), visibility var(--glass-reveal);
+  }
+  [data-lg-entered]:not(#navigator-thumb) > [data-lg-canvas] {
+    transition: opacity var(--glass-reveal);
+  }
+  [data-lg-entered]:not(#navigator-thumb) > [data-lg-canvas],
+  .page-title-group[data-lg-entered] a {
+    animation: glass-blend var(--glass-reveal);
+  }
+  .page-title-group[data-lg-entered] {
+    transition: --title-preview var(--glass-reveal);
+  }
 }
 
 .export-actions {
