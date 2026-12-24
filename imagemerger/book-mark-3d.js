@@ -1,3 +1,5 @@
+import { listen, onLeave } from "../shared/lifecycle.js";
+
 // The two 24 × 48 pages share a spring at the spine. Solve a few periods
 // before sampling so the loop inherits its incoming velocities at the seam.
 const period = 6.5;
@@ -150,11 +152,6 @@ function drawPose({ gap, stretch, strain, fold, book, twistAngle, eye, slip, pit
   return { body, eyes: eyes.join(" "), eyeOpacity: smooth(eye / .12) };
 }
 
-const mark = document.querySelector('[aria-current="page"] .merger-avatar');
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const poster = mark.firstElementChild;
-let paths, animations;
-
 function createKeyframes() {
   const loop = sampleLoop();
   // Start as the approaching pages share a narrow neck.
@@ -181,30 +178,37 @@ function createKeyframes() {
   return { body, eyes };
 }
 
-function updateMotion() {
-  if (reducedMotion.matches) {
-    animations?.forEach(animation => animation.cancel());
-    paths?.remove();
-    poster.style.display = "";
-    return;
-  }
-  if (!paths) {
-    const { body, eyes } = createKeyframes();
-    paths = document.createElementNS(mark.namespaceURI, "g");
-    animations = [[body, "white"], [eyes, "#202020"]].map(([frames, color]) => {
-      const path = document.createElementNS(mark.namespaceURI, "path");
-      path.setAttribute("fill", color);
-      paths.append(path);
-      return path.animate(frames, { duration: duration * 1000, iterations: Infinity });
-    });
-  } else {
-    animations.forEach(animation => animation.play());
-  }
-  mark.append(paths);
-  poster.style.display = "none";
-}
+export function setupMark(mark) {
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const poster = mark.firstElementChild;
+  let paths, animations;
 
-if (CSS.supports("d", 'path("M0 0L1 1")')) {
-  updateMotion();
-  reducedMotion.addEventListener("change", updateMotion);
+  function updateMotion() {
+    if (reducedMotion.matches) {
+      animations?.forEach(animation => animation.cancel());
+      paths?.remove();
+      poster.style.display = "";
+      return;
+    }
+    if (!paths) {
+      const { body, eyes } = createKeyframes();
+      paths = document.createElementNS(mark.namespaceURI, "g");
+      animations = [[body, "white"], [eyes, "#202020"]].map(([frames, color]) => {
+        const path = document.createElementNS(mark.namespaceURI, "path");
+        path.setAttribute("fill", color);
+        paths.append(path);
+        return path.animate(frames, { duration: duration * 1000, iterations: Infinity });
+      });
+    } else {
+      animations.forEach(animation => animation.play());
+    }
+    mark.append(paths);
+    poster.style.display = "none";
+  }
+
+  if (CSS.supports("d", 'path("M0 0L1 1")')) {
+    updateMotion();
+    listen(reducedMotion, "change", updateMotion);
+  }
+  onLeave(() => animations?.forEach(animation => animation.cancel()));
 }

@@ -1,4 +1,5 @@
-import { engine, createScene, setupTitle, box, motion } from "../shared/glass.js";
+import { listen, onLeave, watch } from "../shared/lifecycle.js";
+import { engine, box, motion } from "../shared/glass.js";
 
 export { engine };
 
@@ -11,7 +12,7 @@ function captureStrip(scene) {
   const canvas = document.createElement("canvas");
   canvas.id = "glass-backdrop";
   canvas.setAttribute("aria-hidden", "true");
-  document.body.prepend(canvas);
+  scene.root.prepend(canvas);
   const strip = document.getElementById("media-strip");
   const selection = document.getElementById("image-selection");
   const frameStyle = getComputedStyle(selection, "::after");
@@ -87,15 +88,19 @@ function captureStrip(scene) {
 
   function schedule() {
     if (pending || scene.error) return;
-    pending = true;
-    requestAnimationFrame(paint);
+    pending = requestAnimationFrame(paint);
   }
-  new MutationObserver(schedule).observe(strip, {
+  watch(new MutationObserver(schedule)).observe(strip, {
     childList: true, subtree: true, attributes: true,
     attributeFilter: ["href", "class", "transform", "width", "height", "x", "y", "aria-pressed"],
   });
-  window.addEventListener("resize", schedule);
-  document.addEventListener("fullscreenchange", schedule);
+  listen(window, "resize", schedule);
+  listen(document, "fullscreenchange", schedule);
+  onLeave(() => {
+    cancelAnimationFrame(pending);
+    canvas.width = canvas.height = 0;
+    canvas.remove();
+  });
   if (strip.childElementCount) schedule();
 }
 
@@ -110,6 +115,7 @@ function toolbar(scene, bar) {
       shapes: engine.highlightShapes(frame, menu ? 14 : "capsule", null, surface),
     };
   });
+  onLeave(animation.remove);
   function target(button) {
     hover.target(button ? box(button, bar.getBoundingClientRect()) : null, button);
     animation.wake();
@@ -161,7 +167,7 @@ function button(scene, element, control = element) {
 // Glass surfaces for controls that are inserted and removed after startup.
 function observeControls(scene) {
   const selector = ".control-hint, .touch-insert-btn, .drop-insert-btn";
-  const surfaces = new WeakMap();
+  const surfaces = new Map();
   function attach(element) {
     if (surfaces.has(element)) return;
     const handle = element.matches(".control-hint")
@@ -181,29 +187,33 @@ function observeControls(scene) {
       }
     }
   });
-  for (const root of document.querySelectorAll("body, #touch-insert-controls, #drop-insert-controls")) {
+  for (const root of document.querySelectorAll("#glass-root, #touch-insert-controls, #drop-insert-controls")) {
     observer.observe(root, { childList: true });
   }
   document.querySelectorAll(selector).forEach(attach);
+  onLeave(() => {
+    observer.disconnect();
+    for (const handle of surfaces.values()) handle.remove();
+  });
 }
 
-export function setupScene(bar) {
-  const scene = createScene(document.body);
+export function setupScene(scene, bar) {
   captureStrip(scene);
-  const cancelTitleDrag = setupTitle(scene, document.querySelector(".page-title-group"));
   for (const group of document.querySelectorAll(".icon-group, .export-actions, .popup-menu")) toolbar(scene, group);
   for (const item of document.querySelectorAll("#new-file-btn, #insert-btn")) {
-    button(scene, item);
+    onLeave(button(scene, item).remove);
   }
-  for (const lens of document.querySelectorAll(".add-lens")) button(scene, lens, lens.parentElement);
+  for (const lens of document.querySelectorAll(".add-lens")) onLeave(button(scene, lens, lens.parentElement).remove);
   observeControls(scene);
-  scene.addSurface(bar, capsule);
+  onLeave(scene.addSurface(bar, capsule).remove);
   function animateThumb(thumb, advance) {
     const surface = scene.addSurface(thumb, { ...capsule, body: false, lensHeight: 40, overhang: 26 });
-    return motion(scene, surface, (now, dt) => {
+    const animation = motion(scene, surface, (now, dt) => {
       const frame = advance(now, dt);
       return { moving: frame.moving, shapes: engine.thumbShapes(surface.size, frame, false, "slider") };
     }, true);
+    onLeave(animation.remove);
+    return animation;
   }
-  return { cancelTitleDrag, animateThumb };
+  return animateThumb;
 }

@@ -1,3 +1,5 @@
+import { listen, onLeave } from "./lifecycle.js";
+
 export function formatFileSize(bytes) {
   return bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
@@ -20,7 +22,16 @@ export function updateSourceInfo(img, file) {
 export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, prepareImage } = {}) {
   const fileInput = document.getElementById("file-input");
   const newFileBtn = document.getElementById("new-file-btn");
-  let imageLoadVersion = 0;
+  let imageLoadVersion = 0, pending;
+  function cancelImageLoad() {
+    imageLoadVersion++;
+    if (!pending) return;
+    pending.onload = pending.onerror = null;
+    URL.revokeObjectURL(pending.src);
+    pending.src = "data:,";
+    pending = null;
+  }
+  onLeave(cancelImageLoad);
 
   async function handleFile(file) {
     if (!file.type.startsWith("image/")) {
@@ -28,7 +39,8 @@ export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, 
       return;
     }
 
-    const version = ++imageLoadVersion;
+    cancelImageLoad();
+    const version = imageLoadVersion;
     onDecoding?.(true);
     function failed() {
       if (version !== imageLoadVersion) return;
@@ -46,16 +58,17 @@ export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, 
       if (version !== imageLoadVersion) return;
     }
     const img = new Image();
+    pending = img;
     const url = URL.createObjectURL(blob);
     img.onload = () => {
-      if (version !== imageLoadVersion) {
-        URL.revokeObjectURL(url);
-        return;
-      }
+      img.onload = img.onerror = null;
+      pending = null;
       onImageLoaded(img, file);
       onDecoding?.(false);
     };
     img.onerror = () => {
+      img.onload = img.onerror = null;
+      pending = null;
       URL.revokeObjectURL(url);
       failed();
     };
@@ -67,26 +80,26 @@ export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, 
   });
 
   let fileDragDepth = 0;
-  window.addEventListener("dragenter", (event) => {
+  listen(window, "dragenter", (event) => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     fileDragDepth++;
     area.classList.add("is-file-over");
   });
 
-  window.addEventListener("dragover", (event) => {
+  listen(window, "dragover", (event) => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
   });
 
-  window.addEventListener("dragleave", () => {
+  listen(window, "dragleave", () => {
     if (fileDragDepth === 0) return;
     fileDragDepth--;
     if (fileDragDepth === 0) area.classList.remove("is-file-over");
   });
 
-  window.addEventListener("drop", (event) => {
+  listen(window, "drop", (event) => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     fileDragDepth = 0;
@@ -108,7 +121,7 @@ export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, 
     }
   });
 
-  window.addEventListener("paste", (event) => {
+  listen(window, "paste", (event) => {
     const data = event.clipboardData;
     if (!data) return;
     const file = pastedImage?.(data) ?? Array.from(data.items)
@@ -121,7 +134,7 @@ export function setupImageInput(area, onImageLoaded, { onDecoding, pastedImage, 
     handleFile(file);
   });
   return {
-    cancelImageLoad() { imageLoadVersion++; },
+    cancelImageLoad,
     loadInitialFile(file) {
       // A manual upload or removal takes priority over an incoming crop.
       if (!imageLoadVersion) handleFile(file);

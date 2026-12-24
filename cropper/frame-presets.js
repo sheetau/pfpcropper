@@ -1,3 +1,5 @@
+import { listen } from "../shared/lifecycle.js";
+
 export function setupFramePresets(onEdit) {
   const input = document.getElementById("frameUrl");
   const frameUrlSelect = document.getElementById("frame-url-select");
@@ -110,13 +112,13 @@ export function setupFramePresets(onEdit) {
     toggleFrameUrlMenu();
   });
 
-  document.addEventListener("click", (e) => {
+  listen(document, "click", (e) => {
     if (!frameUrlSelect.contains(e.target)) {
       closeFrameUrlMenu();
     }
   });
 
-  document.addEventListener("keydown", (e) => {
+  listen(document, "keydown", (e) => {
     if (e.key === "Escape") {
       closeFrameUrlMenu();
       if (frameUrlSelect.contains(document.activeElement)) frameUrlToggle.focus();

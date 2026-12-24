@@ -1,3 +1,5 @@
+import { listen, onLeave } from "./lifecycle.js";
+
 const ready = "ico-ready";
 const transferHash = "#from-cropper";
 const timeoutMs = 60000;
@@ -44,6 +46,7 @@ export function receiveCrop(loadFile) {
     window.removeEventListener("message", receive);
     loadFile(event.data);
   }
-  window.addEventListener("message", receive);
+  listen(window, "message", receive);
+  onLeave(() => clearTimeout(timeout));
   cropper.postMessage(ready, location.origin);
 }

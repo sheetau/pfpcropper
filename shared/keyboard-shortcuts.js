@@ -1,3 +1,5 @@
+import { listen } from "./lifecycle.js";
+
 export function isTyping(event) {
   return event.isComposing || event.target instanceof Element && (
     event.target.isContentEditable ||
@@ -6,7 +8,7 @@ export function isTyping(event) {
 }
 
 export function setupFileShortcuts(openFile, downloadButton) {
-  window.addEventListener("keydown", event => {
+  listen(window, "keydown", event => {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
         !(event.ctrlKey || event.metaKey)) return;
     const key = event.key.toLowerCase();

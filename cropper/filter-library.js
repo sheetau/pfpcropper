@@ -13,8 +13,8 @@ function makeAxis(size) {
   return { base, fraction };
 }
 
-export async function loadFilters() {
-  const response = await fetch(new URL("./filter-colors.bin", import.meta.url));
+export async function loadFilters(signal) {
+  const response = await fetch(new URL("./filter-colors.bin", import.meta.url), { signal });
   if (!response.ok) throw Error("Filter colors unavailable");
   const buffer = await response.arrayBuffer();
   const length = presets.reduce((total, [, size]) => total + 3 * size ** 3, 0);

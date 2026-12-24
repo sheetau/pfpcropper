@@ -1,3 +1,5 @@
+import { listen, onLeave, watch } from "../shared/lifecycle.js";
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const PULL_LIMIT = 1.5; // In thumbnail pitches along the ring.
 
@@ -48,20 +50,21 @@ export function setupFilterCarousel(gallery, tiles, { select, paintTile, syncPre
     });
   }
 
-  new ResizeObserver(([entry]) => {
+  watch(new ResizeObserver(([entry]) => {
     ({ width, height: side } = entry.contentRect);
     if (!width || !side) {
       window.removeEventListener("wheel", onWheel);
       return;
     }
-    window.addEventListener("wheel", onWheel, { passive: false });
+    listen(window, "wheel", onWheel, { passive: false });
     pitch = Math.min(width, side + parseFloat(getComputedStyle(gallery).columnGap));
     half = Math.asin(Math.min(1, side / width));
     step = 2 * Math.asin(pitch / width);
     layout();
     syncPreviews();
-  }).observe(gallery);
+  })).observe(gallery);
 
+  onLeave(stop);
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;

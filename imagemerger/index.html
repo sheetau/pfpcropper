@@ -1,22 +1,63 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free Image Merger – Combine Images Horizontally or Vertically</title>
+    <meta
+      name="description"
+      content="Join images side by side or stack them vertically in your browser. Crop, rotate and reorder images, then save a PNG or view two-page spreads in reading mode."
+    />
+    <link rel="canonical" href="https://sheetau.github.io/pfpcropper/imagemerger/" />
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/merger-favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sheetau.github.io/pfpcropper/imagemerger/" />
+    <meta property="og:title" content="Free Image Merger – Combine Images Horizontally or Vertically" />
+    <meta
+      property="og:description"
+      content="Join images side by side or stack them vertically in your browser. Crop, rotate and reorder images, then save a PNG or view two-page spreads in reading mode."
+    />
+    <meta property="og:image" content="https://sheetau.github.io/pfpcropper/assets/previews/merger-og.png" />
+    <meta property="og:image:secure_url" content="https://sheetau.github.io/pfpcropper/assets/previews/merger-og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Image Merger showing three scanned book pages side by side with a crop ratio menu open."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Free Image Merger – Combine Images Horizontally or Vertically" />
+    <meta
+      name="twitter:description"
+      content="Join images side by side or stack them vertically in your browser. Crop, rotate and reorder images, then save a PNG or view two-page spreads in reading mode."
+    />
+    <meta name="twitter:image" content="https://sheetau.github.io/pfpcropper/assets/previews/merger-og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Image Merger showing three scanned book pages side by side with a crop ratio menu open."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Image Merger",
+        "url": "https://sheetau.github.io/pfpcropper/imagemerger/",
+        "description": "Join images side by side or stack them vertically in your browser. Crop, rotate and reorder images, then save a PNG or view two-page spreads in reading mode.",
+        "image": "https://sheetau.github.io/pfpcropper/assets/previews/merger-og.png",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" }
+      }
+    </script>
+
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
     ></script>
     <script defer src="../shared/analytics.js"></script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="The website lets you to merge multiple images side by side, or view them as full two-page spreads in reading mode."
-    />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="../assets/icons/merger-favicon.svg"
-    />
     <link
       rel="preload"
       href="../assets/fonts/iosevka-regular.woff2"
@@ -24,431 +65,399 @@
       type="font/woff2"
       crossorigin
     />
+    <link rel="preload" as="script" crossorigin media="(hover: hover) and (pointer: fine)" href="../shared/liquid-glass.min.js" />
     <link rel="stylesheet" href="../shared/style.css" />
     <link rel="stylesheet" href="../shared/upload-pulse.css" />
-    <link
-      rel="canonical"
-      href="https://sheetau.github.io/pfpcropper/imagemerger/"
-    />
-    <meta property="og:title" content="Image Merger" />
-    <meta
-      property="og:description"
-      content="Merge multiple images horizontally or vertically and download the result."
-    />
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:url"
-      content="https://sheetau.github.io/pfpcropper/imagemerger/"
-    />
-    <meta
-      property="og:image"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/merger.png?v=1"
-    />
-    <meta
-      property="og:image:secure_url"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/merger.png?v=1"
-    />
-    <meta property="og:image:type" content="image/png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:image"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/merger.png?v=1"
-    />
-    <title>Image Merger</title>
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./glass.css" />
+    <link rel="stylesheet" data-tool-style href="./style.css" />
+    <link rel="stylesheet" data-tool-style href="./glass.css" />
   </head>
   <body>
-    <header class="app-header">
-      <div class="page-title-group" data-lg-segmented>
-        <a
-          id="cropper-link"
-          class="page-switcher"
-          href="../"
-          data-tooltip="PFP Cropper"
-        >
-          <span class="cropper-avatar" aria-hidden="true">
-            <img src="../assets/icons/cropper-mark.svg" alt="" />
-          </span>
-          PFP Cropper
-        </a>
-        <a
-          id="page-title"
-          class="page-title-link"
-          href="./"
-          aria-current="page"
-          aria-label="Reset Image Merger"
-        >
-          <svg class="merger-avatar" viewBox="-32 -32 64 64" aria-hidden="true">
-            <image
-              href="../assets/icons/merger-mark.svg"
-              x="-32"
-              y="-32"
-              width="64"
-              height="64"
-            />
-          </svg>
-          Merger
-        </a>
-        <a
-          id="ico-converter-link"
-          class="page-switcher"
-          href="../icoconverter/"
-          data-tooltip="ICO Converter"
-        >
-          <img
-            class="ico-avatar"
-            src="../assets/icons/ico-mark.svg"
-            alt=""
-          />
-          ICO
-        </a>
-        <span
-          id="image-copy-status"
-          class="visually-hidden"
-          role="status"
-          aria-live="polite"
-        ></span>
-      </div>
-
-      <div id="tools" hidden>
-        <div id="order-menu-control" class="order-menu-control">
-          <div class="icon-group">
-            <button
-              type="button"
-              id="reading-mode-btn"
-              data-keys="B&#10;Shift+B"
-              class="icon-btn"
-              aria-label="Enable reading mode"
-              data-tooltip="Read left · drag ←&#10;Read right · drag →"
-              aria-pressed="false"
-            >
-              <svg class="icon-reading-outline" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#book-open" />
-              </svg>
-              <svg class="icon-reading-direction" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#book-direction" />
-              </svg>
-              <span class="reading-value" aria-hidden="true"></span>
-            </button>
-            <button
-              type="button"
-              id="zoom-btn"
-              data-keys="Z / X / 0"
-              class="icon-btn"
-              aria-label="Zoom 100%"
-              data-tooltip="Zoom 100%"
-            >
-              100
-            </button>
-            <button
-              type="button"
-              id="fit-btn"
-              data-keys="V"
-              class="icon-btn"
-              data-fitted="false"
-              aria-label="Fit to screen"
-              data-tooltip="Fit to screen"
-            >
-              <svg class="icon-maximize" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#fit-expand" />
-              </svg>
-              <svg class="icon-minimize" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#fit-contract" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="fullscreen-btn"
-              data-keys="F"
-              class="icon-btn"
-              aria-label="Open fullscreen"
-              data-tooltip="Fullscreen"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#fullscreen" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="orientation-btn"
-              data-keys="R"
-              class="icon-btn"
-              data-orientation="horizontal"
-              aria-label="Arrange vertically"
-              data-tooltip="Arrange vertically"
-            >
-              <svg class="icon-vertical" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#layout-vertical" />
-              </svg>
-              <svg class="icon-horizontal" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#layout-horizontal" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="order-menu-btn"
-              data-keys="M"
-              class="icon-btn"
-              aria-label="Change image order"
-              data-tooltip="Change image order"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              aria-controls="order-menu"
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <use href="../assets/icons/controls.svg#sort-order" />
-              </svg>
-            </button>
-          </div>
-          <div
-            id="order-menu"
-            inert
-            class="order-menu popup-menu"
-            role="menu"
-            aria-label="Change image order"
+    <div id="glass-root">
+      <header class="app-header">
+        <div class="page-title-group" data-lg-segmented>
+          <a
+            id="cropper-link"
+            class="page-switcher"
+            href="../"
+            data-tooltip="PFP Cropper"
           >
-            <button
-              type="button"
-              class="order-menu-option popup-menu-option"
-              role="menuitem"
-              data-order-action="name"
+            <span class="cropper-avatar" aria-hidden="true">
+              <img src="../assets/icons/cropper-mark.svg" alt="" />
+            </span>
+            <span class="tool-name">PFP Cropper</span>
+          </a>
+          <a
+            id="page-title"
+            class="page-title-link"
+            href="./"
+            aria-current="page"
+            aria-label="Reset Image Merger"
+          >
+            <svg class="merger-avatar" viewBox="-32 -32 64 64" aria-hidden="true">
+              <image
+                href="../assets/icons/merger-mark.svg"
+                x="-32"
+                y="-32"
+                width="64"
+                height="64"
+              />
+            </svg>
+            <h1 class="tool-name" aria-label="Image Merger">Merger</h1>
+          </a>
+          <a
+            id="ico-converter-link"
+            class="page-switcher"
+            href="../icoconverter/"
+            aria-label="ICO Converter"
+            data-tooltip="ICO Converter"
+          >
+            <img
+              class="ico-avatar"
+              src="../assets/icons/ico-mark.svg"
+              alt=""
+            />
+            <span class="tool-name">ICO</span>
+          </a>
+        </div>
+
+        <div id="tools" hidden>
+          <div id="order-menu-control" class="order-menu-control">
+            <div class="icon-group">
+              <button
+                type="button"
+                id="reading-mode-btn"
+                data-keys="B&#10;Shift+B"
+                class="icon-btn"
+                aria-label="Enable reading mode"
+                data-tooltip="Read left · drag ←&#10;Read right · drag →"
+                aria-pressed="false"
+              >
+                <svg class="icon-reading-outline" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#book-open" />
+                </svg>
+                <svg class="icon-reading-direction" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#book-direction" />
+                </svg>
+                <span class="reading-value" aria-hidden="true"></span>
+              </button>
+              <button
+                type="button"
+                id="zoom-btn"
+                data-keys="Z / X / 0"
+                class="icon-btn"
+                aria-label="Zoom 100%"
+                data-tooltip="Zoom 100%"
+              >
+                100
+              </button>
+              <button
+                type="button"
+                id="fit-btn"
+                data-keys="V"
+                class="icon-btn"
+                data-fitted="false"
+                aria-label="Fit to screen"
+                data-tooltip="Fit to screen"
+              >
+                <svg class="icon-maximize" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#fit-expand" />
+                </svg>
+                <svg class="icon-minimize" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#fit-contract" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="fullscreen-btn"
+                data-keys="F"
+                class="icon-btn"
+                aria-label="Open fullscreen"
+                data-tooltip="Fullscreen"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#fullscreen" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="orientation-btn"
+                data-keys="R"
+                class="icon-btn"
+                data-orientation="horizontal"
+                aria-label="Arrange vertically"
+                data-tooltip="Arrange vertically"
+              >
+                <svg class="icon-vertical" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#layout-vertical" />
+                </svg>
+                <svg class="icon-horizontal" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#layout-horizontal" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="order-menu-btn"
+                data-keys="M"
+                class="icon-btn"
+                aria-label="Change image order"
+                data-tooltip="Change image order"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="order-menu"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#sort-order" />
+                </svg>
+              </button>
+            </div>
+            <div
+              id="order-menu"
+              inert
+              class="order-menu popup-menu"
+              role="menu"
+              aria-label="Change image order"
             >
-              Name
+              <button
+                type="button"
+                class="order-menu-option popup-menu-option"
+                role="menuitem"
+                data-order-action="name"
+              >
+                Name
+              </button>
+              <button
+                type="button"
+                class="order-menu-option popup-menu-option"
+                role="menuitem"
+                data-order-action="modified"
+              >
+                Last modified
+              </button>
+              <button
+                type="button"
+                class="order-menu-option popup-menu-option"
+                role="menuitem"
+                data-order-action="reverse"
+              >
+                Reverse order
+              </button>
+            </div>
+          </div>
+          <div class="export-actions">
+            <button type="button" id="download-btn" aria-label="Download" data-keys="Ctrl+S">
+              <span class="download-label">Download</span>
+              <svg class="compact-download-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#download" />
+              </svg>
             </button>
             <button
               type="button"
-              class="order-menu-option popup-menu-option"
-              role="menuitem"
-              data-order-action="modified"
+              id="copy-btn"
+              data-keys="Ctrl+C"
+              aria-label="Copy image"
+              data-tooltip="Copy image"
             >
-              Last modified
-            </button>
-            <button
-              type="button"
-              class="order-menu-option popup-menu-option"
-              role="menuitem"
-              data-order-action="reverse"
-            >
-              Reverse order
+              <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#copy" />
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#check" />
+              </svg>
+              <svg class="error-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="../assets/icons/controls.svg#copy-error" />
+              </svg>
             </button>
           </div>
-        </div>
-        <div class="export-actions">
-          <button type="button" id="download-btn" aria-label="Download" data-keys="Ctrl+S">
-            <span class="download-label">Download</span>
-            <svg class="compact-download-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="../assets/icons/controls.svg#download" />
-            </svg>
-          </button>
           <button
             type="button"
-            id="copy-btn"
-            data-keys="Ctrl+C"
-            aria-label="Copy image"
-            data-tooltip="Copy image"
+            id="new-file-btn"
+            data-keys="Ctrl+O"
+            class="new-file-button"
+            aria-label="New file"
+            data-tooltip="New file"
           >
-            <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="../assets/icons/controls.svg#copy" />
-            </svg>
-            <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="../assets/icons/controls.svg#check" />
-            </svg>
-            <svg class="error-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="../assets/icons/controls.svg#copy-error" />
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#new-file" />
             </svg>
           </button>
+        </div>
+      </header>
+
+      <main id="workspace" aria-label="Image merger workspace">
+        <button type="button" id="initial-drop" data-tooltip="Open or paste images" data-keys="Ctrl+O / Ctrl+V">
+          <span class="upload-pulse" aria-hidden="true"></span>
+          <span class="upload-prompt" data-tooltip-anchor>
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#arrow-up-from-line" />
+            </svg>
+            <span>Drop or click to upload image</span>
+            <small>PNG, JPEG, WebP &amp; more</small>
+          </span>
+        </button>
+        <svg id="preview-viewport" data-lg-ignore>
+          <g id="media-strip" role="group" aria-label="Merged image preview"></g>
+        </svg>
+        <div id="image-editor" hidden>
+          <div id="image-selection" class="selection-frame snap-guides" aria-hidden="true">
+            <span data-snap="-1"></span>
+            <span data-snap="0"></span>
+            <span data-snap="1"></span>
+            <div class="crop-handle" data-edge="-1"></div>
+            <div class="crop-handle" data-edge="1"></div>
+          </div>
+          <div id="image-actions">
+            <div class="icon-group" role="group" aria-label="Edit selected image">
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="crop"
+                aria-label="Crop ratio"
+                data-tooltip="Crop ratio"
+                data-keys="K"
+                aria-controls="crop-ratios"
+                aria-expanded="false"
+              >
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#crop" /></svg>
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="center"
+                aria-label="Center image"
+                data-tooltip="Center image&#10;Pan 10px (Shift for 1px)&#10;Snap while dragging"
+                data-keys="C&#10;W A S D&#10;Shift"
+              >
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#center-image" /></svg>
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="rotate"
+                aria-label="Rotate 90° clockwise"
+                data-tooltip="Rotate 90° clockwise&#10;Rotate 90° counterclockwise"
+                data-keys="R&#10;L"
+              >
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#rotate-cw" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="flip-h" aria-label="Flip horizontally" data-tooltip="Flip horizontally" data-keys="H">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#triangles-centerline-dashed-vertical" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="flip-v" aria-label="Flip vertically" data-tooltip="Flip vertically" data-keys="V">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#triangles-centerline-dashed-horizontal" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="zoom-in" aria-label="Zoom in" data-tooltip="Zoom in · Shift for 5%" data-keys="Z">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#zoom-in" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="zoom-out" aria-label="Zoom out" data-tooltip="Zoom out · Shift for 5%" data-keys="X">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#zoom-out" /></svg>
+              </button>
+            </div>
+            <div class="icon-group" role="group" aria-label="Selected image actions">
+              <button type="button" class="icon-btn" data-action="reset" aria-label="Reset image" data-tooltip="Reset image" data-keys="0">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#refresh-ccw" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="duplicate" aria-label="Duplicate image" data-tooltip="Duplicate image" data-keys="Ctrl+D">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#layers-2" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="replace" aria-label="Replace image" data-tooltip="Replace image" data-keys="O">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#new-file" /></svg>
+              </button>
+              <button type="button" class="icon-btn" data-action="delete" aria-label="Delete image" data-tooltip="Delete image" data-keys="Delete">
+                <svg aria-hidden="true"><use href="../assets/icons/controls.svg#trash" /></svg>
+              </button>
+            </div>
+            <div id="crop-ratios" class="popup-menu" role="group" aria-label="Crop ratio" inert>
+              <button type="button" class="popup-menu-option" data-ratio="Original">Original</button>
+              <button type="button" class="popup-menu-option" data-ratio="1:1">1:1</button>
+              <button type="button" class="popup-menu-option" data-ratio="4:3">4:3</button>
+              <button type="button" class="popup-menu-option" data-ratio="3:4">3:4</button>
+              <button type="button" class="popup-menu-option" data-ratio="16:9">16:9</button>
+              <button type="button" class="popup-menu-option" data-ratio="9:16">9:16</button>
+            </div>
+          </div>
         </div>
         <button
           type="button"
-          id="new-file-btn"
-          data-keys="Ctrl+O"
-          class="new-file-button"
-          aria-label="New file"
-          data-tooltip="New file"
+          id="insert-btn"
+          aria-label="Add images between"
+          data-tooltip="Add images between"
         >
-          <svg aria-hidden="true">
-            <use href="../assets/icons/controls.svg#new-file" />
+          <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="../assets/icons/controls.svg#add" />
           </svg>
         </button>
-      </div>
-    </header>
-
-    <main id="workspace" aria-label="Image merger workspace">
-      <button type="button" id="initial-drop" data-tooltip="Open or paste images" data-keys="Ctrl+O / Ctrl+V">
-        <span class="upload-pulse" aria-hidden="true"></span>
-        <span class="upload-prompt" data-tooltip-anchor>
-          <svg aria-hidden="true">
-            <use href="../assets/icons/controls.svg#arrow-up-from-line" />
+        <div id="touch-insert-controls"></div>
+        <div id="drop-insert-controls" inert></div>
+        <button
+          type="button"
+          class="add-btn"
+          data-direction="left"
+          aria-label="Add images to the left"
+          data-tooltip
+        >
+          <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="../assets/icons/controls.svg#add" />
           </svg>
-          <span>Drop or click to upload image</span>
-          <small>PNG, JPEG, WebP &amp; more</small>
-        </span>
-      </button>
-      <svg id="preview-viewport" data-lg-ignore>
-        <g id="media-strip" role="group" aria-label="Merged image preview"></g>
-      </svg>
-      <div id="image-editor" hidden>
-        <div id="image-selection" class="selection-frame snap-guides" aria-hidden="true">
-          <span data-snap="-1"></span>
-          <span data-snap="0"></span>
-          <span data-snap="1"></span>
-          <div class="crop-handle" data-edge="-1"></div>
-          <div class="crop-handle" data-edge="1"></div>
-        </div>
-        <div id="image-actions">
-          <div class="icon-group" role="group" aria-label="Edit selected image">
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="crop"
-              aria-label="Crop ratio"
-              data-tooltip="Crop ratio"
-              data-keys="K"
-              aria-controls="crop-ratios"
-              aria-expanded="false"
-            >
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#crop" /></svg>
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="center"
-              aria-label="Center image"
-              data-tooltip="Center image&#10;Pan 10px (Shift for 1px)&#10;Snap while dragging"
-              data-keys="C&#10;W A S D&#10;Shift"
-            >
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#center-image" /></svg>
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="rotate"
-              aria-label="Rotate 90° clockwise"
-              data-tooltip="Rotate 90° clockwise&#10;Rotate 90° counterclockwise"
-              data-keys="R&#10;L"
-            >
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#rotate-cw" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="flip-h" aria-label="Flip horizontally" data-tooltip="Flip horizontally" data-keys="H">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#triangles-centerline-dashed-vertical" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="flip-v" aria-label="Flip vertically" data-tooltip="Flip vertically" data-keys="V">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#triangles-centerline-dashed-horizontal" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="zoom-in" aria-label="Zoom in" data-tooltip="Zoom in · Shift for 5%" data-keys="Z">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#zoom-in" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="zoom-out" aria-label="Zoom out" data-tooltip="Zoom out · Shift for 5%" data-keys="X">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#zoom-out" /></svg>
-            </button>
-          </div>
-          <div class="icon-group" role="group" aria-label="Selected image actions">
-            <button type="button" class="icon-btn" data-action="reset" aria-label="Reset image" data-tooltip="Reset image" data-keys="0">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#refresh-ccw" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="duplicate" aria-label="Duplicate image" data-tooltip="Duplicate image" data-keys="Ctrl+D">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#layers-2" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="replace" aria-label="Replace image" data-tooltip="Replace image" data-keys="O">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#new-file" /></svg>
-            </button>
-            <button type="button" class="icon-btn" data-action="delete" aria-label="Delete image" data-tooltip="Delete image" data-keys="Delete">
-              <svg aria-hidden="true"><use href="../assets/icons/controls.svg#trash" /></svg>
-            </button>
-          </div>
-          <div id="crop-ratios" class="popup-menu" role="group" aria-label="Crop ratio" inert>
-            <button type="button" class="popup-menu-option" data-ratio="Original">Original</button>
-            <button type="button" class="popup-menu-option" data-ratio="1:1">1:1</button>
-            <button type="button" class="popup-menu-option" data-ratio="4:3">4:3</button>
-            <button type="button" class="popup-menu-option" data-ratio="3:4">3:4</button>
-            <button type="button" class="popup-menu-option" data-ratio="16:9">16:9</button>
-            <button type="button" class="popup-menu-option" data-ratio="9:16">9:16</button>
-          </div>
-        </div>
-      </div>
-      <button
-        type="button"
-        id="insert-btn"
-        aria-label="Add images between"
-        data-tooltip="Add images between"
-      >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <use href="../assets/icons/controls.svg#add" />
-        </svg>
-      </button>
-      <div id="touch-insert-controls"></div>
-      <div id="drop-insert-controls" inert></div>
-      <button
-        type="button"
-        class="add-btn"
-        data-direction="left"
-        aria-label="Add images to the left"
-        data-tooltip
-      >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <use href="../assets/icons/controls.svg#add" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="add-btn"
-        data-direction="right"
-        aria-label="Add images to the right"
-        data-tooltip
-      >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <use href="../assets/icons/controls.svg#add" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="add-btn"
-        data-direction="top"
-        aria-label="Add images above"
-        data-tooltip
-      >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <use href="../assets/icons/controls.svg#add" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="add-btn"
-        data-direction="bottom"
-        aria-label="Add images below"
-        data-tooltip
-      >
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <use href="../assets/icons/controls.svg#add" />
-        </svg>
-      </button>
-    </main>
+        </button>
+        <button
+          type="button"
+          class="add-btn"
+          data-direction="right"
+          aria-label="Add images to the right"
+          data-tooltip
+        >
+          <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="../assets/icons/controls.svg#add" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="add-btn"
+          data-direction="top"
+          aria-label="Add images above"
+          data-tooltip
+        >
+          <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="../assets/icons/controls.svg#add" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="add-btn"
+          data-direction="bottom"
+          aria-label="Add images below"
+          data-tooltip
+        >
+          <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="../assets/icons/controls.svg#add" />
+          </svg>
+        </button>
+      </main>
 
-    <div
-      id="navigator"
-      role="slider"
-      tabindex="0"
-      aria-label="Scroll position"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      aria-valuenow="0"
-      hidden
-    >
-      <span id="navigator-before-value" class="navigator-value"></span>
-      <div data-lg-slider>
-        <div data-lg-slider-track><div data-lg-slider-fill></div></div>
-        <div data-lg-slider-rail>
-          <div id="navigator-thumb" data-lg-slider-thumb></div>
+      <div
+        id="navigator"
+        role="slider"
+        tabindex="0"
+        aria-label="Scroll position"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        hidden
+      >
+        <span id="navigator-before-value" class="navigator-value"></span>
+        <div data-lg-slider>
+          <div data-lg-slider-track><div data-lg-slider-fill></div></div>
+          <div data-lg-slider-rail>
+            <div id="navigator-thumb" data-lg-slider-thumb></div>
+          </div>
         </div>
+        <span id="navigator-after-value" class="navigator-value"></span>
       </div>
-      <span id="navigator-after-value" class="navigator-value"></span>
+
+      <span id="image-copy-status" class="visually-hidden" role="status" aria-live="polite"></span>
+      <input type="file" id="file-input" accept="image/*" multiple />
+      <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
     </div>
-
-    <input type="file" id="file-input" accept="image/*" multiple />
-    <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
-
-    <script type="module" src="./main.js"></script>
-    <script type="module" src="./book-mark.js"></script>
+    <script type="module" src="../shared/app.js"></script>
   </body>
 </html>

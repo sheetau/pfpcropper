@@ -1,3 +1,4 @@
+import { listen, onLeave } from "../shared/lifecycle.js";
 import { setupRangeControl } from "../shared/range-control.js";
 import { GUIDE_HOLD_MS } from "../shared/snap-guides.js";
 
@@ -51,6 +52,8 @@ export function setupScale(tile, onChange) {
   const update = setupRangeControl(input, "%");
   let targets, stops, value, dragging, timer;
 
+  onLeave(() => clearTimeout(timer));
+
   function showGuides(target) {
     clearTimeout(timer);
     guides.classList.toggle("has-circle", target === "circle");
@@ -96,9 +99,9 @@ export function setupScale(tile, onChange) {
     dragging = false;
     timer = setTimeout(showGuides, GUIDE_HOLD_MS);
   }
-  window.addEventListener("pointerup", release, true);
-  window.addEventListener("pointercancel", release, true);
-  window.addEventListener("blur", release);
+  listen(window, "pointerup", release, true);
+  listen(window, "pointercancel", release, true);
+  listen(window, "blur", release);
 
   input.addEventListener("input", event => {
     const raw = input.valueAsNumber;

@@ -1,3 +1,4 @@
+import { listen, pageSignal } from "../shared/lifecycle.js";
 import { setupFilterCarousel } from "./filter-carousel.js";
 import { applyFilter } from "./filter-lut.js";
 import { loadFilters } from "./filter-library.js";
@@ -113,7 +114,7 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
     updateStrength();
     onChange(library?.get(selected) ?? null, slider.valueAsNumber, "strength-" + selected);
   });
-  window.addEventListener("keydown", event => {
+  listen(window, "keydown", event => {
     if (!visible || !selected || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTyping(event)) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
@@ -128,7 +129,7 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
     gallery.inert = true;
     gallery.setAttribute("aria-busy", "true");
     try {
-      library = await loadFilters();
+      library = await loadFilters(pageSignal());
       gallery.inert = false;
       updateSelection();
     } catch {

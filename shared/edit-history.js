@@ -1,3 +1,4 @@
+import { listen, onLeave } from "./lifecycle.js";
 import { isTyping } from "./keyboard-shortcuts.js";
 
 const MAX_STEPS = 80;
@@ -108,20 +109,21 @@ export function createEditHistory({ capture, restore, bytes, release }) {
     }
   }
 
-  window.addEventListener("pointerdown", e => pointers.add(e.pointerId), true);
+  listen(window, "pointerdown", e => pointers.add(e.pointerId), true);
   function endPointer(e) {
     pointers.delete(e.pointerId);
     if (!pointers.size) flush();
   }
-  window.addEventListener("pointerup", endPointer);
-  window.addEventListener("pointercancel", endPointer);
-  window.addEventListener("blur", () => { pointers.clear(); flush(); });
-  window.addEventListener("keydown", event => {
+  listen(window, "pointerup", endPointer);
+  listen(window, "pointercancel", endPointer);
+  listen(window, "blur", () => { pointers.clear(); flush(); });
+  listen(window, "keydown", event => {
     if (isTyping(event) || event.defaultPrevented || event.altKey ||
         !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
     event.preventDefault();
     travel(event.shiftKey ? 1 : -1);
   });
+  onLeave(() => remove(0, entries.length));
   save(null, false);
   function amend(key) {
     if (!restoring && cursor === entries.length - 1 && entries[cursor].operation === key) {

@@ -8,9 +8,9 @@ function touchTarget(gesture, x, y) {
   return index < 0 ? segments.length - 1 : index;
 }
 
-export function setupTitleInput(bar, lens, wake, settled) {
+export function setupTitleInput(bar, lens, wake) {
   const links = [...bar.querySelectorAll("a")];
-  const current = links.findIndex(link => link.hasAttribute("aria-current"));
+  let current = links.findIndex(link => link.hasAttribute("aria-current"));
   let gesture, pending, suppressClick = false;
 
   function hover(index) {
@@ -27,17 +27,19 @@ export function setupTitleInput(bar, lens, wake, settled) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const rect = bar.getBoundingClientRect();
       const sliding = index === current;
-      hover(null);
+      // On a click, start the hover fade and lens movement with the page swap.
+      const click = !!lens && !sliding;
+      if (!click) hover(null);
       gesture = {
-        id: event.pointerId, start: index, target: index, rect, sliding,
+        id: event.pointerId, start: index, target: index, rect, sliding, click,
         x: event.clientX, y: event.clientY,
-        segments: lens ? null : links.map(item => item.getBoundingClientRect().right - rect.left),
+        segments: !lens || click ? links.map(item => item.getBoundingClientRect().right - rect.left) : null,
       };
-      bar.dataset.tracking = lens ? (sliding ? "slide" : "press") : "touch";
-      if (lens) {
+      if (!click) bar.dataset.tracking = lens ? "slide" : "touch";
+      if (lens && !click) {
         lens.press(index, { x: event.clientX - rect.left, y: event.clientY - rect.top });
         wake();
-      } else link.dataset.tracked = "";
+      } else if (!lens) link.dataset.tracked = "";
       link.setPointerCapture(event.pointerId);
     });
   }
@@ -51,6 +53,14 @@ export function setupTitleInput(bar, lens, wake, settled) {
     }
     const x = event.clientX - gesture.rect.left, y = event.clientY - gesture.rect.top;
     if (lens) {
+      if (gesture.click) {
+        const { start, rect } = gesture;
+        if (touchTarget(gesture, x, y) === start) return;
+        gesture.click = false;
+        bar.dataset.tracking = "press";
+        lens.hover(null);
+        lens.press(start, { x: gesture.x - rect.left, y: gesture.y - rect.top });
+      }
       lens.move({ x, y });
       wake();
     } else {
@@ -63,30 +73,27 @@ export function setupTitleInput(bar, lens, wake, settled) {
     }
   }
 
-  async function navigate(link) {
-    const request = { link };
-    pending = request;
-    bar.dataset.tracking = "settle";
-    link.dataset.tracked = "";
-    if (lens) await settled();
-    else await Promise.allSettled(link.getAnimations().map(animation => animation.finished));
-    if (pending !== request) return;
+  function navigate(link, click) {
+    pending = { link, click };
+    if (!click) {
+      bar.dataset.tracking = "settle";
+      link.dataset.tracked = "";
+    }
     link.click();
   }
 
   function end(commit) {
     if (!gesture) return false;
-    const { start, target, dragged } = gesture;
+    const { start, target, dragged, click } = gesture;
     const moved = dragged || lens?.dragging;
-    const selected = lens ? lens.release(commit) : target;
+    const selected = lens && !click ? lens.release(commit) : target;
     gesture = null;
     delete bar.dataset.tracking;
     links[target]?.removeAttribute("data-tracked");
     wake?.();
-    // Capture sends the browser's click back to the pressed link. Keep it
-    // for simple taps (including reset), never for a drag back to this page.
-    suppressClick = !commit || moved || selected !== start;
-    if (commit && suppressClick && selected !== current && links[selected]) navigate(links[selected]);
+    // Keep native taps for touch links and for resetting the current page.
+    suppressClick = !commit || click || moved || selected !== start;
+    if (commit && suppressClick && selected !== current && links[selected]) navigate(links[selected], click);
     return true;
   }
 
@@ -121,5 +128,21 @@ export function setupTitleInput(bar, lens, wake, settled) {
     lens?.select(current, false);
     wake?.();
   });
-  return cancel;
+  return {
+    cancel,
+    select(index) {
+      const drag = pending?.link === links[index] && !pending.click;
+      if (pending) delete pending.link.dataset.tracked;
+      delete bar.dataset.tracking;
+      pending = null;
+      suppressClick = false;
+      if (lens && !drag && index !== current) {
+        lens.hover(null);
+        lens.press(index, { x: 0, y: 0 });
+        lens.release(true);
+        wake();
+      }
+      current = index;
+    },
+  };
 }

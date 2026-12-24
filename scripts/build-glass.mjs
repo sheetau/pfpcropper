@@ -57,11 +57,22 @@ async function patchRenderer(root) {
     await writeFile(path, source);
   }
 
+  // Let stepHover fade the existing highlight as the selection lens moves.
+  await patch("../motion/lens.ts", [["      springSet(hover.alpha, 0);\n", ""]]);
+
   // Keep small logo canvases at the same resolution as the glyphs. The
   // usual media path downsamples to screen size before the lens samples it.
   await patch("../capture/walk.ts", [
     ["const size = bitmapSize(natural, place.object, this.dpr, false);\n    const live =",
       "const size = bitmapSize(natural, place.object, this.labelDpr(el, base.owner), false);\n    const live ="],
+    // A new layout invalidates all three label bitmaps. Upload these small
+    // canvases in the same frame as the text instead of leaving empty slots
+    // until createImageBitmap resolves. Other media keeps the async path.
+    ["const resource = this.store.putAsync(`still|${key}|${version}`, () =>",
+      `const snapshot = el.glassSnapshot?.(size.width, size.height);
+    const resource = snapshot
+      ? this.store.putSync(\`still|\${key}|\${version}\`, snapshot)
+      : this.store.putAsync(\`still|\${key}|\${version}\`, () =>`],
   ]);
 
   // Use the regional blur cache for incident light. Controls on the same

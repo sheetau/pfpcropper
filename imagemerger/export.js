@@ -45,7 +45,6 @@ export async function createMergedExport(state) {
       } else {
         context.drawImage(source, x, y, width, height);
       }
-      source.removeAttribute("src");
     } finally {
       URL.revokeObjectURL(url);
     }

@@ -1,10 +1,6 @@
+import { listen } from "../shared/lifecycle.js";
+
 const svgNS = "http://www.w3.org/2000/svg";
-// The texture covers the right half of a circle out to 1.5 radii. RG holds
-// signed radial displacement about (128, 128): outward at the crest, inward
-// immediately behind it. B is the reveal and the upper half of A is the blur.
-const fieldImage = new Image();
-const useOriginal = new URLSearchParams(location.search).get("wave") === "original";
-let original;
 const waveDuration = 960;
 const tailDuration = 640;
 const fieldExtent = 1.5;
@@ -46,7 +42,7 @@ function travel(time) {
 // Each live DOM layer samples the same curved wave in panel coordinates.
 // The padded filter region lets the displaced and blurred pixels spill out
 // naturally at the edges of the panel.
-function makeLens(definitions, element, box, wave, incoming) {
+function makeLens(definitions, element, box, wave, incoming, fieldImage, original) {
   const bend = Math.min(26, wave.width * .085);
   const blur = bend * .23;
   const spectrumScale = bend * 255 / 82;
@@ -131,6 +127,12 @@ function makeLens(definitions, element, box, wave, incoming) {
 }
 
 export function setupPanelReveal(cropper, skipEffects) {
+  // The texture covers the right half of a circle out to 1.5 radii. RG holds
+  // signed radial displacement about (128, 128): outward at the crest, inward
+  // immediately behind it. B is the reveal and the upper half of A is the blur.
+  const fieldImage = new Image();
+  const useOriginal = new URLSearchParams(location.search).get("wave") === "original";
+  let original;
   const container = cropper.parentElement;
   const guide = container.querySelector(".empty-guide");
   const editor = container.querySelector(".side");
@@ -146,7 +148,7 @@ export function setupPanelReveal(cropper, skipEffects) {
     fieldImage.src = new URL("../assets/effects/panel-wave.png", import.meta.url).href;
     if (useOriginal) import("./panel-wave-original.js").then(module => { original = module; });
   }
-  skipEffects.addEventListener("change", prepareWave);
+  listen(skipEffects, "change", prepareWave);
   prepareWave();
 
   function show() {
@@ -171,8 +173,8 @@ export function setupPanelReveal(cropper, skipEffects) {
       skipEffects.removeEventListener("change", finish);
     }
 
-    window.addEventListener("resize", finish);
-    skipEffects.addEventListener("change", finish);
+    listen(window, "resize", finish);
+    listen(skipEffects, "change", finish);
     const layers = [guide, editor];
     const rects = layers.map(layer => layer.getBoundingClientRect());
     if (!rects.every(box => box.width && box.height)) {
@@ -203,7 +205,7 @@ export function setupPanelReveal(cropper, skipEffects) {
     svg.classList.add("panel-wave-defs");
     let raf;
     container.append(svg);
-    const lenses = layers.map((layer, i) => makeLens(svg, layer, rects[i], wave, layer !== guide));
+    const lenses = layers.map((layer, i) => makeLens(svg, layer, rects[i], wave, layer !== guide, fieldImage, original));
     const light = original?.makeWaveLight(
       container, container.getBoundingClientRect(), new DOMRect(left, top, width, bottom - top), wave,
     );

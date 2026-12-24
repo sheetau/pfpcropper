@@ -1,22 +1,63 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free ICO Converter – Convert PNG, JPG, WebP &amp; SVG to ICO</title>
+    <meta
+      name="description"
+      content="Convert PNG, JPG, WebP or SVG to a multi-size ICO file in your browser. Preview each size at actual resolution, adjust padding and save a transparent 32-bit icon."
+    />
+    <link rel="canonical" href="https://sheetau.github.io/pfpcropper/icoconverter/" />
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/ico-favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sheetau.github.io/pfpcropper/icoconverter/" />
+    <meta property="og:title" content="Free ICO Converter – Convert PNG, JPG, WebP &amp; SVG to ICO" />
+    <meta
+      property="og:description"
+      content="Convert PNG, JPG, WebP or SVG to a multi-size ICO file in your browser. Preview each size at actual resolution, adjust padding and save a transparent 32-bit icon."
+    />
+    <meta property="og:image" content="https://sheetau.github.io/pfpcropper/assets/previews/ico-og.png" />
+    <meta property="og:image:secure_url" content="https://sheetau.github.io/pfpcropper/assets/previews/ico-og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ICO Converter previewing a black star logo on a light background at several icon sizes."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Free ICO Converter – Convert PNG, JPG, WebP &amp; SVG to ICO" />
+    <meta
+      name="twitter:description"
+      content="Convert PNG, JPG, WebP or SVG to a multi-size ICO file in your browser. Preview each size at actual resolution, adjust padding and save a transparent 32-bit icon."
+    />
+    <meta name="twitter:image" content="https://sheetau.github.io/pfpcropper/assets/previews/ico-og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="ICO Converter previewing a black star logo on a light background at several icon sizes."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ICO Converter",
+        "url": "https://sheetau.github.io/pfpcropper/icoconverter/",
+        "description": "Convert PNG, JPG, WebP or SVG to a multi-size ICO file in your browser. Preview each size at actual resolution, adjust padding and save a transparent 32-bit icon.",
+        "image": "https://sheetau.github.io/pfpcropper/assets/previews/ico-og.png",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" }
+      }
+    </script>
+
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
     ></script>
     <script defer src="../shared/analytics.js"></script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Convert an image to a multi-size ICO file. Preview each size at actual resolution and download a 32-bit icon with transparency."
-    />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="../assets/icons/ico-favicon.svg"
-    />
     <link
       rel="preload"
       href="../assets/fonts/iosevka-regular.woff2"
@@ -24,44 +65,16 @@
       type="font/woff2"
       crossorigin
     />
+    <link rel="preload" as="script" crossorigin media="(hover: hover) and (pointer: fine)" href="../shared/liquid-glass.min.js" />
     <link rel="stylesheet" href="../shared/style.css" />
     <link rel="stylesheet" href="../shared/upload-pulse.css" />
-    <link
-      rel="canonical"
-      href="https://sheetau.github.io/pfpcropper/icoconverter/"
-    />
-    <meta property="og:title" content="ICO Converter" />
-    <meta
-      property="og:description"
-      content="Preview and download multiple icon sizes in one 32-bit ICO file."
-    />
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:url"
-      content="https://sheetau.github.io/pfpcropper/icoconverter/"
-    />
-    <meta
-      property="og:image"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/ico.png?v=1"
-    />
-    <meta
-      property="og:image:secure_url"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/ico.png?v=1"
-    />
-    <meta property="og:image:type" content="image/png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:image"
-      content="https://sheetau.github.io/pfpcropper/assets/previews/ico.png?v=1"
-    />
-    <title>ICO Converter</title>
-    <link rel="stylesheet" href="../shared/tool-layout.css" />
-    <link rel="stylesheet" href="../shared/editor-controls.css" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" data-tool-style href="../shared/tool-layout.css" />
+    <link rel="stylesheet" data-tool-style href="../shared/editor-controls.css" />
+    <link rel="stylesheet" data-tool-style href="./style.css" />
   </head>
   <body>
     <main>
-      <div class="header-row u-flex u-between u-center u-wrap u-full">
+      <div id="glass-root" class="header-row u-flex u-between u-center u-wrap u-full">
         <div class="page-title-group" data-lg-segmented>
           <a
             id="cropper-link"
@@ -72,12 +85,13 @@
             <span class="cropper-avatar" aria-hidden="true">
               <img src="../assets/icons/cropper-mark.svg" alt="" />
             </span>
-            PFP Cropper
+            <span class="tool-name">PFP Cropper</span>
           </a>
           <a
             id="image-merger-link"
             class="page-switcher"
             href="../imagemerger/"
+            aria-label="Image Merger"
             data-tooltip="Image Merger"
           >
             <img
@@ -85,7 +99,7 @@
               src="../assets/icons/merger-mark.svg"
               alt=""
             />
-            Merger
+            <span class="tool-name">Merger</span>
           </a>
           <a
             id="page-title"
@@ -99,7 +113,7 @@
               src="../assets/icons/ico-mark.svg"
               alt=""
             />
-            ICO
+            <h1 class="tool-name" aria-label="ICO Converter">ICO</h1>
           </a>
         </div>
         <nav data-lg-ignore id="links" class="u-flex" aria-label="Related links">
@@ -347,7 +361,6 @@
     </template>
     <input type="file" id="file-input" accept="image/*" />
 
-    <script type="module" src="./main.js"></script>
-    <script type="module" src="../cropper/header.min.js"></script>
+    <script type="module" src="../shared/app.js"></script>
   </body>
 </html>

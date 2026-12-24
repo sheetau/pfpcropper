@@ -1,3 +1,4 @@
+import { listen, onLeave } from "./lifecycle.js";
 import { canvasToImageBlob } from "./image-export.js";
 
 async function clipboardPNG(blob) {
@@ -20,6 +21,8 @@ async function clipboardPNG(blob) {
 export function setupImageCopy({ canCopy, createBlob, status, copyButton }) {
   let timer;
   let copying = false;
+
+  onLeave(() => clearTimeout(timer));
 
   function showResult(success) {
     clearTimeout(timer);
@@ -53,7 +56,7 @@ export function setupImageCopy({ canCopy, createBlob, status, copyButton }) {
   }
 
   copyButton.addEventListener("click", copyImage);
-  document.addEventListener("keydown", (event) => {
+  listen(document, "keydown", (event) => {
     if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "c") return;
     const target = event.target;
     if (target instanceof Element && (target.closest('textarea, select, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]), [role="textbox"]') || target.isContentEditable)) return;

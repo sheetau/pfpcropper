@@ -91,6 +91,99 @@
   --transition-box-shadow: box-shadow var(--duration-fast);
 }
 
+/* Only the navigation snapshots need separate layers. Keep the normal
+   workspace stacking order, especially for the glass and the crop backdrop. */
+:root:active-view-transition {
+  .control-hint {
+    display: none;
+  }
+  .page-title-group {
+    view-transition-name: tool-title;
+  }
+  #links {
+    view-transition-name: tool-links;
+  }
+  :is(#cropper, #icon-preview, #initial-drop:not([hidden])) {
+    view-transition-name: upload;
+  }
+  :is(.container, #initial-drop:not([hidden])) > .upload-pulse {
+    view-transition-name: upload-light;
+  }
+  #initial-drop:not([hidden]) .upload-prompt {
+    width: 100%;
+    height: 100%;
+  }
+  :is(#cropper:not(.has-image), #icon-preview:not(.has-image), #initial-drop:not([hidden])) > .upload-prompt {
+    view-transition-name: upload-content;
+    view-transition-group: upload;
+
+    small {
+      justify-self: start;
+      view-transition-name: upload-types;
+      view-transition-group: upload;
+    }
+  }
+  #icon-preview.has-image #previews {
+    view-transition-name: upload-content;
+    view-transition-group: upload;
+  }
+}
+
+::view-transition {
+  background: var(--color-black);
+}
+::view-transition-group(*) {
+  animation-duration: var(--duration-medium);
+  animation-timing-function: cubic-bezier(.25, .65, .25, 1);
+}
+/* The title stays live throughout the transition. Only its position moves. */
+::view-transition-old(tool-title) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(tool-title) {
+  animation: none;
+}
+::view-transition-group-children(upload) {
+  overflow: clip;
+  /* First arrival and rebound match upload-corner-morph. */
+  animation-timing-function: linear(0, .47 11%, .84 24%, 1 36.91%, 1.098 57.28%, 1.025 80%, 1);
+}
+::view-transition-old(upload-light),
+::view-transition-new(upload-light) {
+  height: 100%;
+}
+/* The frame stretches between square and landscape. Its contents keep
+   their pixel aspect ratio, including the common suffix of the file list. */
+::view-transition-old(upload-content),
+::view-transition-new(upload-content),
+::view-transition-old(upload-types),
+::view-transition-new(upload-types) {
+  height: 100%;
+  object-fit: none;
+}
+::view-transition-old(upload-types),
+::view-transition-new(upload-types) {
+  object-position: right center;
+}
+::view-transition-image-pair(upload-types) {
+  overflow: clip;
+}
+/* A one-sided snapshot has no matching position to interpolate from. */
+::view-transition-new(upload-types):only-child {
+  animation: tool-fade var(--duration-fast) calc(var(--duration-medium) - var(--duration-fast)) ease-in reverse both;
+}
+::view-transition-old(upload-types):only-child,
+::view-transition-old(root) {
+  animation: tool-fade var(--duration-fast) ease-out both;
+}
+::view-transition-new(root) {
+  animation: tool-fade var(--duration-fast) var(--duration-fast) ease-in reverse both;
+}
+@keyframes tool-fade {
+  to { opacity: 0; }
+}
+
 /* A raised key face sits above its darker lower edge. Pressing the key moves
    the face into that edge without changing the surrounding text layout. */
 kbd {
@@ -234,6 +327,7 @@ kbd.is-pressed {
   initial-value: 1;
 }
 .page-title-group {
+  position: relative;
   display: flex;
   align-items: stretch;
   color: var(--color-white);
@@ -242,7 +336,9 @@ kbd.is-pressed {
   user-select: none;
   touch-action: pan-y;
 }
-.page-title-group[data-lg-entered] {
+/* The worker can present the material several frames before the labels.
+   Start the entire handoff only once both are in the presented frame. */
+.page-title-group[data-lg-entered][data-title-ready] {
   --title-preview: 0;
 }
 .page-title-group a {
@@ -259,6 +355,10 @@ kbd.is-pressed {
   text-decoration: none;
   white-space: nowrap;
   -webkit-user-drag: none;
+}
+.page-title-group h1 {
+  margin: 0;
+  font: inherit;
 }
 .page-title-group:not([data-lg-surface]) a {
   transition: var(--transition-opacity);
@@ -287,6 +387,10 @@ kbd.is-pressed {
     fill: revert-layer !important;
     stroke: revert-layer !important;
     opacity: revert-layer !important;
+  }
+  [data-lg-labels] [data-live-logo="blending"]:not([data-in-glass]) {
+    opacity: var(--logo-blend) !important;
+    mix-blend-mode: plus-lighter;
   }
 }
 [data-lg-labels] [data-live-logo][data-in-glass] {
@@ -383,7 +487,7 @@ kbd.is-pressed {
 [data-lg-surface]:not([data-lg-entered], #navigator-thumb) > [data-lg-canvas] {
   opacity: 0;
 }
-[data-lg-entered]:not(#navigator-thumb)::before {
+[data-lg-entered]:not(#navigator-thumb, .page-title-group)::before {
   opacity: 0;
   visibility: hidden;
 }
@@ -393,19 +497,27 @@ kbd.is-pressed {
   from, to { mix-blend-mode: plus-lighter; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-lg-entered]:not(#navigator-thumb)::before {
+  [data-lg-entered]:not(#navigator-thumb, .page-title-group)::before {
     transition: opacity var(--glass-reveal), visibility var(--glass-reveal);
   }
-  [data-lg-entered]:not(#navigator-thumb) > [data-lg-canvas] {
+  [data-lg-entered]:not(#navigator-thumb, .page-title-group) > [data-lg-canvas] {
     transition: opacity var(--glass-reveal);
   }
-  [data-lg-entered]:not(#navigator-thumb) > [data-lg-canvas],
-  .page-title-group[data-lg-entered] a {
+  [data-lg-entered]:not(#navigator-thumb, .page-title-group) > [data-lg-canvas],
+  .page-title-group[data-lg-entered][data-title-ready] a {
     animation: glass-blend var(--glass-reveal);
   }
-  .page-title-group[data-lg-entered] {
+  .page-title-group[data-lg-entered][data-title-ready] {
     transition: --title-preview var(--glass-reveal);
   }
+}
+/* Only the foreground labels need additive blending. Switching blend modes
+   on the canvas flashes the whole title. Sample both layers on one clock. */
+.page-title-group[data-lg-entered] > [data-lg-canvas] {
+  opacity: calc(1 - var(--title-preview));
+}
+.page-title-group[data-lg-entered]::before {
+  opacity: var(--title-preview);
 }
 
 .export-actions {
