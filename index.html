@@ -17,13 +17,22 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sheetau.github.io/pfpcropper/" />
-    <meta property="og:title" content="Free Square Image Cropper for Profile Pictures &amp; Icons" />
+    <meta
+      property="og:title"
+      content="Free Square Image Cropper for Profile Pictures &amp; Icons"
+    />
     <meta
       property="og:description"
       content="Crop a square profile picture and preview it on Discord and Instagram. Adjust colors, filters and rounded corners, then download a PNG or copy it."
     />
-    <meta property="og:image" content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png" />
-    <meta property="og:image:secure_url" content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png" />
+    <meta
+      property="og:image"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png"
+    />
+    <meta
+      property="og:image:secure_url"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png"
+    />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -32,12 +41,18 @@
       content="A circular crop of an illustrated portrait alongside Discord and Instagram profile previews."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Free Square Image Cropper for Profile Pictures &amp; Icons" />
+    <meta
+      name="twitter:title"
+      content="Free Square Image Cropper for Profile Pictures &amp; Icons"
+    />
     <meta
       name="twitter:description"
       content="Crop a square profile picture and preview it on Discord and Instagram. Adjust colors, filters and rounded corners, then download a PNG or copy it."
     />
-    <meta name="twitter:image" content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png" />
+    <meta
+      name="twitter:image"
+      content="https://sheetau.github.io/pfpcropper/assets/previews/cropper-og.png"
+    />
     <meta
       name="twitter:image:alt"
       content="A circular crop of an illustrated portrait alongside Discord and Instagram profile previews."
@@ -69,16 +84,29 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="preload" as="script" crossorigin media="(hover: hover) and (pointer: fine)" href="./shared/liquid-glass.min.js" />
+    <link
+      rel="preload"
+      as="script"
+      crossorigin
+      media="(hover: hover) and (pointer: fine)"
+      href="./shared/liquid-glass.min.js"
+    />
     <link rel="stylesheet" href="./shared/style.css" />
     <link rel="stylesheet" href="./shared/upload-pulse.css" />
     <link rel="stylesheet" data-tool-style href="./shared/tool-layout.css" />
-    <link rel="stylesheet" data-tool-style href="./shared/editor-controls.css" />
+    <link
+      rel="stylesheet"
+      data-tool-style
+      href="./shared/editor-controls.css"
+    />
     <link rel="stylesheet" data-tool-style href="./cropper/style.css" />
   </head>
   <body>
     <main>
-      <div id="glass-root" class="header-row u-flex u-between u-center u-wrap u-full">
+      <div
+        id="glass-root"
+        class="header-row u-flex u-between u-center u-wrap u-full"
+      >
         <div class="page-title-group" data-lg-segmented>
           <a
             id="page-title"
@@ -113,15 +141,16 @@
             aria-label="ICO Converter"
             data-tooltip="ICO Converter"
           >
-            <img
-              class="ico-avatar"
-              src="./assets/icons/ico-mark.svg"
-              alt=""
-            />
+            <img class="ico-avatar" src="./assets/icons/ico-mark.svg" alt="" />
             <span class="tool-name">ICO</span>
           </a>
         </div>
-        <nav data-lg-ignore id="links" class="u-flex" aria-label="Related links">
+        <nav
+          data-lg-ignore
+          id="links"
+          class="u-flex"
+          aria-label="Related links"
+        >
           <a
             class="brand-link towavue"
             href="https://sheetau.github.io/towavue/"
@@ -303,8 +332,8 @@
               </div>
             </dl>
             <p class="shortcut-note">
-              <kbd>Shift</kbd> reverses rotation, preset order, and color keys. Use <kbd class="command-key">⌘</kbd> for
-              <kbd>Ctrl</kbd> on Mac.
+              <kbd>Shift</kbd> reverses rotation, preset order, and color keys.
+              Use <kbd class="command-key">⌘</kbd> for <kbd>Ctrl</kbd> on Mac.
             </p>
           </section>
         </aside>
@@ -346,11 +375,12 @@
                 class="discord-server u-preview-avatar u-overflow-hidden"
                 data-tooltip="Discord server icon"
               ></div>
-              <div
-                class="insta-ring u-flex u-center u-round"
-              >
+              <div class="insta-ring u-flex u-center u-round">
                 <div class="inner u-fill u-flex u-center u-round">
-                  <div class="insta u-preview-avatar u-overflow-hidden" data-tooltip="Instagram profile picture"></div>
+                  <div
+                    class="insta u-preview-avatar u-overflow-hidden"
+                    data-tooltip="Instagram profile picture"
+                  ></div>
                 </div>
               </div>
             </div>
@@ -622,7 +652,9 @@
               <div
                 class="range-control range-vertical u-relative u-control-bg u-radius-sm u-overflow-hidden"
               >
-                <svg class="u-icon-sm" aria-hidden="true"><use href="./assets/icons/controls.svg#droplet" /></svg>
+                <svg class="u-icon-sm" aria-hidden="true">
+                  <use href="./assets/icons/controls.svg#droplet" />
+                </svg>
                 <input
                   type="range"
                   id="saturation-range"
@@ -640,7 +672,9 @@
               <div
                 class="range-control range-vertical u-relative u-control-bg u-radius-sm u-overflow-hidden"
               >
-                <svg class="u-icon-sm" aria-hidden="true"><use href="./assets/icons/controls.svg#thermometer" /></svg>
+                <svg class="u-icon-sm" aria-hidden="true">
+                  <use href="./assets/icons/controls.svg#thermometer" />
+                </svg>
                 <input
                   type="range"
                   id="warmth-range"
@@ -664,17 +698,31 @@
                   aria-describedby="curve-help"
                   data-tooltip="RGB tone curve&#10;Shadows → midtones → highlights&#10;Click to add a point. Drag up to lighten or down to darken.&#10;Drag an interior point outside to remove it."
                 >
-                  <svg class="curve-grid" viewBox="0 0 4 4" preserveAspectRatio="none" aria-hidden="true">
+                  <svg
+                    class="curve-grid"
+                    viewBox="0 0 4 4"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
                     <path d="M1 0v4 M3 0v4 M0 1h4 M0 3h4" />
                     <path class="curve-midline" d="M2 0v4 M0 2h4" />
                   </svg>
-                  <svg class="curve-plot" viewBox="0 0 255 255" preserveAspectRatio="none" aria-hidden="true">
+                  <svg
+                    class="curve-plot"
+                    viewBox="0 0 255 255"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
                     <path class="curve-diagonal" d="M0 255 255 0" />
                     <polyline class="curve-line" />
                     <g class="curve-points"></g>
                   </svg>
                 </div>
-                <p class="visually-hidden" id="curve-help">Click to add a point. Drag an interior point outside to remove it. Use [ and ] to select, arrow keys to move, Insert to add, or Delete to remove.</p>
+                <p class="visually-hidden" id="curve-help">
+                  Click to add a point. Drag an interior point outside to remove
+                  it. Use [ and ] to select, arrow keys to move, Insert to add,
+                  or Delete to remove.
+                </p>
               </div>
             </div>
 
