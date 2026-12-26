@@ -63,23 +63,27 @@ async function loadTool(index, url) {
   };
 }
 
+async function readPage(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw Error("Page unavailable");
+  const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+  if (!doc.querySelector("#glass-root .page-title-group")) throw Error("Missing tool title");
+  const styles = new Set([...doc.head.querySelectorAll("link[data-tool-style]")]
+    .map(sheet => new URL(sheet.getAttribute("href"), url).href));
+  const loaded = new Set([...document.head.querySelectorAll("link[data-tool-style]")].map(sheet => sheet.href));
+  return { doc, styles, missing: [...styles].filter(href => !loaded.has(href)) };
+}
+
 // Keep shared styles in place. Load only missing sheets and enable them
 // together with the new markup, so the old page never uses the next CSS.
 async function preparePage(url, signal) {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw Error("Page unavailable");
-  const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+  const { doc, styles, missing } = await readPage(url, { signal });
   signal.throwIfAborted();
-  if (!doc.querySelector("#glass-root .page-title-group")) throw Error("Missing tool title");
   // The address can change again (including Back) before this head is removed.
   for (const link of doc.head.querySelectorAll("link[rel=icon]")) {
     link.href = new URL(link.getAttribute("href"), url).href;
   }
-  const loaded = new Set([...document.head.querySelectorAll("link[data-tool-style]")].map(sheet => sheet.href));
-  const styles = new Set([...doc.head.querySelectorAll("link[data-tool-style]")]
-    .map(sheet => new URL(sheet.getAttribute("href"), url).href));
-  await Promise.all([...styles].map(href => {
-    if (loaded.has(href)) return;
+  await Promise.all(missing.map(href => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
@@ -96,6 +100,53 @@ async function preparePage(url, signal) {
     });
   }));
   return { doc, styles };
+}
+
+// Keep only the browser's HTTP and module caches warm. Never retain a
+// destination document, install its styles or mount a tool speculatively.
+const cold = new Set(links.keys());
+cold.delete(current);
+let idlePending = false;
+
+function canWarm() {
+  return cold.size > 0 && !loading && !document.hidden && navigator.onLine && !navigator.connection?.saveData;
+}
+
+async function warmPage(url) {
+  const low = { priority: "low" };
+  const { missing } = await readPage(url, low);
+  // A click may already have started loading these sheets at normal priority.
+  if (loading || document.hidden) return;
+  await Promise.all(missing.map(async href => {
+    const response = await fetch(href, low);
+    await response.arrayBuffer();
+  }));
+}
+
+async function warmTool(index) {
+  if (!cold.has(index) || !canWarm()) return;
+  cold.delete(index);
+  const url = new URL(links[index].href);
+  // Importing resolves the module graph without calling the returned mount.
+  // A failed speculation must not trigger navigation or its error fallback.
+  await Promise.allSettled([loadTool(index, url), warmPage(url)]);
+}
+
+function warmWhenIdle() {
+  if (idlePending || !canWarm()) return;
+  idlePending = true;
+  const run = async () => {
+    idlePending = false;
+    const speed = navigator.connection?.effectiveType;
+    if (!canWarm() || transition || (speed && speed !== "4g")) return;
+    if (document.querySelector("#cropper.has-image, #icon-preview.has-image, #initial-drop[hidden]")) return;
+    await warmTool(cold.values().next().value);
+    warmWhenIdle();
+  };
+  setTimeout(() => {
+    if (window.requestIdleCallback) requestIdleCallback(run);
+    else run();
+  }, 350);
 }
 
 function move(element, placeholder) {
@@ -191,6 +242,7 @@ async function navigate(url, push) {
     return;
   }
   const controller = new AbortController();
+  cold.delete(index);
   loading = controller;
   prepareTitle();
   try {
@@ -206,11 +258,14 @@ async function navigate(url, push) {
       if (push) history.pushState(null, "", url);
       swap(page, index, mount);
     };
-    if (!document.startViewTransition || reduced.matches) return commit();
-    const active = document.startViewTransition(commit);
-    transition = active;
-    await active.finished;
-    if (transition === active) transition = null;
+    if (!document.startViewTransition || reduced.matches) commit();
+    else {
+      const active = document.startViewTransition(commit);
+      transition = active;
+      await active.finished;
+      if (transition === active) transition = null;
+    }
+    warmWhenIdle();
   } catch (error) {
     if (controller.signal.aborted) return;
     controller.abort();
@@ -222,6 +277,19 @@ async function navigate(url, push) {
 
 const mount = await loadTool(current, new URL(location.href));
 mount();
+if (document.readyState === "complete") warmWhenIdle();
+else window.addEventListener("load", warmWhenIdle, { once: true });
+document.addEventListener("visibilitychange", warmWhenIdle);
+links.forEach((link, index) => {
+  let hoverTimer;
+  const warm = () => warmTool(index);
+  link.addEventListener("pointerenter", event => {
+    if (cold.has(index) && event.pointerType === "mouse") hoverTimer = setTimeout(warm, 50);
+  });
+  link.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
+  link.addEventListener("pointerdown", event => { if (event.button === 0) warm(); });
+  link.addEventListener("focus", warm);
+});
 bar.addEventListener("click", event => {
   const link = event.target.closest("a");
   if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
