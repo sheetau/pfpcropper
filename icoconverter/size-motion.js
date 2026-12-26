@@ -1,5 +1,9 @@
 import { listen, onLeave } from "../shared/lifecycle.js";
-import { advanceSpring } from "../shared/range-motion.js";
+
+function advanceSpring(spring, dt, stiffness, damping) {
+  spring.velocity += ((spring.target - spring.position) * stiffness - spring.velocity * damping) * dt;
+  spring.position += spring.velocity * dt;
+}
 
 // Positions are measured in half-gaps. The labels never move.
 export function setupSizeMotion(container, cells) {

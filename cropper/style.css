@@ -647,10 +647,8 @@
   width: var(--size-thumb-height);
   height: var(--size-range-marker-width);
 }
-.range-axis {
-  position: absolute;
-  top: 100%;
-  left: 0;
+.range-vertical .range-axis {
+  inset: 100% auto auto 0;
   width: var(--panel-height);
   height: var(--vertical-width);
   transform-origin: top left;
@@ -658,14 +656,7 @@
 }
 .range-vertical .range-text {
   flex-direction: column-reverse;
-  justify-content: space-between;
   padding: var(--space-md) 0;
-}
-.range-vertical .range-label > span {
-  transform-origin: center bottom;
-}
-.range-vertical .range-value > span {
-  transform-origin: center top;
 }
 .range-vertical .range-label svg {
   display: block;

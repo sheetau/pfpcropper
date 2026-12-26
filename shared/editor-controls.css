@@ -53,14 +53,6 @@
 
 .range-control {
   height: var(--size-control-height);
-  --range-marker-opacity: 0.1;
-  --range-marker-inset: var(--space-3xs);
-  --range-progress: 0%;
-  --range-label-scale: 0.9;
-  --marker-room: 1;
-  --range-marker-rest: var(--size-half);
-  --range-marker-height: var(--range-marker-rest);
-  --range-marker-long: calc(var(--size-half) + var(--space-xs));
   transition: var(--transition-opacity);
 }
 .range-control:has(input:disabled) {
@@ -70,114 +62,53 @@
 .range-control input:disabled {
   pointer-events: none;
 }
-.range-stop {
-  position: absolute;
-  top: var(--position-center);
-  left: max(var(--range-marker-inset), calc(var(--stop-position) - var(--range-marker-inset) - var(--size-range-marker-width)));
-  width: var(--size-range-marker-width);
-  height: calc(var(--range-marker-rest) / 2);
-  transform: translateY(-50%);
-  border-radius: var(--radius-pill);
-  background: var(--color-white);
-  opacity: var(--range-marker-opacity);
+.range-axis,
+.range-text {
+  inset: 0;
   pointer-events: none;
 }
 .range-fill {
-  inset: 0 auto 0 0;
-  width: var(--range-progress);
-}
-.range-fill::before {
-  content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: max(0px, calc(100% + var(--move-offset, 0px)));
-  border-radius: inherit;
-  transform: scaleY(var(--move-scale-y, 1));
-  background: var(--color-white-15);
-  transition: var(--transition-background);
+  inset-block: 0;
+  background: linear-gradient(
+    to right,
+    rgb(255 255 255 / 0.05),
+    var(--color-white-15)
+  );
+}
+.range-fill.is-reversed {
+  transform: scaleX(-1);
+}
+.range-marker,
+.range-stop {
+  position: absolute;
+  /* Match the native thumb's travel, including both endpoints. */
+  left: calc((100% - var(--size-range-marker-width)) * var(--range-position));
+  bottom: 0;
+  width: var(--size-range-marker-width);
+}
+.range-stop {
+  height: var(--space-2xs);
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0;
+  background: var(--color-white-10);
 }
 .range-marker {
-  position: absolute;
-  top: var(--position-center);
-  right: var(--range-marker-inset);
-  width: var(--size-range-marker-width);
-  height: var(--range-marker-height);
-  transform: translateY(-50%);
-  opacity: var(--range-marker-opacity);
-  transition:
-    height var(--duration-medium) var(--marker-spring),
-    var(--transition-opacity);
+  height: 100%;
+  background: var(--color-secondary);
+  transition: var(--transition-background);
 }
-.range-marker::before,
-.range-marker::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  width: var(--size-full);
-  --half-pill: calc(var(--size-half) + var(--size-range-marker-width) / 2);
-  height: var(--half-pill);
-  min-height: var(--size-range-marker-width);
-  max-height: calc(
-    var(--size-range-marker-width) + var(--marker-room) *
-      (var(--half-pill) - var(--size-range-marker-width))
-  );
-  border-radius: var(--radius-pill);
+.range-control:has(input:enabled:is(:hover, :active, :focus-visible))
+  .range-marker {
   background: var(--color-white);
-  transition: height var(--duration-medium) var(--marker-spring);
-}
-.range-marker::before {
-  --settle-offset: calc(-1 * var(--size-range-marker-width));
-  top: 0;
-}
-.range-marker::after {
-  --settle-offset: var(--size-range-marker-width);
-  bottom: 0;
-}
-.range-control:has(input:enabled:is(:hover, :active)),
-.range-control.is-marker-split {
-  --range-marker-height: var(--range-marker-long);
-}
-.range-control:has(input:enabled:is(:hover, :active)) .range-fill::before {
-  background: var(--color-white-25);
-}
-.range-control:has(input:enabled:is(:hover, :active)) .range-marker {
-  opacity: 0.5;
-}
-.range-control.is-marker-split .range-marker::before,
-.range-control.is-marker-split .range-marker::after {
-  height: var(--size-range-marker-width);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .range-control.is-marker-split .range-marker::before,
-  .range-control.is-marker-split .range-marker::after {
-    animation: marker-settle var(--duration-medium) ease-out;
-  }
-}
-@keyframes marker-settle {
-  0%,
-  100% {
-    transform: none;
-  }
-  32% {
-    transform: translateY(var(--settle-offset));
-  }
 }
 .range-text {
-  inset: 0;
   gap: var(--space-md);
   padding: 0 var(--space-md);
-  pointer-events: none;
 }
-.range-value {
+.range-label {
   opacity: 0.5;
 }
-.range-label > span {
-  display: block;
-  transform-origin: left center;
-  transition: var(--transition-transform);
-}
-.odometer,
-.range-value > .odometer {
+.odometer {
   display: flex;
   align-items: center;
   font-variant-numeric: tabular-nums;
@@ -197,19 +128,10 @@
   inset: 0;
   text-align: center;
 }
-.range-value > span {
-  transform-origin: right center;
-}
-.range-label.is-near-marker > span {
-  transform: scale(var(--range-label-scale));
-}
 @media (prefers-reduced-motion: reduce) {
   .range-control,
   .range-marker,
-  .range-marker::before,
-  .range-marker::after,
-  .odometer-wheel,
-  .range-label > span {
+  .odometer-wheel {
     transition: none;
   }
 }
