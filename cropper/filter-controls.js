@@ -9,6 +9,8 @@ import { setupRangeControl } from "../shared/range-control.js";
 import { stepRange, valueStep } from "../shared/range-steps.js";
 import { isTyping } from "../shared/keyboard-shortcuts.js";
 
+const STRENGTH_STOPS = [25, 50, 75];
+const STRENGTH_SNAP_DISTANCE = 2;
 const filterOrder = [null, ...presets.map(([name]) => name)];
 
 export function setupFilterControls(drawCrop, syncPreviews, onChange) {
@@ -16,7 +18,7 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
   const label = document.getElementById("filter-name");
   const setLabel = setupLabelWheel(label, filterOrder.map(name => name ?? "Original"));
   const slider = document.getElementById("filter-strength");
-  const updateStrength = setupRangeControl(slider, "%");
+  const updateStrength = setupRangeControl(slider, "%", STRENGTH_STOPS);
   const retry = document.getElementById("filter-retry");
   const scratch = document.createElement("canvas");
   const ctx = scratch.getContext("2d", { willReadFrequently: true });
@@ -108,11 +110,20 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
     select(index, "cycle-filter");
   }
 
-  slider.addEventListener("input", () => {
+  let usingKeyboard = false;
+  slider.addEventListener("keydown", () => { usingKeyboard = true; });
+  slider.addEventListener("pointerdown", () => { usingKeyboard = false; });
+  slider.addEventListener("input", event => {
     if (!selected) return;
-    strengths.set(selected, slider.valueAsNumber);
+    if (!event.detail?.source && !usingKeyboard) {
+      const stop = STRENGTH_STOPS.find(value => Math.abs(value - slider.valueAsNumber) <= STRENGTH_SNAP_DISTANCE);
+      if (stop !== undefined) slider.valueAsNumber = stop;
+    }
+    const strength = slider.valueAsNumber;
+    if (strengths.get(selected) === strength) return;
+    strengths.set(selected, strength);
     updateStrength();
-    onChange(library?.get(selected) ?? null, slider.valueAsNumber, "strength-" + selected);
+    onChange(library?.get(selected) ?? null, strength, "strength-" + selected);
   });
   listen(window, "keydown", event => {
     if (!visible || !selected || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTyping(event)) return;

@@ -6,7 +6,7 @@ Crop a square profile picture and see how it looks as a Discord avatar, a server
 
 Drop, open, or paste an image. Drag to position the crop, then zoom, rotate, or flip it. Try a Discord avatar frame or adjust the corner radius. [View the crop controls](assets/previews/cropper-controls.png).
 
-Shape shadows, midtones, and highlights with the RGB tone curve. Adjust saturation and warmth, or choose from 16 filters and fine-tune the strength.
+Shape shadows, midtones, and highlights with the RGB tone curve. Adjust saturation and warmth, or choose from 17 filters and fine-tune the strength.
 
 Download your crop, copy it to the clipboard, or use **Open in ICO Converter** to turn it into an icon.
 
