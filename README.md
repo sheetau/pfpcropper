@@ -14,6 +14,8 @@ Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel
 
 ## [Image Editor](https://sheetau.github.io/pfpcropper/imageeditor/)
 
+![Image Editor preview](assets/previews/editor.png)
+
 Edit a single image at its original dimensions with the same filters, tone curve, saturation, and warmth controls as PFP Cropper. Download a PNG, copy it, or open it in Image Merger.
 
 Drag across an uncropped image to select a region. Hold **Shift** to draw a square. Release to center the selection.
