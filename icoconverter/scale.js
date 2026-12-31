@@ -49,7 +49,7 @@ export function setupScale(tile, onChange) {
   const guides = document.getElementById("scale-guides");
   tile.append(guides);
   const lines = guides.querySelectorAll("[data-snap]");
-  const update = setupRangeControl(input, "%");
+  const update = setupRangeControl(input, "%", undefined, raw => snapScale(raw, false));
   let targets, stops, value, dragging, timer;
 
   onLeave(() => clearTimeout(timer));
@@ -102,23 +102,29 @@ export function setupScale(tile, onChange) {
   listen(window, "pointerup", release, true);
   listen(window, "pointercancel", release, true);
   listen(window, "blur", release);
+  input.addEventListener("dragcancel", release);
 
-  input.addEventListener("input", event => {
-    const raw = input.valueAsNumber;
+  function snapScale(raw, discrete) {
     // Pointer tolerance stays constant on screen. Discrete steps stop at a
     // crossed target once, so arrows and the wheel can always move past it.
     const tolerance = 5 * (input.max - input.min) / input.clientWidth;
     let distance = Infinity, next;
     for (const stop of stops) {
       const delta = Math.abs(raw - stop);
-      if (event.detail?.source) {
+      if (discrete) {
         if (stop === value || (value - stop) * (raw - stop) > 0) continue;
       } else if (delta > tolerance) continue;
       if (delta >= distance) continue;
       distance = delta;
       next = stop;
     }
-    apply(next ?? Math.max(Number(input.min), Math.round(raw * 10) / 10));
+    return next ?? raw;
+  }
+
+  input.addEventListener("input", event => {
+    const raw = input.valueAsNumber;
+    const next = event.detail?.source ? snapScale(raw, true) : raw;
+    apply(stops.includes(next) ? next : Math.max(Number(input.min), Math.round(next * 10) / 10));
   });
 
   function reset(nextTargets, saved) {

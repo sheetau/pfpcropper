@@ -12,6 +12,18 @@ Download your crop, copy it to the clipboard, or use **Open in ICO Converter** t
 
 Use **W A S D** to move 10 pixels at a time, or hold **Shift** to move one pixel. **1–3** switches tabs. Undo with **Ctrl+Z** and redo with **Ctrl+Shift+Z**. Use **⌘** in place of **Ctrl** on Mac.
 
+## [Image Editor](https://sheetau.github.io/pfpcropper/imageeditor/)
+
+Edit a single image at its original dimensions with the same filters, tone curve, saturation, and warmth controls as PFP Cropper. Download a PNG, copy it, or open it in Image Merger.
+
+Drag across an uncropped image to select a region. Hold **Shift** to draw a square. Release to center the selection.
+
+Scroll, pinch, or use **Z / X** to zoom the image when the crop frame is visible. When the frame is hidden, these gestures zoom only the preview. The **Image zoom** and **Preview zoom** sliders work independently.
+
+Click the image or press **F** to show the crop frame. Drag an edge or corner to resize, or press **K** to choose an aspect ratio. Hold **Shift** to keep proportions, **Alt** to resize from the center, or both to scale all sides. Drag inside the frame with **Shift** to snap to the center or edges.
+
+Drag anywhere outside the frame to rotate the image within it. Use **Q / E** for quarter turns. Press **Esc** during a drag to cancel it. Otherwise, click outside the frame or press **Esc** to hide it.
+
 ## [Image Merger](https://sheetau.github.io/pfpcropper/imagemerger/)
 
 ![Image Merger preview](assets/previews/merger.png)
@@ -22,7 +34,7 @@ Click an image to edit it. Drag inside the white frame to pan, hold **Shift** to
 
 Use **R / L** to rotate, **H / V** to flip, **C** to center, or **Ctrl+D** to duplicate an image with its edits. **Shift+R** changes the strip orientation and **Shift+V** fits the strip to the screen.
 
-Right-drag to move the entire strip freely. Press **Esc** to cancel a drag or clear the selection. Drag unselected images into order or press **M** to sort or reverse the sequence. Download the result as a PNG or copy it to the clipboard.
+Right-drag to move the entire strip freely. Press **Esc** to cancel a drag or clear the selection. Drag unselected images into order or press **M** to sort or reverse the sequence. Download the result as a PNG, copy it to the clipboard, or open it in Image Editor.
 
 Use **Ctrl+Z** and **Ctrl+Shift+Z** to undo and redo edits, including changes to the image order.
 

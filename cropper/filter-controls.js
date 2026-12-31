@@ -1,4 +1,4 @@
-import { listen, pageSignal } from "../shared/lifecycle.js";
+import { listen, onLeave, pageSignal } from "../shared/lifecycle.js";
 import { setupFilterCarousel } from "./filter-carousel.js";
 import { applyFilter } from "./filter-lut.js";
 import { loadFilters } from "./filter-library.js";
@@ -9,6 +9,7 @@ import { setupRangeControl } from "../shared/range-control.js";
 import { stepRange, valueStep } from "../shared/range-steps.js";
 import { isTyping } from "../shared/keyboard-shortcuts.js";
 
+const REFINE_DELAY_MS = 100;
 const STRENGTH_STOPS = [25, 50, 75];
 const STRENGTH_SNAP_DISTANCE = 2;
 const filterOrder = [null, ...presets.map(([name]) => name)];
@@ -18,14 +19,14 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
   const label = document.getElementById("filter-name");
   const setLabel = setupLabelWheel(label, filterOrder.map(name => name ?? "Original"));
   const slider = document.getElementById("filter-strength");
-  const updateStrength = setupRangeControl(slider, "%", STRENGTH_STOPS);
+  const updateStrength = setupRangeControl(slider, "%", STRENGTH_STOPS, STRENGTH_SNAP_DISTANCE);
   const retry = document.getElementById("filter-retry");
   const scratch = document.createElement("canvas");
   const ctx = scratch.getContext("2d", { willReadFrequently: true });
   const strengths = new Map();
   const painted = new Set();
   let library, loading = false, visible = false, selected = null;
-  let source, result;
+  let source, adjusted, base, result, lastAdjustment, refineTimer;
 
   const tiles = filterOrder.map((name, index) => {
     const tile = document.createElement("span");
@@ -42,38 +43,71 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
   gallery.setAttribute("aria-activedescendant", active.id);
   const align = setupFilterCarousel(gallery, tiles, { select, paintTile, syncPreviews });
 
-  // The selected tile uses the same composited image as the social previews.
-  // Cache the other presets, rendering them only as they come into view.
+  // The active tile comes from the main preview. Other presets share a
+  // color-adjusted crop and are rendered only as they come into view.
   function paintTile(tile, index) {
-    if (!source || tile === active || painted.has(tile)) return;
+    if (!base || tile === active || painted.has(tile)) return;
     const canvas = tile.firstElementChild;
-    if (canvas.width !== source.width) canvas.width = canvas.height = source.width;
-    if (index) applyFilter(source.data, result.data, library.get(filterOrder[index]));
-    canvas.getContext("2d").putImageData(index ? result : source, 0, 0);
+    if (canvas.width !== base.width) canvas.width = canvas.height = base.width;
+    if (index) applyFilter(base.data, result.data, library.get(filterOrder[index]));
+    canvas.getContext("2d").putImageData(index ? result : base, 0, 0);
     painted.add(tile);
   }
 
-  function preparePreviews(adjust) {
-    if (!visible || !library || !gallery.clientHeight) return;
-    const size = previewPixels(gallery.clientHeight);
-    const canvas = active.firstElementChild;
-    if (canvas.width !== size) canvas.width = canvas.height = size;
-
+  function paintAlternatives(size, adjust) {
     if (source?.width !== size) {
       if (result?.width !== size) {
         scratch.width = scratch.height = size;
         result = ctx.createImageData(size, size);
+        adjusted = null;
       }
       drawCrop(ctx, size, size);
       source = ctx.getImageData(0, 0, size, size);
+      base = null;
+    }
+    if (!base || adjust !== lastAdjustment) {
+      base = source;
+      if (adjust) {
+        adjusted ??= ctx.createImageData(size, size);
+        adjust(source.data, adjusted.data);
+        base = adjusted;
+      }
+      lastAdjustment = adjust;
       painted.clear();
     }
     tiles.forEach((tile, index) => {
       if (!tile.hidden) paintTile(tile, index);
     });
-    // A full-strength preview can stay in the strip after it leaves the center.
-    if (!adjust && (strengths.get(selected) ?? 100) === 100) painted.add(active);
-    else painted.delete(active);
+    // The main preview uses a different sampling resolution and strength.
+    // Repaint the outgoing tile once when it rejoins the other presets.
+    painted.delete(active);
+  }
+
+  function stopRefining() {
+    clearTimeout(refineTimer);
+    refineTimer = null;
+  }
+  onLeave(stopRefining);
+
+  function preparePreviews(adjust) {
+    if (!visible || !library) return;
+    const side = gallery.clientHeight;
+    if (!side) return;
+    const size = previewPixels(side);
+    const canvas = active.firstElementChild;
+    if (canvas.width !== size) canvas.width = canvas.height = size;
+
+    // During color edits, update the surrounding tiles at one pixel per
+    // CSS pixel. Restore supersampling once, after the last change.
+    if (source && adjust !== lastAdjustment && size > side) {
+      clearTimeout(refineTimer);
+      refineTimer = setTimeout(() => {
+        refineTimer = null;
+        const height = gallery.clientHeight;
+        if (height) paintAlternatives(previewPixels(height), lastAdjustment);
+      }, REFINE_DELAY_MS);
+    }
+    paintAlternatives(refineTimer ? side : size, adjust);
     gallery.removeAttribute("aria-busy");
     return canvas;
   }
@@ -110,15 +144,8 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
     select(index, "cycle-filter");
   }
 
-  let usingKeyboard = false;
-  slider.addEventListener("keydown", () => { usingKeyboard = true; });
-  slider.addEventListener("pointerdown", () => { usingKeyboard = false; });
-  slider.addEventListener("input", event => {
+  slider.addEventListener("input", () => {
     if (!selected) return;
-    if (!event.detail?.source && !usingKeyboard) {
-      const stop = STRENGTH_STOPS.find(value => Math.abs(value - slider.valueAsNumber) <= STRENGTH_SNAP_DISTANCE);
-      if (stop !== undefined) slider.valueAsNumber = stop;
-    }
     const strength = slider.valueAsNumber;
     if (strengths.get(selected) === strength) return;
     strengths.set(selected, strength);
@@ -167,9 +194,11 @@ export function setupFilterControls(drawCrop, syncPreviews, onChange) {
       visible = value;
       align(filterOrder.indexOf(selected), true);
       if (visible) ensureLibrary();
+      else stopRefining();
     },
     invalidate() {
-      source = null;
+      stopRefining();
+      source = base = null;
     },
     reset() {
       selected = null;

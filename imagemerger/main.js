@@ -15,6 +15,7 @@ import { setupReadingControls } from "./reading-controls.js";
 import { setupImageCopy } from "../shared/image-copy.js";
 import { decodeFiles, getImageFiles } from "./image-files.js";
 import { createMergedExport } from "./export.js";
+import { receiveImage, sendImage } from "../shared/image-transfer.js";
 import {
   buildLayout,
   getLayoutOrientation,
@@ -42,6 +43,7 @@ export function mount(signal) {
   const orderMenu = document.getElementById("order-menu");
   const downloadBtn = document.getElementById("download-btn");
   const copyBtn = document.getElementById("copy-btn");
+  const sendBtn = document.getElementById("send-to-editor-btn");
   const downloadLabel = downloadBtn.querySelector(".download-label");
   const newFileBtn = document.getElementById("new-file-btn");
   const status = document.getElementById("status");
@@ -979,6 +981,7 @@ export function mount(signal) {
   async function downloadMergedImage() {
     if (!state.layout || downloadBtn.disabled) return;
     downloadBtn.disabled = true;
+    sendBtn.disabled = true;
     copyBtn.disabled = true;
     downloadLabel.textContent = "Preparing...";
     downloadBtn.setAttribute("aria-label", "Preparing download");
@@ -995,6 +998,7 @@ export function mount(signal) {
       announce("The merged image could not be downloaded.");
     } finally {
       downloadBtn.disabled = false;
+      sendBtn.disabled = false;
       copyBtn.disabled = false;
       downloadLabel.textContent = "Download";
       downloadBtn.setAttribute("aria-label", "Download");
@@ -1242,6 +1246,12 @@ export function mount(signal) {
   });
 
   downloadBtn.addEventListener("click", downloadMergedImage);
+  sendBtn.addEventListener("click", () => {
+    if (!state.layout || downloadBtn.disabled) return;
+    const link = document.getElementById("image-editor-link");
+    sendImage(link, "merger", `merged-${state.images.length}-images.png`,
+      async () => (await createMergedExport(state)).blob);
+  });
 
   listen(window,
     "wheel",
@@ -2145,4 +2155,7 @@ export function mount(signal) {
   });
   updateControls();
   setupGlass(setNavigatorProgress).then(result => { glass = result; });
+  receiveImage("editor", file => {
+    if (!state.images.length) addFiles([file]);
+  });
 }

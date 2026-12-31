@@ -119,13 +119,17 @@ export function setupSizeControls(container, sizes, onChange, onCommit) {
   container.addEventListener("pointerleave", () => {
     if (!drag) highlight(-1);
   });
-  container.addEventListener("lostpointercapture", event => {
+  function cancelDrag(event) {
     if (drag?.id !== event.pointerId) return;
+    event.preventDefault();
+    dragged = true;
     cells.forEach(({ input }, i) => { input.checked = drag.initial[i]; });
     drag = null;
     highlight(-1);
     render();
-  });
+  }
+  container.addEventListener("lostpointercapture", cancelDrag);
+  container.addEventListener("dragcancel", cancelDrag);
   // A click still toggles one native checkbox. Ignore the synthetic click
   // following a drag without swallowing keyboard or assistive activation.
   container.addEventListener("click", event => {

@@ -136,6 +136,7 @@
   }
 }
 input[type="range"] {
+  touch-action: none;
   -webkit-appearance: none;
   appearance: none;
   inset: 0;

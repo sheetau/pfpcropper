@@ -1,0 +1,286 @@
+/* Fit the work area to the viewport, leaving the Cropper header gap intact. */
+@media (width > 900px) {
+  .image-editor {
+    --panel-width: 18.75rem;
+    --panel-gap: clamp(var(--space-md), 12.5dvh - 5.25rem, var(--space-6xl));
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .header-row,
+  .container {
+    max-width: none;
+  }
+  .container {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: var(--space-7xl);
+    min-height: 32rem;
+  }
+  .container > :is(.side, .empty-guide) {
+    flex: none;
+    width: var(--panel-width);
+  }
+  .container:not(:has(.cropper-area.has-image)) .side {
+    display: none;
+  }
+  .empty-guide {
+    min-height: var(--size-cropper);
+    align-self: center;
+  }
+  .side,
+  .controls {
+    gap: var(--panel-gap);
+  }
+  #color-panel:not([hidden]) {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(5rem, 50dvh - 17.5rem, 11rem) auto auto;
+  }
+}
+.editor-stage {
+  flex: 1;
+  min-width: 0;
+  isolation: isolate;
+  overflow: clip;
+}
+.editor-frame {
+  flex: none;
+  width: min(var(--size-cropper), 100%, 72dvh);
+  aspect-ratio: 1;
+}
+.editor-stage:has(.has-image) {
+  touch-action: none;
+  user-select: none;
+}
+.editor-stage:has(.has-image):not(:has(.is-resizing)) {
+  overflow-clip-margin: var(--space-5xl);
+}
+.editor-frame:has(.has-image) {
+  position: absolute;
+  aspect-ratio: auto;
+}
+.editor-frame.is-resizing {
+  animation: editor-frame-size var(--duration-medium)
+    var(--ease-tool-transition);
+}
+@keyframes editor-frame-size {
+  from {
+    transform: var(--frame-start);
+  }
+  to {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+.editor-frame :is(#cropper, #cropper-border, #crop-guides, #crop-backdrop) {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  margin: 0;
+}
+#cropper.has-image {
+  cursor: inherit;
+  --preview-radius: 0;
+}
+#cropper.is-revealing {
+  --corner-start: var(--space-3xl);
+  --corner-morph: upload-corner-morph;
+}
+.editor-frame #crop-backdrop {
+  --corner-length: min(100%, var(--space-2xl));
+  overflow: clip;
+  inset: -3px;
+  width: auto;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow: none;
+}
+.editor-frame #crop-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --handle: linear-gradient(currentColor 0 0);
+  background:
+    var(--handle) top center / var(--corner-length) var(--corner-stroke),
+    var(--handle) bottom center / var(--corner-length) var(--corner-stroke),
+    var(--handle) left center / var(--corner-stroke) var(--corner-length),
+    var(--handle) right center / var(--corner-stroke) var(--corner-length);
+  background-repeat: no-repeat;
+}
+.editor-frame #crop-backdrop::after {
+  content: none;
+}
+.crop-corner {
+  position: absolute;
+  width: var(--corner-length);
+  height: var(--corner-length);
+  border: 0 solid currentColor;
+}
+.crop-corner.top {
+  top: 0;
+  border-top-width: var(--corner-stroke);
+}
+.crop-corner.bottom {
+  bottom: 0;
+  border-bottom-width: var(--corner-stroke);
+}
+.crop-corner.left {
+  left: 0;
+  border-left-width: var(--corner-stroke);
+}
+.crop-corner.right {
+  right: 0;
+  border-right-width: var(--corner-stroke);
+}
+.editor-frame #crop-backdrop::before,
+.crop-corner {
+  color: var(--color-white);
+  transition: color var(--duration-fast);
+}
+.editor-frame
+  #crop-backdrop:is(.is-editing, .is-dragging):has(.is-touching)::before,
+.editor-frame
+  #crop-backdrop:is(.is-editing, .is-dragging):has(.is-touching)
+  .crop-corner:not(.is-touching) {
+  color: var(--color-white-25);
+}
+.crop-corner.is-touching {
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-frame #crop-backdrop::before,
+  .crop-corner {
+    transition: none;
+  }
+}
+#overflow-preview {
+  pointer-events: none;
+  opacity: 0;
+  transition: var(--transition-opacity);
+}
+.editor-frame:has(#crop-backdrop.is-visible) #overflow-preview {
+  opacity: 0.3;
+}
+.editor-frame:has(.is-melting)
+  :is(#overflow-preview, #crop-backdrop, #crop-guides) {
+  visibility: hidden;
+}
+.editor-frame .rotation-guide {
+  left: calc(-1 * var(--space-6xl) - var(--dial-size) / 2);
+}
+.editor-frame:not(:has(#crop-backdrop.is-visible)) .rotation-guide {
+  opacity: 0;
+}
+.container:has(.has-image) .empty-guide:not(.is-leaving) {
+  display: none;
+}
+.empty-guide.is-leaving {
+  inset-block: 0;
+  margin-block: auto;
+}
+#file-name {
+  cursor: pointer;
+}
+.crop-row {
+  gap: var(--space-md);
+}
+.crop-row .range-control {
+  flex: 1;
+  min-width: 0;
+}
+#aspect {
+  display: grid;
+  grid-template-columns: var(--size-control-height) 1fr var(
+      --size-control-height
+    );
+  align-items: center;
+  justify-items: center;
+  height: var(--size-control-height);
+  padding: 0;
+  color: var(--color-white);
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+}
+#aspect-name {
+  justify-self: start;
+  padding-left: var(--space-2xs);
+  opacity: 0.5;
+}
+#aspect:hover,
+#aspect:focus-visible {
+  background: var(--color-white-25);
+}
+#aspect .frame-url-toggle {
+  pointer-events: none;
+}
+#aspect-menu {
+  top: auto;
+  bottom: calc(100% + var(--space-2xs));
+  max-height: min(22rem, 44dvh);
+  overflow-y: auto;
+}
+#aspect-menu [aria-current] {
+  color: var(--color-text-muted);
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#redo-btn svg,
+#turn-left-btn svg {
+  transform: scaleX(-1);
+}
+.buttons {
+  width: 61%;
+}
+@media (max-width: 900px) {
+  .container {
+    grid-template-areas: "info" "preview" "controls";
+  }
+  .container:not(:has(.has-image)) .info {
+    visibility: hidden;
+  }
+  .container:not(:has(.has-image)) .controls {
+    display: none;
+  }
+  .editor-stage {
+    grid-area: preview;
+    justify-self: center;
+    box-sizing: content-box;
+    width: 100%;
+    aspect-ratio: 1;
+    /* Only the faded overflow and handles can extend past the content column. */
+    padding: var(--space-2xl) calc((100vw - 100%) / 2);
+    padding-inline: round(up, (100vw - 100%) / 2, 1px);
+    margin-top: calc(-1 * var(--space-2xl));
+  }
+  .editor-stage:has(.has-image) {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--color-black);
+    max-height: 50dvh;
+  }
+  .editor-frame {
+    width: 100%;
+  }
+  .curve-editor {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .controls {
+    gap: var(--space-3xl);
+  }
+}
+@media (max-width: 520px) {
+  .editor-toolbar {
+    flex-wrap: wrap;
+    gap: var(--space-md);
+  }
+  .buttons {
+    flex: 1;
+    max-width: 65%;
+  }
+}

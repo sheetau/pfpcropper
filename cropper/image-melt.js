@@ -123,7 +123,10 @@ function createRenderer(onLoss) {
       return handle;
     });
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    if (surface.width !== before.width) surface.width = surface.height = before.width;
+    const width = Math.max(before.width, after.width);
+    const height = Math.max(before.height, after.height);
+    if (surface.width !== width) surface.width = width;
+    if (surface.height !== height) surface.height = height;
     gl.viewport(0, 0, surface.width, surface.height);
     const photos = [before, after].map((image, i) => {
       const handle = texture(i + 2, i ? "after" : "before", gl.TEXTURE_2D);
@@ -141,9 +144,10 @@ function createRenderer(onLoss) {
   return { surface, load, draw, release: images => images.forEach(image => gl.deleteTexture(image)) };
 }
 
-function canvas(size) {
+function canvas(width, height = width) {
   const image = document.createElement("canvas");
-  image.width = image.height = size;
+  image.width = width;
+  image.height = height;
   return image;
 }
 
@@ -162,22 +166,24 @@ export function setupImageMelt(area, skipEffects, drawCrop, colorPreview) {
     current = null;
   }
 
-  function capture(size) {
-    const image = canvas(size);
+  function capture() {
+    const ratio = Math.min(devicePixelRatio, MAX_SIDE / Math.max(area.clientWidth, area.clientHeight));
+    const width = Math.max(1, Math.round(area.clientWidth * ratio));
+    const height = Math.max(1, Math.round(area.clientHeight * ratio));
+    const image = canvas(width, height);
     const ctx = image.getContext("2d");
-    if (current) ctx.drawImage(current.surface, 0, 0, size, size);
+    if (current) ctx.drawImage(current.surface, 0, 0, width, height);
     else if (colorPreview.hidden) {
       // Match the browser's downsampling of the unfiltered preview.
       ctx.imageSmoothingQuality = "medium";
-      drawCrop(ctx, size, size);
-    } else ctx.drawImage(colorPreview, 0, 0, size, size);
+      drawCrop(ctx, width, height);
+    } else ctx.drawImage(colorPreview, 0, 0, width, height);
     return image;
   }
 
   function prepare() {
     if (skipEffects.matches || renderer === null || pending || !area.clientWidth) return;
-    const size = Math.min(MAX_SIDE, Math.round(area.clientWidth * devicePixelRatio));
-    const before = capture(size);
+    const before = capture();
     finish();
     pending = before;
   }
@@ -258,7 +264,7 @@ export function setupImageMelt(area, skipEffects, drawCrop, colorPreview) {
       };
     }
     if (!pending) return finish();
-    current = { before: pending, after: capture(pending.width), id: ++sequence };
+    current = { before: pending, after: capture(), id: ++sequence };
     pending = null;
     show(current.before);
     if (sample) analyse();

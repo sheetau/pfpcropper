@@ -40,6 +40,13 @@ export function screenVectorToLocal(imageState, dx, dy) {
   };
 }
 
+export function cornerTouchesImage(view, dx, dy) {
+  const corner = screenVectorToLocal(view, dx, dy);
+  const gapX = view.width / 2 - Math.abs(corner.x + view.localOffsetX);
+  const gapY = view.height / 2 - Math.abs(corner.y + view.localOffsetY);
+  return Math.min(gapX, gapY) <= 1e-7;
+}
+
 export function normalizeRotation(value) {
   return Math.max(-180, Math.min(180, value));
 }

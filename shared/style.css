@@ -80,6 +80,7 @@
   --position-center: 50%;
   --duration-fast: 0.2s;
   --duration-medium: 0.5s;
+  --ease-tool-transition: cubic-bezier(.25, .65, .25, 1);
   --duration-shine: 2s;
   --ease-out: ease-out;
   --ease-shine: cubic-bezier(0.5, 0, 1, 1);
@@ -106,7 +107,7 @@
   :is(#cropper, #icon-preview, #initial-drop:not([hidden])) {
     view-transition-name: upload;
   }
-  :is(.container, #initial-drop:not([hidden])) > .upload-pulse {
+  :is(.container, .editor-frame, #initial-drop:not([hidden])) > .upload-pulse {
     view-transition-name: upload-light;
   }
   #initial-drop:not([hidden]) .upload-prompt {
@@ -134,7 +135,7 @@
 }
 ::view-transition-group(*) {
   animation-duration: var(--duration-medium);
-  animation-timing-function: cubic-bezier(.25, .65, .25, 1);
+  animation-timing-function: var(--ease-tool-transition);
 }
 /* The title stays live throughout the transition. Only its position moves. */
 ::view-transition-old(tool-title) {
@@ -406,6 +407,7 @@ kbd.is-pressed {
   overflow: visible;
 }
 .merger-avatar,
+.editor-avatar,
 .ico-avatar,
 .cropper-avatar {
   display: inline-flex;
@@ -431,10 +433,19 @@ kbd.is-pressed {
 }
 
 @media (max-width: 900px) {
+  .page-title-group {
+    --size-icon-md: var(--size-icon-xs);
+  }
   .page-title-group a {
-    gap: var(--space-sm);
-    padding-inline: var(--space-md);
+    gap: var(--space-2xs);
+    padding-inline: var(--space-xs);
     font-size: var(--text-sm);
+  }
+}
+@media (max-width: 340px) {
+  .page-title-group a {
+    padding-inline: var(--space-3xs);
+    font-size: var(--text-xs);
   }
 }
 
@@ -569,7 +580,8 @@ kbd.is-pressed {
 .export-actions button + button:last-child {
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
-.export-actions svg {
+.export-actions svg,
+.export-actions .transfer-mark {
   width: var(--size-icon-xs);
   height: var(--size-icon-xs);
 }

@@ -6,7 +6,7 @@ import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
 import { canvasToImageBlob, downloadBlob } from "../shared/image-export.js";
 import { setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
-import { receiveCrop } from "../shared/crop-transfer.js";
+import { receiveImage } from "../shared/image-transfer.js";
 import { setupSizeControls } from "./size-controls.js";
 import { getScaleTargets, setupScale } from "./scale.js";
 import { createIco, encodeDib } from "./ico.js";
@@ -300,7 +300,7 @@ export function mount() {
     },
   });
 
-  receiveCrop(loadInitialFile);
+  receiveImage("cropper", loadInitialFile);
   onLeave(cancelConversion);
   fileName.addEventListener("click", removeImage);
   downloadBtn.addEventListener("click", () => {

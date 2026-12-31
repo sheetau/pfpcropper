@@ -122,8 +122,10 @@ export function setupCurveEditor(editor, onChange) {
   });
   graph.addEventListener("lostpointercapture", cancelDrag);
   graph.addEventListener("pointercancel", cancelDrag);
+  graph.addEventListener("dragcancel", cancelDrag);
   function cancelDrag(event) {
     if (event.pointerId !== drag?.id) return;
+    event.preventDefault();
     selected = drag.originalSelection;
     change(drag.original);
     drag = null;

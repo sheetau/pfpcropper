@@ -87,6 +87,16 @@
             <span class="tool-name">PFP Cropper</span>
           </a>
           <a
+            id="image-editor-link"
+            class="page-switcher"
+            href="../imageeditor/"
+            aria-label="Image Editor"
+            data-tooltip="Image Editor"
+          >
+            <img class="editor-avatar" src="../assets/icons/editor-mark.svg" alt="" />
+            <span class="tool-name">Editor</span>
+          </a>
+          <a
             id="page-title"
             class="page-title-link"
             href="./"
@@ -266,6 +276,14 @@
               <svg class="error-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <use href="../assets/icons/controls.svg#copy-error" />
               </svg>
+            </button>
+            <button
+              type="button"
+              id="send-to-editor-btn"
+              aria-label="Open in Image Editor in a new tab"
+              data-tooltip="Open in Image Editor"
+            >
+              <img class="transfer-mark" src="../assets/icons/editor-mark.svg" alt="" />
             </button>
           </div>
           <button

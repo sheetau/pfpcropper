@@ -7,10 +7,10 @@ const REPEAT_INTERVAL = 700;
 
 // Snapshots contain edit settings and references to immutable image assets.
 // Keep one reference count per asset, irrespective of how many edits use it.
-export function createEditHistory({ capture, restore, bytes, release }) {
+export function createEditHistory({ capture, restore, bytes, release, onChange }) {
   const entries = [];
   const references = new Map();
-  const pointers = new Set();
+  const pointers = new Map();
   let cursor = -1, retainedBytes = 0, pending = null, restoring = false;
   let lastKey, lastTime = 0;
 
@@ -60,6 +60,7 @@ export function createEditHistory({ capture, restore, bytes, release }) {
       remove(cursor, 1);
       cursor--;
       lastKey = null;
+      onChange?.(cursor > 0, false);
       return;
     }
     next.operation = key;
@@ -78,6 +79,7 @@ export function createEditHistory({ capture, restore, bytes, release }) {
     lastKey = merge ? key : null;
     lastTime = now;
     trim();
+    onChange?.(cursor > 0, false);
   }
 
   function flush() {
@@ -94,22 +96,47 @@ export function createEditHistory({ capture, restore, bytes, release }) {
     }
   }
 
-  function travel(delta) {
-    flush();
-    const next = cursor + delta;
-    if (next < 0 || next >= entries.length) return;
+  function restoreEntry(entry) {
     restoring = true;
     try {
-      restore(entries[next]);
-      cursor = next;
-      lastKey = null;
-      trim();
+      restore(entry);
     } finally {
       restoring = false;
     }
   }
 
-  listen(window, "pointerdown", e => pointers.add(e.pointerId), true);
+  function travel(delta) {
+    flush();
+    const next = cursor + delta;
+    if (next < 0 || next >= entries.length) return;
+    restoreEntry(entries[next]);
+    cursor = next;
+    lastKey = null;
+    trim();
+    onChange?.(cursor > 0, cursor < entries.length - 1);
+  }
+
+  listen(window, "pointerdown", e => pointers.set(e.pointerId, e.target), true);
+  listen(window, "gotpointercapture", e => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e.target);
+  }, true);
+  // A control can stop tracking without waiting for pointerup. Roll back the
+  // entire pending edit, including derived state such as a rotation pivot.
+  listen(window, "keydown", event => {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || !pointers.size) return;
+    let handled = false;
+    for (const [pointerId, target] of pointers) {
+      const cancel = new PointerEvent("dragcancel", { bubbles: true, cancelable: true, pointerId });
+      if (!target.dispatchEvent(cancel)) handled = true;
+    }
+    if (!handled) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (pending === null) return;
+    pending = null;
+    const original = entries[cursor];
+    if (!sameState(original, capture())) restoreEntry(original);
+  }, true);
   function endPointer(e) {
     pointers.delete(e.pointerId);
     if (!pointers.size) flush();
@@ -130,5 +157,5 @@ export function createEditHistory({ capture, restore, bytes, release }) {
       entries[cursor].settings = capture().settings;
     }
   }
-  return { record, amend, discardPending() { pending = null; } };
+  return { record, amend, discardPending() { pending = null; }, undo: () => travel(-1), redo: () => travel(1) };
 }

@@ -8,7 +8,7 @@ export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
   const arc = dial.querySelector(".rotation-arc");
   const setReading = setupOdometer(dial.querySelector(".rotation-value"), "°");
   const pointers = new Set();
-  let timer;
+  let timer, pinned = false;
 
   function setAngle(angle) {
     dial.classList.toggle("is-visible", angle !== 0);
@@ -25,14 +25,15 @@ export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
 
   function updateVisibility() {
     if (!pointers.size && !timer) {
-      surface.classList.remove("is-visible");
+      surface.classList.remove("is-editing");
+      surface.classList.toggle("is-visible", pinned);
       setSnaps();
     }
   }
 
   function changed(snaps) {
     setSnaps(snaps);
-    surface.classList.add("is-visible");
+    surface.classList.add("is-visible", "is-editing");
     clearTimeout(timer);
     timer = setTimeout(() => {
       timer = 0;
@@ -48,11 +49,12 @@ export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
   }
 
   for (const control of controls) {
+    control.addEventListener("dragcancel", reset);
     control.addEventListener("pointerdown", event => {
       if (!hasImage() || event.button !== 0) return;
       pointers.add(event.pointerId);
       setSnaps();
-      surface.classList.add("is-visible");
+      surface.classList.add("is-visible", "is-editing");
     });
   }
   function release(event) {
@@ -63,5 +65,10 @@ export function setupEditBackdrop({ surface, guides, controls, hasImage }) {
   listen(window, "pointercancel", release, true);
   listen(window, "blur", reset);
 
-  return { changed, reset, setSnaps, setAngle };
+  function pin(value) {
+    pinned = value;
+    reset();
+  }
+
+  return { changed, reset, setSnaps, setAngle, pin };
 }

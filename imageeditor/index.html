@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="google-site-verification"
+      content="CbYcYiYRBtqbBzRcFrgow4wD0aZR5AceysXb3puyV5M"
+    />
+    <title>Image Editor – Crop, Rotate and Adjust Colors</title>
+    <meta name="description" content="Edit a photo at its original size or crop to any aspect ratio. Rotate, flip, apply filters and edit the tone curve in your browser." />
+    <link rel="canonical" href="https://sheetau.github.io/pfpcropper/imageeditor/" />
+    <link rel="icon" type="image/svg+xml" href="../assets/icons/editor-favicon.svg" />
+    <meta property="og:title" content="Image Editor" />
+    <meta property="og:description" content="Crop, rotate, filter and adjust a single image in your browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sheetau.github.io/pfpcropper/imageeditor/" />
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-T2XVRM7D37"
+    ></script>
+    <script defer src="../shared/analytics.js"></script>
+    <link
+      rel="preload"
+      href="../assets/fonts/iosevka-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="script"
+      crossorigin
+      media="(hover: hover) and (pointer: fine)"
+      href="../shared/liquid-glass.min.js"
+    />
+    <link rel="stylesheet" href="../shared/style.css" />
+    <link rel="stylesheet" href="../shared/upload-pulse.css" />
+    <link rel="stylesheet" data-tool-style href="../shared/tool-layout.css" />
+    <link
+      rel="stylesheet"
+      data-tool-style
+      href="../shared/editor-controls.css"
+    />
+    <link rel="stylesheet" data-tool-style href="../cropper/style.css" />
+    <link rel="stylesheet" data-tool-style href="./style.css" />
+  </head>
+  <body>
+    <main class="image-editor">
+      <div
+        id="glass-root"
+        class="header-row u-flex u-between u-center u-wrap u-full"
+      >
+        <div class="page-title-group" data-lg-segmented>
+          <a
+            id="cropper-link"
+            class="page-switcher"
+            href="../"
+            data-tooltip="PFP Cropper"
+          >
+            <span class="cropper-avatar" aria-hidden="true">
+              <img src="../assets/icons/cropper-mark.svg" alt="" />
+            </span>
+            <span class="tool-name">PFP Cropper</span>
+          </a>
+          <a id="page-title" class="page-title-link" href="./" aria-current="page" aria-label="Reset Image Editor">
+            <img class="editor-avatar" src="../assets/icons/editor-mark.svg" alt="" />
+            <h1 class="tool-name" aria-label="Image Editor">Editor</h1>
+          </a>
+          <a
+            id="image-merger-link"
+            class="page-switcher"
+            href="../imagemerger/"
+            aria-label="Image Merger"
+            data-tooltip="Image Merger"
+          >
+            <img
+              class="merger-avatar"
+              src="../assets/icons/merger-mark.svg"
+              alt=""
+            />
+            <span class="tool-name">Merger</span>
+          </a>
+          <a
+            id="ico-converter-link"
+            class="page-switcher"
+            href="../icoconverter/"
+            aria-label="ICO Converter"
+            data-tooltip="ICO Converter"
+          >
+            <img class="ico-avatar" src="../assets/icons/ico-mark.svg" alt="" />
+            <span class="tool-name">ICO</span>
+          </a>
+        </div>
+        <nav
+          data-lg-ignore
+          id="links"
+          class="u-flex"
+          aria-label="Related links"
+        >
+          <a
+            class="brand-link towavue"
+            href="https://sheetau.github.io/towavue/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tooltip="The fastest modern media viewer built in Rust for images, video, and audio."
+          >
+            <span class="metal-badge" aria-hidden="true"></span>
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#towavue" />
+            </svg>
+            <span>towavue</span>
+          </a>
+          <a
+            class="brand-link monapad"
+            href="https://sheetau.github.io/monapad/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tooltip="The text editor that thinks like a code editor"
+          >
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#monapad" />
+            </svg>
+            <span>Monapad</span>
+          </a>
+          <a
+            class="brand-link github"
+            href="https://github.com/sheetau/pfpcropper"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub"
+            data-tooltip="GitHub"
+          >
+            <svg aria-hidden="true">
+              <use href="../assets/icons/controls.svg#github" />
+            </svg>
+          </a>
+        </nav>
+      </div>
+      <div class="container u-flex">
+        <div class="editor-stage u-relative u-flex u-center">
+          <div class="editor-frame u-relative">
+            <canvas id="overflow-preview" class="u-absolute" aria-hidden="true"></canvas>
+            <div
+              id="cropper"
+              class="cropper-area u-relative u-flex u-center u-overflow-hidden u-clickable"
+            >
+              <button
+                type="button"
+                id="upload-prompt"
+                class="upload-prompt u-fill u-center"
+                data-tooltip="Open or paste an image"
+                data-keys="Ctrl+O / Ctrl+V"
+              >
+                <svg aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#arrow-up-from-line" />
+                </svg>
+                <span>Drop or click to upload image</span>
+                <small>PNG, JPEG, WebP &amp; more</small>
+              </button>
+              <div class="crop-surface">
+                <canvas id="color-preview" class="u-absolute u-fill" aria-label="Edited image"></canvas>
+              </div>
+            </div>
+            <div id="cropper-border" class="upload-pulse" aria-hidden="true"></div>
+            <div id="crop-backdrop" class="u-absolute" aria-hidden="true">
+              <span class="crop-corner top left"></span>
+              <span class="crop-corner top right"></span>
+              <span class="crop-corner bottom left"></span>
+              <span class="crop-corner bottom right"></span>
+            </div>
+            <div id="crop-guides" class="snap-guides u-absolute" aria-hidden="true">
+              <span data-snap="-1"></span>
+              <span data-snap="0"></span>
+              <span data-snap="1"></span>
+              <div class="rotation-guide">
+                <svg viewBox="-24 -24 48 48" fill="none" stroke="currentColor">
+                  <path
+                    class="rotation-track"
+                    d="M0 23 A23 23 0 0 1 0 -23"
+                    vector-effect="non-scaling-stroke"
+                  />
+                  <path class="rotation-arc" vector-effect="non-scaling-stroke" />
+                </svg>
+                <span class="rotation-value"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="empty-guide u-flex u-column u-between" aria-label="Image editor guide">
+          <ol class="crop-steps" aria-label="How to edit an image">
+            <li>Drop, open, or paste an image.</li>
+            <li>Adjust colors, curves, or filters.</li>
+            <li>Drag to crop or pan. Drag an edge to resize or drag outside to rotate.</li>
+            <li>Download, copy, or open in Image Merger.</li>
+          </ol>
+          <section aria-labelledby="shortcut-heading">
+            <h2 id="shortcut-heading">Prefer the keyboard?</h2>
+            <dl class="shortcut-list">
+              <div data-chords="Ctrl+O Ctrl+S">
+                <dt><kbd>Ctrl</kbd> +</dt>
+                <dd><kbd>O</kbd> Open · <kbd>S</kbd> Save PNG</dd>
+              </div>
+              <div data-chords="Ctrl+C Ctrl+V">
+                <dt><kbd>Ctrl</kbd> +</dt>
+                <dd><kbd>C</kbd> Copy · <kbd>V</kbd> Paste</dd>
+              </div>
+              <div data-chords="Ctrl+Z Ctrl+Shift+Z">
+                <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt>
+                <dd>Undo · add <kbd>Shift</kbd> to redo</dd>
+              </div>
+              <div data-chords="Delete">
+                <dt><kbd>Delete</kbd></dt>
+                <dd>Remove image</dd>
+              </div>
+              <div data-chords="W A S D Shift+W Shift+A Shift+S Shift+D">
+                <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt>
+                <dd>Pan 10px · <kbd>Shift</kbd> for 1px</dd>
+              </div>
+              <div data-chords="Z X Shift+Z Shift+X">
+                <dt><kbd>Z</kbd> / <kbd>X</kbd></dt>
+                <dd>Zoom ±20% · <kbd>Shift</kbd> for 5%</dd>
+              </div>
+              <div data-chords="R Shift+R">
+                <dt><kbd>R</kbd></dt>
+                <dd>Rotate 1°</dd>
+              </div>
+              <div data-chords="Q E">
+                <dt><kbd>Q</kbd> / <kbd>E</kbd></dt>
+                <dd>Rotate 90° left / right</dd>
+              </div>
+              <div data-chords="H V">
+                <dt><kbd>H</kbd> / <kbd>V</kbd></dt>
+                <dd>Flip horizontally / vertically</dd>
+              </div>
+              <div data-chords="C 0">
+                <dt><kbd>C</kbd> / <kbd>0</kbd></dt>
+                <dd>Center image / reset edits</dd>
+              </div>
+              <div data-chords="F K Escape">
+                <dt><kbd>F</kbd> / <kbd>K</kbd></dt>
+                <dd>Toggle frame / choose ratio</dd>
+              </div>
+              <div data-chords="G Shift+G">
+                <dt><kbd>G</kbd></dt>
+                <dd>Next filter</dd>
+              </div>
+              <div data-chords="← → Shift+← Shift+→">
+                <dt><kbd>←</kbd> / <kbd>→</kbd></dt>
+                <dd>Strength ±5 · <kbd>Shift</kbd> for 1</dd>
+              </div>
+              <div data-chords="U T Shift+U Shift+T">
+                <dt><kbd>U</kbd> / <kbd>T</kbd></dt>
+                <dd>Saturation / warmth +5</dd>
+              </div>
+            </dl>
+            <p class="shortcut-note">
+              Hold <kbd>Shift</kbd> to draw a square, keep proportions or snap while panning.
+              <kbd>Alt</kbd> resizes from the center. Combine both to scale all sides.
+            </p>
+            <p class="shortcut-note">
+              Scroll to zoom the image with the frame visible, or the preview with it hidden.
+              Press <kbd>Esc</kbd> to cancel a drag.
+              <kbd>Shift</kbd> reverses rotation, preset order, and color keys.
+              Use <kbd class="command-key">⌘</kbd> for <kbd>Ctrl</kbd> on Mac.
+            </p>
+          </section>
+        </aside>
+        <div class="side u-flex u-column u-between">
+          <div class="info u-full">
+            <p id="file-name" class="u-flex u-full" data-keys="Delete">
+              <span id="file-stem">...</span><span id="file-extension"></span>
+            </p>
+            <div id="description">
+              <p class="u-flex u-between">
+                <span>Dimensions</span><span id="dimensions"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Size</span><span id="size"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Crop dimensions</span><span id="c-dimensions"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>Crop center</span><span id="c-position"></span>
+              </p>
+              <p class="u-flex u-between">
+                <span>PNG size</span><span id="c-size"></span>
+              </p>
+            </div>
+          </div>
+          <div class="controls u-full u-flex u-column">
+            <section id="filter-panel" class="control u-flex u-column" aria-label="Filters">
+              <div class="filter-carousel selection-frame u-relative">
+                <div
+                  class="filter-gallery u-fill u-relative"
+                  role="listbox"
+                  aria-label="Filter presets"
+                  data-tooltip="Next / previous filter"
+                  data-keys="G / Shift+G"
+                  aria-orientation="horizontal"
+                  tabindex="0"
+                ></div>
+              </div>
+              <div id="filter-name" class="u-flex u-center"></div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <input
+                  class="u-absolute u-fill u-clickable"
+                  type="range"
+                  id="filter-strength"
+                  aria-label="Strength"
+                  data-tooltip="Filter strength ±5% (Shift for 1%)"
+                  data-keys="← / →"
+                  min="0"
+                  max="100"
+                  value="100"
+                  disabled
+                />
+              </div>
+              <button id="filter-retry" type="button" hidden>
+                Couldn’t load filters. Retry
+              </button>
+            </section>
+            <section id="color-panel" class="control" aria-label="Color">
+              <div class="curve-editor u-control-bg u-relative u-radius-sm">
+                <div
+                  class="curve-graph"
+                  tabindex="0"
+                  role="group"
+                  aria-label="RGB tone curve"
+                  aria-describedby="curve-help"
+                  data-tooltip="RGB tone curve&#10;Shadows → midtones → highlights&#10;Click to add a point. Drag up to lighten or down to darken.&#10;Drag an interior point outside to remove it."
+                >
+                  <svg
+                    class="curve-grid"
+                    viewBox="0 0 4 4"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M1 0v4 M3 0v4 M0 1h4 M0 3h4" />
+                    <path class="curve-midline" d="M2 0v4 M0 2h4" />
+                  </svg>
+                  <svg
+                    class="curve-plot"
+                    viewBox="0 0 255 255"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path class="curve-diagonal" d="M0 255 255 0" />
+                    <polyline class="curve-line" />
+                    <g class="curve-points"></g>
+                  </svg>
+                </div>
+                <p class="visually-hidden" id="curve-help">
+                  Click to add a point. Drag an interior point outside to remove
+                  it. Use [ and ] to select, arrow keys to move, Insert to add,
+                  or Delete to remove.
+                </p>
+              </div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <svg class="u-icon-sm" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#droplet" />
+                </svg>
+                <input
+                  type="range"
+                  id="saturation-range"
+                  data-tooltip="Saturation ±5&#10;Arrow keys (Shift for 1)"
+                  data-keys="U / Shift+U&#10;← / →"
+                  name="saturation"
+                  aria-label="Saturation"
+                  class="u-absolute u-fill u-clickable"
+                  min="-100"
+                  max="100"
+                  value="0"
+                  disabled
+                />
+              </div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <svg class="u-icon-sm" aria-hidden="true">
+                  <use href="../assets/icons/controls.svg#thermometer" />
+                </svg>
+                <input
+                  type="range"
+                  id="warmth-range"
+                  data-tooltip="Warmth ±5&#10;Arrow keys (Shift for 1)"
+                  data-keys="T / Shift+T&#10;← / →"
+                  name="warmth"
+                  aria-label="Warmth"
+                  class="u-absolute u-fill u-clickable"
+                  min="-100"
+                  max="100"
+                  value="0"
+                  disabled
+                />
+              </div>
+            </section>
+            <section id="crop-panel" class="control u-flex u-column" aria-label="Crop">
+              <div class="crop-row u-flex">
+                <div class="frame-url-select u-relative">
+                  <button type="button" id="aspect"
+                    class="u-full u-control-bg u-radius-sm u-transition-bg"
+                    aria-expanded="false" aria-controls="aspect-menu"
+                    data-tooltip="Crop aspect ratio" data-keys="K">
+                    <svg class="u-icon-sm" aria-hidden="true"><use href="../assets/icons/controls.svg#crop" /></svg>
+                    <span id="aspect-name">Original</span>
+                    <span class="frame-url-toggle u-icon-button">
+                      <svg class="u-icon-sm" aria-hidden="true"><use href="../assets/icons/controls.svg#chevron-down" /></svg>
+                    </span>
+                  </button>
+                  <div id="aspect-menu" class="popup-menu" inert></div>
+                </div>
+                <div
+                  class="action-group u-flex u-control-bg u-radius-sm u-overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    id="flip-h-btn"
+                    data-keys="H"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    data-tooltip="Flip Horizontal"
+                    aria-label="Flip Horizontal"
+                  >
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use
+                        href="../assets/icons/controls.svg#triangles-centerline-dashed-vertical"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    id="flip-v-btn"
+                    data-keys="V"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    data-tooltip="Flip Vertical"
+                    aria-label="Flip Vertical"
+                  >
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use
+                        href="../assets/icons/controls.svg#triangles-centerline-dashed-horizontal"
+                      />
+                    </svg>
+                  </button>
+                </div>
+                <div class="action-group u-flex u-control-bg u-radius-sm u-overflow-hidden">
+                  <button type="button" id="turn-left-btn" class="icon-btn u-icon-button u-transition-bg"
+                    data-keys="Q" data-tooltip="Rotate left 90°" aria-label="Rotate left 90°">
+                    <svg class="u-icon-sm" aria-hidden="true"><use href="../assets/icons/controls.svg#rotate-cw" /></svg>
+                  </button>
+                  <button type="button" id="turn-right-btn" class="icon-btn u-icon-button u-transition-bg"
+                    data-keys="E" data-tooltip="Rotate right 90°" aria-label="Rotate right 90°">
+                    <svg class="u-icon-sm" aria-hidden="true"><use href="../assets/icons/controls.svg#rotate-cw" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div
+                class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+              >
+                <input
+                  class="u-absolute u-fill u-clickable"
+                  type="range"
+                  id="rotation-range"
+                  data-tooltip="Rotate"
+                  data-keys="R / Shift+R"
+                  aria-label="Rotation"
+                  min="-180"
+                  max="180"
+                  value="0"
+                  disabled
+                />
+              </div>
+              <div class="crop-row u-flex">
+                <div
+                  class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden"
+                >
+                  <input
+                    class="u-absolute u-fill u-clickable"
+                    type="range"
+                    id="zoom-range"
+                    data-tooltip="Zoom the image inside the crop&#10;Scroll with the frame visible"
+                    data-keys="Z / X"
+                    aria-label="Image zoom"
+                    min="100"
+                    max="1000"
+                    value="100"
+                    disabled
+                  />
+                </div>
+                <div class="action-group u-flex u-control-bg u-radius-sm">
+                  <button
+                    type="button"
+                    id="center-btn"
+                    data-keys="C&#10;W A S D&#10;Shift"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    data-tooltip="Center image&#10;Pan 10px (Shift for 1px)&#10;Snap while dragging"
+                    aria-label="Center image"
+                    disabled
+                  >
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 14.33 14.33"
+                      aria-hidden="true"
+                    >
+                      <use href="../assets/icons/controls.svg#center-image" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="range-control u-relative u-control-bg u-radius-sm u-overflow-hidden">
+                <input
+                  class="u-absolute u-fill u-clickable"
+                  type="range"
+                  id="preview-zoom-range"
+                  data-tooltip="Zoom the preview without changing the crop&#10;Scroll with the frame hidden"
+                  data-keys="Z / X"
+                  aria-label="Preview zoom"
+                  min="10"
+                  max="100"
+                  value="100"
+                  disabled
+                />
+              </div>
+            </section>
+            <div class="editor-toolbar u-flex u-between">
+              <div class="crop-row u-flex">
+                <div class="action-group u-flex u-control-bg u-radius-sm">
+                  <button type="button" id="undo-btn" class="icon-btn u-icon-button u-transition-bg"
+                    data-keys="Ctrl+Z" data-tooltip="Undo" aria-label="Undo" disabled>
+                    <svg class="u-icon-sm" aria-hidden="true"><use href="../assets/icons/controls.svg#undo-2" /></svg>
+                  </button>
+                  <button type="button" id="redo-btn" class="icon-btn u-icon-button u-transition-bg"
+                    data-keys="Ctrl+Shift+Z" data-tooltip="Redo" aria-label="Redo" disabled>
+                    <svg class="u-icon-sm" aria-hidden="true"><use href="../assets/icons/controls.svg#undo-2" /></svg>
+                  </button>
+                </div>
+                <div class="action-group u-flex u-control-bg u-radius-sm">
+                  <button
+                    type="button"
+                    id="reset-btn"
+                    data-keys="0"
+                    class="icon-btn u-icon-button u-transition-bg"
+                    data-tooltip="Reset edits"
+                    aria-label="Reset edits"
+                    disabled
+                  >
+                    <svg
+                      class="u-icon-sm"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="../assets/icons/controls.svg#refresh-ccw" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="buttons u-flex">
+                <div class="export-actions">
+                  <button
+                    type="button"
+                    id="download-btn"
+                    data-keys="Ctrl+S"
+                    disabled
+                    aria-label="Download"
+                  >
+                    Download
+                  </button>
+                  <button
+                    type="button"
+                    id="copy-btn"
+                    data-keys="Ctrl+C"
+                    disabled
+                    aria-label="Copy image"
+                    data-tooltip="Copy image"
+                  >
+                    <svg
+                      class="copy-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="../assets/icons/controls.svg#copy" />
+                    </svg>
+                    <svg
+                      class="check-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="../assets/icons/controls.svg#check" />
+                    </svg>
+                    <svg
+                      class="error-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <use href="../assets/icons/controls.svg#copy-error" />
+                    </svg>
+                  </button>
+                  <button type="button" id="send-to-merger-btn" disabled
+                    aria-label="Open in Image Merger in a new tab" data-tooltip="Open in Image Merger">
+                    <img class="transfer-mark" src="../assets/icons/merger-mark.svg" alt="" />
+                  </button>
+                </div>
+                <span
+                  id="image-copy-status"
+                  class="visually-hidden"
+                  role="status"
+                  aria-live="polite"
+                ></span>
+                <button
+                  type="button"
+                  id="new-file-btn"
+                  data-keys="Ctrl+O"
+                  class="new-file-button"
+                  aria-label="New file"
+                  data-tooltip="New file"
+                >
+                  <svg aria-hidden="true">
+                    <use href="../assets/icons/controls.svg#new-file" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <input type="file" id="file-input" accept="image/*" />
+
+    <script type="module" src="../shared/app.js"></script>
+  </body>
+</html>

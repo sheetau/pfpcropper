@@ -91,7 +91,7 @@ function lensLogo(scene, link, muted, fade = false) {
     link.append(canvas);
   }
   const ctx = canvas.getContext("2d");
-  const live = link.hasAttribute("aria-current") && !logo.matches(".ico-avatar");
+  const live = link.hasAttribute("aria-current") && !logo.matches(".ico-avatar, .editor-avatar");
   let face, previous, start;
   const created = performance.now();
   if (fade) {

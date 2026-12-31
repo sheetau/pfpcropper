@@ -18,6 +18,7 @@ function canScroll(target) {
 }
 
 export function setupFilterCarousel(gallery, tiles, { select, paintTile, syncPreviews }) {
+  const wheelTarget = gallery.closest(".image-editor #filter-panel") ?? window;
   const last = tiles.length - 1;
   const clamp = value => Math.max(0, Math.min(last, value));
   let position = 0, target = 0, frame = 0, lastTime;
@@ -53,10 +54,10 @@ export function setupFilterCarousel(gallery, tiles, { select, paintTile, syncPre
   watch(new ResizeObserver(([entry]) => {
     ({ width, height: side } = entry.contentRect);
     if (!width || !side) {
-      window.removeEventListener("wheel", onWheel);
+      wheelTarget.removeEventListener("wheel", onWheel);
       return;
     }
-    listen(window, "wheel", onWheel, { passive: false });
+    listen(wheelTarget, "wheel", onWheel, { passive: false });
     pitch = Math.min(width, side + parseFloat(getComputedStyle(gallery).columnGap));
     half = Math.asin(Math.min(1, side / width));
     step = 2 * Math.asin(pitch / width);
@@ -109,7 +110,7 @@ export function setupFilterCarousel(gallery, tiles, { select, paintTile, syncPre
     const edge = clamp(position);
     const pull = position - edge;
     const start = edge + pull / (1 - Math.abs(pull) / PULL_LIMIT);
-    gesture = { id: event.pointerId, x: event.clientX, start };
+    gesture = { id: event.pointerId, x: event.clientX, start, original: target };
     event.target.setPointerCapture(event.pointerId);
   });
   gallery.addEventListener("pointermove", event => {
@@ -133,6 +134,12 @@ export function setupFilterCarousel(gallery, tiles, { select, paintTile, syncPre
   gallery.addEventListener("pointerup", release);
   gallery.addEventListener("pointercancel", release);
   gallery.addEventListener("lostpointercapture", release);
+  gallery.addEventListener("dragcancel", event => {
+    if (event.pointerId !== gesture?.id) return;
+    event.preventDefault();
+    dragged = true;
+    choose(gesture.original);
+  });
   gallery.addEventListener("click", event => {
     if (dragged && event.detail) return;
     const index = tiles.indexOf(event.target);

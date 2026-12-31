@@ -11,12 +11,8 @@ export function setupColorControls(inputs, onChange) {
     onChange(settings, "curve");
   });
   const updates = inputs.map(input => {
-    const update = setupRangeControl(input, "", [0]);
-    let usingKeyboard = false;
-    input.addEventListener("keydown", () => { usingKeyboard = true; });
-    input.addEventListener("pointerdown", () => { usingKeyboard = false; });
-    input.addEventListener("input", event => {
-      if (!event.detail?.source && !usingKeyboard && Math.abs(input.valueAsNumber) <= ZERO_SNAP_DISTANCE) input.value = "0";
+    const update = setupRangeControl(input, "", [0], ZERO_SNAP_DISTANCE);
+    input.addEventListener("input", () => {
       if (settings[input.name] === input.valueAsNumber) return;
       settings = { ...settings, [input.name]: input.valueAsNumber };
       update();

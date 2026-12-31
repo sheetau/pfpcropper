@@ -8,9 +8,10 @@ const links = [...bar.querySelectorAll("a")];
 const routes = new Map(links.map((link, index) => [link.pathname, index]));
 const routeFor = url => routes.get(url.pathname.replace(/\/index\.html$/, "/"));
 // The loaders follow the same order as the persistent title links.
-const [cropper, merger] = links;
+const [cropper, , merger] = links;
 const modules = [
   () => import("../cropper/main.js"),
+  () => import("../imageeditor/main.js"),
   () => import("../imagemerger/main.js"),
   () => import("../icoconverter/main.js"),
 ];
@@ -158,7 +159,7 @@ function move(element, placeholder) {
 
 function replaceLogo(link, logo) {
   const previous = link.firstElementChild;
-  if (logo.matches(".ico-avatar")) return;
+  if (logo.matches(".ico-avatar, .editor-avatar")) return;
   const image = logo.matches("img") ? logo : logo.querySelector("img");
   if (image) image.src = image.src;
   if (glassScene || reduced.matches) {

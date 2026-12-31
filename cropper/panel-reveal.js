@@ -133,7 +133,7 @@ export function setupPanelReveal(cropper, skipEffects) {
   const fieldImage = new Image();
   const useOriginal = new URLSearchParams(location.search).get("wave") === "original";
   let original;
-  const container = cropper.parentElement;
+  const container = cropper.closest(".container");
   const guide = container.querySelector(".empty-guide");
   const editor = container.querySelector(".side");
   let cleanup;

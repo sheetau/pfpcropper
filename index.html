@@ -121,6 +121,16 @@
             <h1 class="tool-name">PFP Cropper</h1>
           </a>
           <a
+            id="image-editor-link"
+            class="page-switcher"
+            href="./imageeditor/"
+            aria-label="Image Editor"
+            data-tooltip="Image Editor"
+          >
+            <img class="editor-avatar" src="./assets/icons/editor-mark.svg" alt="" />
+            <span class="tool-name">Editor</span>
+          </a>
+          <a
             id="image-merger-link"
             class="page-switcher"
             href="./imagemerger/"
@@ -354,7 +364,7 @@
                 <span>Crop dimensions</span><span id="c-dimensions"></span>
               </p>
               <p class="u-flex u-between">
-                <span>Crop position</span><span id="c-position"></span>
+                <span>Crop center</span><span id="c-position"></span>
               </p>
               <p class="u-flex u-between">
                 <span>Crop size</span><span id="c-size"></span>
@@ -863,9 +873,7 @@
                     aria-label="Open in ICO Converter in a new tab"
                     data-tooltip="Open in ICO Converter"
                   >
-                    <svg aria-hidden="true">
-                      <use href="./assets/icons/controls.svg#send-to-ico" />
-                    </svg>
+                    <img class="transfer-mark" src="./assets/icons/ico-mark.svg" alt="" />
                   </button>
                 </div>
                 <span

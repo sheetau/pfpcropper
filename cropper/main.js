@@ -7,24 +7,24 @@ import { setupCropShortcuts } from "./shortcuts.js";
 import { downloadBlob } from "../shared/image-export.js";
 import { setupEditBackdrop } from "./edit-backdrop.js";
 import { DRAG_SNAP_DISTANCE } from "../shared/snap-guides.js";
-import { createPreviewRenderer } from "./previews.js";
+import { createPreviewRenderer, drawCropView } from "./previews.js";
 import { formatFileSize, setupImageInput, updateSourceInfo } from "../shared/image-input.js";
 import { setupRangeControl } from "../shared/range-control.js";
 import { ZOOM_STEP } from "../shared/range-steps.js";
 import { setupImageCopy } from "../shared/image-copy.js";
-import { openInIco } from "../shared/crop-transfer.js";
+import { sendImage } from "../shared/image-transfer.js";
 import { createColorTransform } from "./color-adjustments.js";
 import { setupFilterControls } from "./filter-controls.js";
-import { applyFilter, blendFilter } from "./filter-lut.js";
 import { setupEditTabs } from "./edit-tabs.js";
 import { setupColorControls } from "./color-controls.js";
 import { setupPanelReveal } from "./panel-reveal.js";
 import { setupImageMelt } from "./image-melt.js";
-import { encodeCrop } from "./image-export.js";
+import { createPixelTransform, encodeCrop } from "./image-export.js";
 import { setupFramePresets } from "./frame-presets.js";
 import { getSquirclePath } from "./preview-shape.js";
 import {
   clampImageState,
+  cornerTouchesImage,
   getBaseImageSize,
   getCropPositionInSource,
   getCropHalfExtent,
@@ -32,7 +32,6 @@ import {
   getImageCenter,
   getNextWheelRotation,
   getOutputResolution,
-  getRotationRadians,
   getVisualRotation,
   normalizeRotation,
   ROTATION_STOPS,
@@ -209,12 +208,10 @@ export function mount() {
     const halfHeight = cropperArea.offsetHeight / 2;
     const center = getImageCenter(imageState, halfWidth, halfHeight);
     for (const line of cornerLines) {
-      const corner = screenVectorToLocal(
+      const touching = cornerTouchesImage(
         imageState, line.x2.baseVal.value * halfWidth, line.y2.baseVal.value * halfHeight,
       );
-      const gapX = imageState.width / 2 - Math.abs(corner.x + imageState.localOffsetX);
-      const gapY = imageState.height / 2 - Math.abs(corner.y + imageState.localOffsetY);
-      line.classList.toggle("is-touching", Math.min(gapX, gapY) <= 1e-7);
+      line.classList.toggle("is-touching", touching);
     }
     const transform = `translate(-50%, -50%) rotate(${getVisualRotation(imageState)}deg) scale(${imageState.flipX}, ${imageState.flipY})`;
     for (const surface of [previewImage, backdropSurface]) {
@@ -233,20 +230,7 @@ export function mount() {
     ctx.clearRect(0, 0, width, height);
     if (!currentImage) return;
 
-    const scale = width / cropperArea.offsetWidth;
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(scale, scale);
-    ctx.rotate(getRotationRadians(imageState));
-    ctx.scale(imageState.flipX, imageState.flipY);
-    ctx.drawImage(
-      currentImage,
-      -imageState.localOffsetX - imageState.width / 2,
-      -imageState.localOffsetY - imageState.height / 2,
-      imageState.width,
-      imageState.height,
-    );
-    ctx.restore();
+    drawCropView(ctx, currentImage, imageState, width, height, cropperArea.offsetWidth);
   }
 
   function updateCropInfo() {
@@ -302,12 +286,9 @@ export function mount() {
     history.record("zoom", true);
   }
 
-  function updateRotation(value, options = {}) {
+  function updateRotation(value) {
     if (!currentImage) return;
-    const nextValue = options.fromSlider
-      ? snapRotationForSlider(value)
-      : value;
-    const angle = normalizeRotation(nextValue);
+    const angle = normalizeRotation(value);
     const changed = angle !== imageState.rotation;
     setRotationValue(angle);
     if (!changed) return;
@@ -375,8 +356,8 @@ export function mount() {
   }
 
   const updateZoomSlider = setupRangeControl(zoomRange, "%");
-  const updateRotationSlider = setupRangeControl(rotationRange, "°", ROTATION_STOPS);
-  const updateRadiusSlider = setupRangeControl(prevRange, "%", [DISCORD_SERVER_RADIUS]);
+  const updateRotationSlider = setupRangeControl(rotationRange, "°", ROTATION_STOPS, snapRotationForSlider);
+  const updateRadiusSlider = setupRangeControl(prevRange, "%", [DISCORD_SERVER_RADIUS], 1);
   const filters = setupFilterControls(renderCurrentViewToCanvas, syncPreviews, (lut, strength, edit) => {
     if (activeLut !== lut || filterStrength !== strength) {
       activeLut = lut;
@@ -403,6 +384,14 @@ export function mount() {
     return colorTransform;
   }
   syncFlipButtons();
+
+  cropperArea.addEventListener("dragcancel", event => {
+    if (!drag && lastTouchDistance == null) return;
+    event.preventDefault();
+    drag = null;
+    lastTouchDistance = null;
+    backdrop.reset();
+  });
 
   cropperArea.addEventListener("mousedown", (e) => {
     if (e.button !== 0 || !cropperArea.classList.contains("has-image")) return;
@@ -461,22 +450,18 @@ export function mount() {
 
       if (e.touches.length === 1 && drag) {
         continueDrag(e.touches[0].clientX, e.touches[0].clientY, e.shiftKey);
-      } else if (e.touches.length === 2) {
+      } else if (e.touches.length === 2 && lastTouchDistance !== null) {
         const currentDistance = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY,
         );
 
-        if (lastTouchDistance !== null) {
-          const delta = currentDistance - lastTouchDistance;
-          if (Math.abs(delta) > 2) {
-            const rect = cropperArea.getBoundingClientRect();
-            const centerX =
-              (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
-            const centerY =
-              (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-            updateZoom(zoomRange.valueAsNumber + delta, centerX, centerY);
-          }
+        const delta = currentDistance - lastTouchDistance;
+        if (Math.abs(delta) > 2) {
+          const rect = cropperArea.getBoundingClientRect();
+          const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+          const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+          updateZoom(zoomRange.valueAsNumber + delta, centerX, centerY);
         }
 
         lastTouchDistance = currentDistance;
@@ -488,6 +473,7 @@ export function mount() {
   );
 
   function endTouch(event) {
+    if (!drag && lastTouchDistance == null) return;
     drag = null;
     lastTouchDistance = null;
     if (event.touches.length === 1 && cropperArea.contains(event.target)) {
@@ -525,12 +511,7 @@ export function mount() {
 
   zoomRange.addEventListener("input", () => updateZoom(zoomRange.valueAsNumber));
 
-  let rotationFromKeyboard = false;
-  rotationRange.addEventListener("keydown", () => { rotationFromKeyboard = true; });
-  rotationRange.addEventListener("pointerdown", () => { rotationFromKeyboard = false; });
-  rotationRange.addEventListener("input", event => {
-    updateRotation(rotationRange.valueAsNumber, { fromSlider: !rotationFromKeyboard && event.detail?.source !== "wheel" });
-  });
+  rotationRange.addEventListener("input", () => updateRotation(rotationRange.valueAsNumber));
 
   flipHBtn.addEventListener("click", () => {
     toggleFlip("x");
@@ -575,10 +556,7 @@ export function mount() {
     updateRadiusSlider();
   }
 
-  prevRange.addEventListener("input", event => {
-    if (!event.detail?.source && Math.abs(prevRange.valueAsNumber - DISCORD_SERVER_RADIUS) <= 1) {
-      prevRange.value = DISCORD_SERVER_RADIUS;
-    }
+  prevRange.addEventListener("input", () => {
     if (prevRange.value === savedRadius) return;
     savePreviewRadius(prevRange.value);
     history.record("radius", true);
@@ -603,23 +581,6 @@ export function mount() {
     return `${baseName}-x${cropX}-y${cropY}-s${outputResolution}${rotation}${flipX}${flipY}.${extension}`;
   }
 
-  function exportTransform() {
-    const adjust = currentColorTransform();
-    const lut = activeLut, strength = filterStrength;
-    if (!lut || !strength) return adjust;
-    let scratch;
-    return pixels => {
-      adjust?.(pixels);
-      if (strength === 100) {
-        applyFilter(pixels, pixels, lut);
-      } else {
-        if (scratch?.length !== pixels.length) scratch = new Uint8ClampedArray(pixels.length);
-        applyFilter(pixels, scratch, lut);
-        blendFilter(pixels, scratch, pixels, strength);
-      }
-    };
-  }
-
   // Only inputs that affect the encoded pixels belong here. Guides, preview
   // radius and Discord frames do not change the square export.
   function getExportInputs() {
@@ -639,11 +600,12 @@ export function mount() {
   }
 
   function encodeCurrentCrop(type, cancelled) {
+    const size = getOutputResolution(currentImage, imageState, cropperArea.offsetWidth);
     return encodeCrop(
       renderCurrentViewToCanvas,
-      getOutputResolution(currentImage, imageState, cropperArea.offsetWidth),
+      size, size,
       type,
-      exportTransform(),
+      createPixelTransform(currentColorTransform(), activeLut, filterStrength),
       cancelled,
     );
   }
@@ -691,8 +653,8 @@ export function mount() {
   });
 
   sendToIcoBtn.addEventListener("click", () => {
-    const url = document.getElementById("ico-converter-link").href;
-    openInIco(url, getDownloadFileName("png"), () => {
+    const link = document.getElementById("ico-converter-link");
+    sendImage(link, "cropper", getDownloadFileName("png"), () => {
       // Reuse the PNG export when possible and avoid a JPEG round trip otherwise.
       if (currentAsset.file.type === "image/png") return getCropExport(true).blob;
       return encodeCurrentCrop("image/png");
