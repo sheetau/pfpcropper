@@ -5,7 +5,7 @@ import { createEditHistory } from "../shared/edit-history.js";
 import { isTyping, setupFileShortcuts } from "../shared/keyboard-shortcuts.js";
 import { zoomStep } from "../shared/range-steps.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
-import { downloadBlob } from "../shared/image-export.js";
+import { setupImageSave } from "../shared/image-export.js";
 import { createImageStrip } from "./image-strip.js";
 import { setupImageEditor } from "./image-editor.js";
 import { fullCrop } from "./image-crop.js";
@@ -978,30 +978,35 @@ export function mount(signal) {
     createBlob: async () => (await createMergedExport(state)).blob,
   });
 
+  const saveImage = setupImageSave(downloadBtn);
   async function downloadMergedImage() {
     if (!state.layout || downloadBtn.disabled) return;
+    const label = downloadLabel.textContent;
+    const accessibleLabel = downloadBtn.getAttribute("aria-label");
     downloadBtn.disabled = true;
     sendBtn.disabled = true;
     copyBtn.disabled = true;
     downloadLabel.textContent = "Preparing...";
-    downloadBtn.setAttribute("aria-label", "Preparing download");
+    downloadBtn.setAttribute("aria-label", "Preparing image");
     try {
       const { blob, canvas, outputScale } = await createMergedExport(state);
-      downloadBlob(blob, `merged-${state.images.length}-images-${canvas.width}x${canvas.height}.png`);
+      const result = await saveImage(blob, `merged-${state.images.length}-images-${canvas.width}x${canvas.height}.png`);
+      if (!result) return;
+      const action = result === "shared" ? "Shared" : "Downloaded";
       announce(
         outputScale < 1
-          ? `Downloaded at ${canvas.width} × ${canvas.height}; the result was scaled to browser limits.`
-          : `Downloaded ${canvas.width} × ${canvas.height} PNG.`,
+          ? `${action} at ${canvas.width} × ${canvas.height}. The result was scaled to browser limits.`
+          : `${action} ${canvas.width} × ${canvas.height} PNG.`,
       );
     } catch (error) {
       console.error(error);
-      announce("The merged image could not be downloaded.");
+      announce("The merged image could not be saved.");
     } finally {
       downloadBtn.disabled = false;
       sendBtn.disabled = false;
       copyBtn.disabled = false;
-      downloadLabel.textContent = "Download";
-      downloadBtn.setAttribute("aria-label", "Download");
+      downloadLabel.textContent = label;
+      downloadBtn.setAttribute("aria-label", accessibleLabel);
     }
   }
 

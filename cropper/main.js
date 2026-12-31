@@ -4,7 +4,7 @@ import { setupToolTitle } from "../shared/tool-title.js";
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { createEditHistory } from "../shared/edit-history.js";
 import { setupCropShortcuts } from "./shortcuts.js";
-import { downloadBlob } from "../shared/image-export.js";
+import { setupImageSave } from "../shared/image-export.js";
 import { setupEditBackdrop } from "./edit-backdrop.js";
 import { DRAG_SNAP_DISTANCE } from "../shared/snap-guides.js";
 import { createPreviewRenderer, drawCropView } from "./previews.js";
@@ -641,14 +641,15 @@ export function mount() {
     createBlob: () => getCropExport(true).blob,
   });
 
+  const saveImage = setupImageSave(downloadBtn);
   downloadBtn.addEventListener("click", async () => {
     const name = getDownloadFileName(currentAsset.file.type === "image/png" ? "png" : "jpg");
     try {
       const blob = await getCropExport(true).blob;
-      downloadBlob(blob, name);
+      await saveImage(blob, name);
     } catch (error) {
       console.error("Could not export image:", error);
-      alert("The image could not be downloaded.");
+      alert("The image could not be saved.");
     }
   });
 

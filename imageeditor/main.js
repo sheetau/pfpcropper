@@ -5,7 +5,7 @@ import { setupImageInput, updateSourceInfo, formatFileSize } from "../shared/ima
 import { setupUploadPulse } from "../shared/upload-pulse.js";
 import { setupRangeControl } from "../shared/range-control.js";
 import { setupImageCopy } from "../shared/image-copy.js";
-import { downloadBlob } from "../shared/image-export.js";
+import { setupImageSave } from "../shared/image-export.js";
 import { receiveImage, sendImage } from "../shared/image-transfer.js";
 import { setupPanelReveal } from "../cropper/panel-reveal.js";
 import { setupImageMelt } from "../cropper/image-melt.js";
@@ -346,10 +346,11 @@ export function mount() {
     zoom: gestures.zoom,
   });
   const filename = () => asset.file.name.replace(/\.[^.]+$/, "") + "-edited.png";
+  const saveImage = setupImageSave(download);
   download.onclick = async () => {
     const name = filename();
-    try { downloadBlob(await png(), name); }
-    catch { alert("The image could not be downloaded."); }
+    try { await saveImage(await png(), name); }
+    catch { alert("The image could not be saved."); }
   };
   setupImageCopy({ copyButton: copy, status: byId("image-copy-status"),
     canCopy: () => Boolean(asset), createBlob: () => png() });
