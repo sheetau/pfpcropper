@@ -30,7 +30,7 @@ export function setupPreview({ stage, area, canvas, compact, zoomRange, getImage
     dirty = true;
   }
 
-  function layout({ dragScale, selection } = {}) {
+  function layout({ dragScale, selection, emptyFrame, replacing } = {}) {
     const { bounds, crop } = getView();
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
@@ -42,9 +42,20 @@ export function setupPreview({ stage, area, canvas, compact, zoomRange, getImage
     const base = Math.min(availableWidth / bounds.width, availableHeight / bounds.height);
     const fit = Math.min(availableWidth / crop.width, availableHeight / crop.height);
     const maximum = Math.max(1, Math.ceil(100 * fit / base - 1e-7));
+    const minimum = Math.min(10, maximum);
+    if (emptyFrame) {
+      // Keep natural size between the empty frame's contain and cover scales.
+      const sx = emptyFrame.width / bounds.width, sy = emptyFrame.height / bounds.height;
+      const contain = Math.min(sx, sy), cover = Math.max(sx, sy);
+      const initial = Math.min(cover, Math.max(1, contain));
+      zoomPercent = Math.max(minimum, Math.min(maximum, 100 * initial / base));
+    } else if (replacing) {
+      // Carry the visible zoom within the limits of both crops.
+      zoomPercent = Math.min(zoomPercent, Number(zoomRange.max), maximum);
+    }
     scale = Math.min(dragScale ?? base * zoomPercent / 100, fit);
     if (Number(zoomRange.max) !== maximum) {
-      zoomRange.min = Math.min(10, maximum);
+      zoomRange.min = minimum;
       zoomRange.max = maximum;
     }
     zoomRange.value = scale === fit ? maximum : Math.round(100 * scale / base);

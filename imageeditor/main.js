@@ -68,6 +68,7 @@ export function mount() {
       if (replacePending) {
         replacePending = false;
         melt.previewReady();
+        syncFrameWithInk();
       }
     });
   }
@@ -233,23 +234,47 @@ export function mount() {
     commit(initialView(asset.img), "reset");
   };
 
+  // Wait for the ink worker to swap the still for the live canvas. If the
+  // still is simply removed, CSS falls back to the regular frame transition.
+  const inkStart = watch(new MutationObserver(resumeFrame));
+  function syncFrameWithInk() {
+    if (!surface.classList.contains("is-waiting-for-ink")) return;
+    if (area.classList.contains("is-melting")) inkStart.observe(area, { childList: true });
+    else resumeFrame();
+  }
+  function resumeFrame() {
+    inkStart.disconnect();
+    surface.classList.remove("is-waiting-for-ink");
+  }
   function animateFrame(previous, previousScale) {
     if (skip.matches) return;
     const rect = surface.getBoundingClientRect();
-    const dx = previous.left - rect.left + (previous.width - rect.width) / 2;
-    const dy = previous.top - rect.top + (previous.height - rect.height) / 2;
-    const x = previousScale ? previousScale / preview.scale() : previous.width / rect.width;
-    const y = previousScale ? x : previous.height / rect.height;
-    if (x === 1 && y === 1 && !dx && !dy) return;
-    surface.style.setProperty("--frame-start", `translate(${dx}px, ${dy}px) scale(${x}, ${y})`);
+    const left = previous.left - rect.left, top = previous.top - rect.top;
+    if (area.classList.contains("is-revealing")) {
+      if (!left && !top && previous.width === rect.width && previous.height === rect.height) return;
+      surface.style.setProperty("--frame-width", previous.width + "px");
+      surface.style.setProperty("--frame-height", previous.height + "px");
+      surface.style.setProperty("--frame-start", `translate(${left}px, ${top}px)`);
+    } else {
+      const dx = left + (previous.width - rect.width) / 2;
+      const dy = top + (previous.height - rect.height) / 2;
+      const x = previousScale ? previousScale / preview.scale() : previous.width / rect.width;
+      const y = previousScale ? x : previous.height / rect.height;
+      if (x === 1 && y === 1 && !dx && !dy) return;
+      surface.style.setProperty("--frame-start", `translate(${dx}px, ${dy}px) scale(${x}, ${y})`);
+      if (replacePending) surface.classList.add("is-waiting-for-ink");
+    }
     surface.classList.add("is-resizing");
   }
   function endResize() {
+    resumeFrame();
     surface.classList.remove("is-resizing");
     surface.style.removeProperty("--frame-start");
+    surface.style.removeProperty("--frame-width");
+    surface.style.removeProperty("--frame-height");
   }
   surface.addEventListener("animationend", event => {
-    if (event.animationName === "editor-frame-size") endResize();
+    if (event.target === surface) endResize();
   });
   function endReveal() {
     endResize();
@@ -264,15 +289,18 @@ export function mount() {
   });
   listen(skip, "change", endReveal);
   function display(next, settings) {
-    let previous;
+    let previous, layout;
     gestures.clear(next === asset);
     if (next !== asset) {
-      preview.resetZoom();
       if (!skip.matches) previous = surface.getBoundingClientRect();
       if (asset) {
+        layout = { replacing: true };
         melt.prepare();
         endReveal();
-      } else if (previous) area.classList.add("is-revealing");
+      } else {
+        if (!settings) layout = { emptyFrame: previous ?? surface.getBoundingClientRect() };
+        if (previous) area.classList.add("is-revealing");
+      }
       replacePending = true;
       asset = next;
       dismissHint(prompt);
@@ -288,7 +316,9 @@ export function mount() {
     else filters.reset();
     // Color-only history entries share the same immutable crop. Restoring
     // their controls already schedules a redraw using the cached pixels.
-    if (!settings || settings.view !== view) commit(settings?.view ?? initialView(asset.img));
+    if (!settings || settings.view !== view) {
+      commit(settings?.view ?? initialView(asset.img), undefined, undefined, layout);
+    }
     if (previous) animateFrame(previous);
   }
 

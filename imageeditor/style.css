@@ -63,6 +63,24 @@
   animation: editor-frame-size var(--duration-medium)
     var(--ease-tool-transition);
 }
+.editor-frame.is-resizing:has(.is-revealing) {
+  animation-name: editor-frame-open;
+}
+.editor-frame.is-resizing:has(.is-melting) {
+  /* Ink reaches its midpoint about 270ms into playback. */
+  animation-duration: 540ms;
+  animation-timing-function: cubic-bezier(.62, 0, .38, 1);
+}
+.editor-frame.is-resizing.is-waiting-for-ink {
+  animation-play-state: paused;
+}
+@keyframes editor-frame-open {
+  from {
+    width: var(--frame-width);
+    height: var(--frame-height);
+    transform: var(--frame-start);
+  }
+}
 @keyframes editor-frame-size {
   from {
     transform: var(--frame-start);
@@ -85,6 +103,9 @@
 #cropper.is-revealing {
   --corner-start: var(--space-3xl);
   --corner-morph: upload-corner-morph;
+}
+#cropper.is-revealing #color-preview {
+  object-fit: cover;
 }
 .editor-frame #crop-backdrop {
   --corner-length: min(100%, var(--space-2xl));
