@@ -2,3 +2,13 @@
 .vscode
 node_modules/
 .playwright-cli/
+
+# Private filter inputs and generated site files
+*.bin
+*.f32
+*.wasm
+*.cube
+*.3dl
+*.look
+.color-assets/
+_site/

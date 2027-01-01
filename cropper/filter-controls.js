@@ -1,8 +1,6 @@
 import { listen, onLeave, pageSignal } from "../shared/lifecycle.js";
 import { setupFilterCarousel } from "./filter-carousel.js";
-import { applyFilter } from "./filter-lut.js";
-import { loadFilters } from "./filter-library.js";
-import { presets } from "./filter-presets.js";
+import { applyFilter, filterOrder, loadFilters } from "./filter-lut.js";
 import { setupLabelWheel } from "../shared/odometer.js";
 import { previewPixels } from "./previews.js";
 import { setupRangeControl } from "../shared/range-control.js";
@@ -12,7 +10,6 @@ import { isTyping } from "../shared/keyboard-shortcuts.js";
 const REFINE_DELAY_MS = 100;
 const STRENGTH_STOPS = [25, 50, 75];
 const STRENGTH_SNAP_DISTANCE = 2;
-const filterOrder = [null, ...presets.map(([name]) => name)];
 
 export function setupFilterControls(drawCrop, syncPreviews, onChange) {
   const gallery = document.querySelector(".filter-gallery");

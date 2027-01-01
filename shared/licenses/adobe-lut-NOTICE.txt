@@ -1,0 +1,22 @@
+Color filter notices
+
+Sixteen filters incorporate color lookup data supplied with Adobe Photoshop.
+The tables have been converted for use in the application's pixel renderer.
+These notices apply only to the presets listed below. M2 is independently
+created and is not covered by the Adobe notices.
+
+K1, T1, K2, T2, K3, C6, A1, V2
+# Copyright 2012, Adobe Systems Inc.
+# Copyright 2012 Adobe Systems
+
+V1, M1, CG2
+#Copyright: Copyright 2012 Adobe Systems Inc.
+
+C4, C5, L1, S1, G1
+Also supplied with Adobe Photoshop. No individual copyright notice was
+present in these preset files.
+
+Third-party rights are reserved by their respective owners. No separate
+license to extract, reuse or redistribute the underlying tables is granted.
+Adobe General Terms of Use, section 3.6: https://www.adobe.com/legal/terms.html
+Adobe Software Additional Terms: https://www.adobe.com/go/softwareterms

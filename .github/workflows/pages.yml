@@ -1,0 +1,74 @@
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'sheetau/pfpcropper' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the public site
+        run: |
+          mkdir _site
+          git archive HEAD index.html sitemap.xml assets cropper imageeditor imagemerger icoconverter shared | tar -x -C _site
+          if find _site -type l -o -iregex '.*\.\(bin\|f32\|cube\|3dl\|look\|wasm\)' | grep .; then
+            echo 'Unexpected input in the site tree' >&2
+            exit 1
+          fi
+
+      - name: Check out the private renderer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sheetau/color-assets
+          ref: 2c302648c24942d289dcf3fdad38b43e6d65eaa1
+          ssh-key: ${{ secrets.COLOR_ASSETS_KEY }}
+          persist-credentials: false
+          path: .color-assets
+
+      - name: Compile and verify all presets
+        env:
+          CLANG: clang-18
+        run: |
+          if ! command -v wasm-ld-18 >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends lld-18
+          fi
+          cmp .color-assets/NOTICE.txt _site/shared/licenses/adobe-lut-NOTICE.txt
+          node .color-assets/build.mjs
+          node .color-assets/verify.mjs
+          cp .color-assets/dist/colors.wasm _site/cropper/colors.wasm
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { deepStrictEqual } from 'node:assert';
+          import { filterOrder, loadFilters } from './_site/cropper/filter-lut.js';
+          globalThis.fetch = url => new Response(readFileSync(url), {headers: {'Content-Type': 'application/wasm'}});
+          deepStrictEqual([...(await loadFilters()).keys()], filterOrder.slice(1));
+          JS
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+          retention-days: 1
+
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
