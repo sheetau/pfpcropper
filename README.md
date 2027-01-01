@@ -58,6 +58,6 @@ The button next to **Download ICO** shows the current mode. The stepped line mea
 
 ## Color filters
 
-The site runs all filters locally in your browser. Sixteen presets use color data supplied with Adobe Photoshop. M2 is an independent preset. See the [third-party notices](shared/licenses/adobe-lut-NOTICE.txt). No separate license to reuse the included tables is granted.
+The published site runs all filters locally in your browser. This repository does not include the color tables or the compiled filter module.
 
-The renderer is built separately from private assets. For local development, place the compiled module at `../color-assets/dist/colors.wasm` before running `npm run dev`. The public checkout alone supports editing without the filter presets. GitHub Actions builds and verifies the renderer on pushes to `main`, then publishes only the site and compiled module.
+Sixteen presets use color data supplied with Adobe Photoshop. M2 is an independent preset. See the [third-party notices](shared/licenses/adobe-lut-NOTICE.txt). No separate license to reuse the included tables is granted.
