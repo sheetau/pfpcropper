@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { defineConfig } from "vite";
+import { devHandoff } from "./scripts/dev-handoff.mjs";
 
 // Only the compiled renderer is served. Keep Vite's filesystem boundary intact.
 const engine = new URL("../color-assets/dist/colors.wasm", import.meta.url);
 
 export default defineConfig({
-  plugins: [{
+  plugins: [devHandoff, {
     name: "local-color-engine",
     configureServer(server) {
       server.middlewares.use("/cropper/colors.wasm", async (_req, res, next) => {
